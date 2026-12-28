@@ -1,176 +1,147 @@
-#include "detect.hpp"
-#include <chrono>
-#include <cstring>
-#include <filesystem>
-#include <fstream>
-#include <iostream>
-#include <stdexcept>
-extern "C" {
-#include <libavcodec/avcodec.h>
-#include <libavformat/avformat.h>
-#include <libavutil/opt.h>
+#include "native_media.hpp"
+
+#include "compose.hpp"
+#include "edit_schema.hpp"
+#include "inspect.hpp"
+#include "track.hpp"
+
+static constexpr const char *help_text =
+    "Raven 0.2.0 | trusted, local CFR yuv420p video\n"
+    "  rav inspect VIDEO REPORT.json [CONTACT_DIR]\n"
+    "  rav analyze VIDEO TIMELINE.json\n"
+    "  rav transfer TIMELINE.json NEW.json INDEX FRAME [INDEX FRAME ...]\n"
+    "  rav render TARGET TIMELINE.json OUT.mp4\n"
+    "  rav track REF TRACK.json Y U V [TOLERANCE] [--dense]\n"
+    "  rav validate TRACK.json | EDIT.json\n"
+    "  rav compose EDIT.json OUT.mp4\n"
+    "  rav stamp TARGET TRACK.json ASSET.ppm OUT.mp4\n"
+    "  rav schema | --version | --help | selftest\n";
+
+static void write_new_json(const char *path, const Json &j) {
+  require(!filesystem::exists(path), "output exists, choose a new filename");
+  ofstream out(path);
+  out << j.dump(2) << '\n';
+  out.close();
+  require(bool(out), "cannot write JSON");
 }
+static int motion_command(int argc, char **argv) {
+  const string cmd = argc > 1 ? argv[1] : "";
+  if (cmd == "--help" || cmd == "-h") {
+    cout << help_text;
+    return 0;
+  }
+  if (cmd == "schema" && argc == 2) {
+    cout << raven_edit_schema;
+    return 0;
+  }
+  if (cmd == "--version") {
 #ifdef RAV_BLOOD
-#include "kernel.h"
+    cout << "rav 0.2.0 (Blood kernels)\n";
+#else
+    cout << "rav 0.2.0 (portable kernels)\n";
 #endif
-using namespace std;
-void require(bool ok, const string &s) {
-  if (!ok)
-    throw runtime_error(s);
-}
-void check(int r) {
-  if (r < 0) {
-    char b[256];
-    av_strerror(r, b, sizeof b);
-    throw runtime_error(b);
+    return 0;
   }
-}
-struct Media {
-  AVFormatContext *in = nullptr, *out = nullptr;
-  AVCodecContext *dec = nullptr, *enc = nullptr;
-  AVFrame *frame = av_frame_alloc();
-  AVPacket *packet = av_packet_alloc(), *coded = av_packet_alloc();
-  AVStream *v = nullptr, *audio = nullptr, *ov = nullptr, *oa = nullptr;
-  AVRational fps{};
-  int count = 0;
-  int64_t first = AV_NOPTS_VALUE;
-  ~Media() {
-    av_packet_free(&packet);
-    av_packet_free(&coded);
-    av_frame_free(&frame);
-    avcodec_free_context(&dec);
-    avcodec_free_context(&enc);
-    avformat_close_input(&in);
-    if (out) {
-      if (out->pb)
-        avio_closep(&out->pb);
-      avformat_free_context(out);
+  if (cmd == "inspect") {
+    require(argc == 4 || argc == 5,
+            "rav inspect VIDEO REPORT.json [CONTACT_DIR]");
+    require(!filesystem::exists(argv[3]), "output exists");
+    write_new_json(argv[3],
+                   ravinspect::inspect_file(argv[2], argc == 5 ? argv[4] : ""));
+    return 0;
+  }
+  if (cmd == "track") {
+    bool dense = argc > 2 && std::string(argv[argc - 1]) == "--dense";
+    int narg = argc - int(dense);
+    require(narg == 7 || narg == 8,
+            "rav track REF TRACK.json Y U V [TOLERANCE] [--dense]");
+    require(!filesystem::exists(argv[3]), "output exists");
+    Color c{};
+    for (int i = 0; i < 3; i++)
+      c[i] = ravtrack::bounded(argv[4 + i], 0, 255);
+    auto t = narg == 8 ? ravtrack::bounded(argv[7], 0, 64) : 14;
+    Media m;
+    m.open(argv[2]);
+    ravtrack::Tracker tracker(m.dec->width, m.dec->height, c, t, dense);
+    m.run([&](AVFrame *f, int n) { tracker.push(f, n); });
+    auto j = tracker.finish(m.count, av_q2d(m.fps));
+    write_new_json(argv[3], j);
+    cout << j.at("summary").dump() << '\n';
+    return 0;
+  }
+  if (cmd == "validate") {
+    require(argc == 3, "rav validate TRACK.json");
+    auto spec = Json::parse(ifstream(argv[2]));
+    if (spec.value("schema", std::string()) == "raven.edit/v1") {
+      auto p = ravcompose::plan(argv[2]);
+      cout << Json{{"valid", true},
+                   {"clips", p.clips.size()},
+                   {"layers", p.layers.size()},
+                   {"frames", p.frames}}
+                  .dump()
+           << '\n';
+      return 0;
     }
+    auto p = ravtrack::parse(spec);
+    cout << Json{{"valid", true},
+                 {"frames", p.frames},
+                 {"segments", p.seg.size()}}
+                .dump()
+         << '\n';
+    return 0;
   }
-  void open(const char *path) {
-    require(filesystem::is_regular_file(path), "input must be a local file");
-    check(avformat_open_input(&in, path, nullptr, nullptr));
-    check(avformat_find_stream_info(in, nullptr));
-    int vi = av_find_best_stream(in, AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
-    check(vi);
-    v = in->streams[vi];
-    int ai = av_find_best_stream(in, AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0);
-    if (ai >= 0)
-      audio = in->streams[ai];
-    fps = av_guess_frame_rate(in, v, nullptr);
-    require(av_q2d(fps) > 0 && av_q2d(fps) <= 240, "unsupported fps");
-    auto codec = avcodec_find_decoder(v->codecpar->codec_id);
-    require(codec, "decoder missing");
-    dec = avcodec_alloc_context3(codec);
-    require(dec && packet && coded && frame, "allocation failed");
-    check(avcodec_parameters_to_context(dec, v->codecpar));
-    dec->thread_count = 4;
-    check(avcodec_open2(dec, codec, nullptr));
+  if (cmd == "compose") {
+    require(argc == 4, "rav compose EDIT.json OUT.mp4");
+    auto p = ravcompose::plan(argv[2]);
+    ravcompose::render(p, argv[3]);
+    cout << "frames=" << p.frames << " clips=" << p.clips.size() << '\n';
+    return 0;
   }
-  void output(const char *path) {
-    require(!filesystem::exists(path), "output exists, choose a new filename");
-    require(!audio || audio->codecpar->codec_id == AV_CODEC_ID_AAC,
-            "only AAC passthrough supported");
-    check(avformat_alloc_output_context2(&out, nullptr, "mp4", path));
-    auto codec = avcodec_find_encoder_by_name("libx264");
-    require(codec, "FFmpeg needs libx264");
-    ov = avformat_new_stream(out, nullptr);
-    enc = avcodec_alloc_context3(codec);
-    require(ov && enc, "encoder allocation failed");
-    enc->width = dec->width;
-    enc->height = dec->height;
-    enc->pix_fmt = AV_PIX_FMT_YUV420P;
-    enc->time_base = av_inv_q(fps);
-    enc->framerate = fps;
-    enc->thread_count = 4;
-    enc->colorspace = dec->colorspace;
-    enc->color_range = dec->color_range;
-    enc->color_trc = dec->color_trc;
-    enc->color_primaries = dec->color_primaries;
-    enc->sample_aspect_ratio = dec->sample_aspect_ratio;
-    enc->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
-    check(av_opt_set(enc->priv_data, "preset", "veryfast", 0));
-    check(av_opt_set(enc->priv_data, "crf", "18", 0));
-    check(avcodec_open2(enc, codec, nullptr));
-    ov->time_base = enc->time_base;
-    check(avcodec_parameters_from_context(ov->codecpar, enc));
-    if (audio) {
-      oa = avformat_new_stream(out, nullptr);
-      require(oa, "audio stream allocation failed");
-      check(avcodec_parameters_copy(oa->codecpar, audio->codecpar));
-      oa->codecpar->codec_tag = 0;
-      oa->time_base = audio->time_base;
-    }
-    check(avio_open(&out->pb, path, AVIO_FLAG_WRITE));
-    check(avformat_write_header(out, nullptr));
-  }
-  void encode(AVFrame *f) {
-    check(avcodec_send_frame(enc, f));
-    for (;;) {
-      int r = avcodec_receive_packet(enc, coded);
-      if (r == AVERROR(EAGAIN) || r == AVERROR_EOF)
-        break;
-      check(r);
-      coded->stream_index = ov->index;
-      if (coded->duration == 0)
-        coded->duration = 1;
-      av_packet_rescale_ts(coded, enc->time_base, ov->time_base);
-      check(av_interleaved_write_frame(out, coded));
-    }
-  }
-  template <class F> void run(F visit) {
-    auto feed = [&](AVPacket *p) {
-      check(avcodec_send_packet(dec, p));
-      for (;;) {
-        int r = avcodec_receive_frame(dec, frame);
-        if (r == AVERROR(EAGAIN) || r == AVERROR_EOF)
-          break;
-        check(r);
-        require(frame->format == AV_PIX_FMT_YUV420P &&
-                    frame->width == v->codecpar->width &&
-                    frame->height == v->codecpar->height &&
-                    frame->width % 2 == 0 && frame->height % 2 == 0,
-                "requires fixed even-size yuv420p");
-        auto pts = frame->best_effort_timestamp;
-        require(pts != AV_NOPTS_VALUE, "missing timestamp");
-        if (!count)
-          first = pts;
-        require(abs(double(pts - first) * av_q2d(v->time_base) * av_q2d(fps) -
-                    count) < .45,
-                "variable fps not supported");
-        visit(frame, count);
-        if (enc) {
-          frame->pts =
-              av_rescale_q(first, v->time_base, enc->time_base) + count;
-          frame->pict_type = AV_PICTURE_TYPE_NONE;
-          encode(frame);
+  if (cmd == "stamp") {
+    require(argc == 6, "rav stamp TARGET TRACK.json ASSET.ppm OUT.mp4");
+    require(!filesystem::exists(argv[5]), "output exists");
+    auto p = ravtrack::parse(Json::parse(ifstream(argv[3])));
+    // Stage output in the destination directory, publishing only after the
+    // entire target is checked.
+    auto tmp = filesystem::path(string(argv[5]) + ".raven-part");
+    require(!filesystem::exists(tmp), "staging file already exists");
+    struct Staging {
+      filesystem::path path;
+      bool owned = false;
+      ~Staging() {
+        if (owned) {
+          error_code ec;
+          filesystem::remove(path, ec);
         }
-        count++;
-        av_frame_unref(frame);
       }
-    };
-    for (;;) {
-      int r = av_read_frame(in, packet);
-      if (r == AVERROR_EOF)
-        break;
-      check(r);
-      if (packet->stream_index == v->index)
-        feed(packet);
-      else if (oa && packet->stream_index == audio->index) {
-        packet->stream_index = oa->index;
-        av_packet_rescale_ts(packet, audio->time_base, oa->time_base);
-        check(av_interleaved_write_frame(out, packet));
-      }
-      av_packet_unref(packet);
+    } staging{tmp};
+    {
+      Media m;
+      m.open(argv[2]);
+      require(abs(av_q2d(m.fps) - p.fps) < .0001, "track/target fps mismatch");
+      auto asset = ravtrack::read_ppm(argv[4], m.dec);
+      m.output(tmp.string().c_str());
+      staging.owned = true;
+      m.run([&](AVFrame *f, int n) {
+        require(n < p.frames, "target longer than track");
+        ravtrack::Bounds b;
+        double alpha = 0;
+        if (ravtrack::sample(p, n, b, alpha) && alpha > 0) {
+          check(av_frame_make_writable(f));
+          ravtrack::stamp(f, asset, b, alpha);
+        }
+      });
+      require(m.count == p.frames, "target shorter than track");
     }
-    feed(nullptr);
-    require(count > 0, "empty video");
-    if (enc) {
-      encode(nullptr);
-      check(av_write_trailer(out));
-    }
+    require(!filesystem::exists(argv[5]), "output appeared during render");
+    filesystem::rename(tmp, argv[5]);
+    staging.owned = false;
+    cout << "frames=" << p.frames << " segments=" << p.seg.size() << '\n';
+    return 0;
   }
-};
+  return -1;
+}
+
 void paint(AVFrame *f, double x, double y, double w, double h, Color c) {
   for (int k = 0; k < 3; k++) {
     int W = f->width >> (k != 0), H = f->height >> (k != 0);
@@ -253,6 +224,8 @@ void selftest() {
 }
 int main(int argc, char **argv) try {
   av_log_set_level(AV_LOG_ERROR);
+  if (int r = motion_command(argc, argv); r >= 0)
+    return r;
   auto start = chrono::steady_clock::now();
   if (argc == 2 && string(argv[1]) == "selftest") {
     selftest();

@@ -1,5 +1,9 @@
 name: native
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -23,10 +27,33 @@ jobs:
           msystem: UCRT64
           install: >-
             mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake
-            mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-ffmpeg
+            mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-ffmpeg
             mingw-w64-ucrt-x86_64-nlohmann-json
       - if: runner.os != 'Windows'
-        run: bash tests/smoke.sh
+        run: bash tests/smoke.sh && bash tests/inspect.sh build/rav && python3 tests/motion.py build/rav
       - if: runner.os == 'Windows'
         shell: msys2 {0}
-        run: bash tests/smoke.sh
+        run: bash tests/smoke.sh && bash tests/inspect.sh build/rav && python3 tests/motion.py build/rav
+
+  blood-linux:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build pinned Blood kernel and test actual installed executable
+        shell: bash
+        run: |
+          set -euo pipefail
+          apt-get update -qq
+          apt-get install -y --no-install-recommends ca-certificates curl g++ make cmake clang-19 ffmpeg libavcodec-dev libavutil-dev libavformat-dev nlohmann-json3-dev python3
+          curl --fail --location --retry 3 https://github.com/anomalyco/blood/releases/download/v0.0.25/blood-0.0.25-linux-x86_64.tar.gz -o /tmp/blood.tar.gz
+          echo '0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84  /tmp/blood.tar.gz' | sha256sum -c -
+          mkdir /tmp/blood && tar -xzf /tmp/blood.tar.gz -C /tmp/blood
+          export PATH="/tmp/blood:$PATH" BLOOD_CC=clang-19
+          cmake -S . -B build-blood -DCMAKE_BUILD_TYPE=Release -DRAV_BLOOD=ON -DCMAKE_INSTALL_PREFIX=/tmp/raven-install
+          cmake --build build-blood -j2 && ctest --test-dir build-blood --output-on-failure
+          cmake --install build-blood
+          /tmp/raven-install/bin/rav --version
+          bash tests/inspect.sh /tmp/raven-install/bin/rav
+          python3 tests/inspect_matrix.py /tmp/raven-install/bin/rav
+          python3 tests/motion.py /tmp/raven-install/bin/rav

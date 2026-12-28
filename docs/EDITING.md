@@ -1,0 +1,33 @@
+# Raven agent edit plan (v1)
+
+The stable handoff is local media + JSON + an ordinary executable. No API keys, browser, network request, model SDK or background server at runtime.
+
+1. **Inspect:** `rav inspect reference.mp4 report.json contacts`. Read the cut frames, excluded flashes, shot ranges, sheet frame IDs, and warnings. Open `contacts/contact.ppm`. `rav analyze` is a different, legacy wipe/rectangle timeline; use `transfer/render` for that format. No tool recovers source project files, original fonts, or hidden pixels.
+2. **Measure:** `rav track reference.mp4 motion.json 150 70 218 14` samples a distinctive color in **decoded Y,U,V**, not an RGB hex code. Options: `--dense` for per-pixel sampling instead of the default ≤320-cell long edge. Measurements serialize normalized rectangles on inclusive time spans, a heuristic confidence and counts for missing/ambiguous frames. Two equally plausible disconnected islands abstain. Review visual evidence: large backgrounds, hue shifts and occlusion may confuse identity. An all-empty track is valid, **not** successful detection.
+3. **Edit:** Write `raven.edit/v1` JSON (see below and the JSON schema). Use only local, authorized media. Clip bounds are **source frame indices [in,out)**. Layer keys are **global output frame indices**, inclusive. Positions are normalized left, top, width, height of the output canvas. Ease applies from a key to the next (`linear`, `smoothstep`, or `hold`); opacity ranges 0–1. Gaps between segments hide the asset. Later layers paint over earlier layers.
+4. **Validate and render:** `rav validate edit.json`, then `rav compose edit.json output.mp4`. Validate checks syntax, ranges and file references; render also decodes and checks media compatibility and length. Composition intentionally exports **silent** H.264 MP4. `rav stamp target.mp4 track.json asset.ppm output.mp4` instead stamps a single component, preserving target AAC if present. Raw RGB raster assets are P6 PPM, 8 bits/channel; no alpha channel. Nearest-neighbor raster sampling and scalar keyframed opacity; no automatic HTML recreation.
+5. **Verify:** check decoded frame count, dimensions, motion at first/middle/last key and actual cut timing. Empty measurements, poor matches, unsupported effects and missing layers are findings; don't label the result a reproduction.
+
+```json
+{
+  "schema": "raven.edit/v1",
+  "fps": 30, "audio": "mute",
+  "clips": [
+    {"source": "opening.mp4", "in": 30, "out": 90},
+    {"source": "closing.mp4", "in": 0, "out": 30}
+  ],
+  "layers": [
+    {"asset": "brand.ppm", "segments": [{"keys": [
+      {"frame": 3, "box": [0.10,0.25,0.30,0.20], "opacity": 0, "ease": "smoothstep"},
+      {"frame": 21, "box": [0.25,0.25,0.30,0.20], "opacity": 1, "ease": "hold"},
+      {"frame": 55, "box": [0.25,0.25,0.30,0.20]}
+    ]}]}
+  ]
+}
+```
+
+For measured movement use `{"asset":"brand.ppm","track":"motion.json"}` instead. An external track's duration and frame rate must match the output sequence (not just the reference). Remap or trim measured frame indices explicitly when reordering. Validate checks disjoint ordered keys, bounds, opacity and ease; an asset must resolve beneath the plan directory, including through symlinks. This is **not a sandbox**; run untrusted media or projects in an isolated environment.
+
+All clips share the exact same rate, canvas and color metadata. Use SDR BT.601/BT.709, even dimensions and fixed-rate 8-bit YUV420P; default color matrix for unspecified inputs is BT.601. No HDR/color-gamut conversion. Encoding restarts at output frame 0. Clips are decoded from the beginning to their exclusive out point (linear in the sum of out frames); no random-access acceleration or audio layout edits yet. For source media use a copy normalized to the target specs when needed.
+
+Agent integration: copy `skills/raven` to an agent that supports skills and point `RAVEN_BIN` or `PATH` at an installed executable. For any host with shell tools, providing the schema and commands is sufficient; a text-only model without an execution tool cannot render.

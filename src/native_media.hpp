@@ -1,0 +1,183 @@
+#pragma once
+#include "detect.hpp"
+#include <chrono>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+extern "C" {
+#include <libavcodec/avcodec.h>
+#include <libavformat/avformat.h>
+#include <libavutil/opt.h>
+}
+#ifdef RAV_BLOOD
+#include "kernel.h"
+#endif
+using namespace std;
+inline void require(bool ok, const string &s) {
+  if (!ok)
+    throw runtime_error(s);
+}
+inline void check(int r) {
+  if (r < 0) {
+    char b[256];
+    av_strerror(r, b, sizeof b);
+    throw runtime_error(b);
+  }
+}
+struct Media {
+  AVFormatContext *in = nullptr, *out = nullptr;
+  AVCodecContext *dec = nullptr, *enc = nullptr;
+  AVFrame *frame = av_frame_alloc();
+  AVPacket *packet = av_packet_alloc(), *coded = av_packet_alloc();
+  AVStream *v = nullptr, *audio = nullptr, *ov = nullptr, *oa = nullptr;
+  AVRational fps{};
+  int count = 0;
+  int64_t first = AV_NOPTS_VALUE;
+  ~Media() {
+    av_packet_free(&packet);
+    av_packet_free(&coded);
+    av_frame_free(&frame);
+    avcodec_free_context(&dec);
+    avcodec_free_context(&enc);
+    avformat_close_input(&in);
+    if (out) {
+      if (out->pb)
+        avio_closep(&out->pb);
+      avformat_free_context(out);
+    }
+  }
+  void open(const char *path) {
+    require(filesystem::is_regular_file(path), "input must be a local file");
+    check(avformat_open_input(&in, path, nullptr, nullptr));
+    check(avformat_find_stream_info(in, nullptr));
+    int vi = av_find_best_stream(in, AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
+    check(vi);
+    v = in->streams[vi];
+    int ai = av_find_best_stream(in, AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0);
+    if (ai >= 0)
+      audio = in->streams[ai];
+    fps = av_guess_frame_rate(in, v, nullptr);
+    require(av_q2d(fps) > 0 && av_q2d(fps) <= 240, "unsupported fps");
+    auto codec = avcodec_find_decoder(v->codecpar->codec_id);
+    require(codec, "decoder missing");
+    dec = avcodec_alloc_context3(codec);
+    require(dec && packet && coded && frame, "allocation failed");
+    check(avcodec_parameters_to_context(dec, v->codecpar));
+    dec->thread_count = 4;
+    check(avcodec_open2(dec, codec, nullptr));
+  }
+  void output(const char *path) {
+    require(!filesystem::exists(path), "output exists, choose a new filename");
+    require(!audio || audio->codecpar->codec_id == AV_CODEC_ID_AAC,
+            "only AAC passthrough supported");
+    check(avformat_alloc_output_context2(&out, nullptr, "mp4", path));
+    auto codec = avcodec_find_encoder_by_name("libx264");
+    require(codec, "FFmpeg needs libx264");
+    ov = avformat_new_stream(out, nullptr);
+    enc = avcodec_alloc_context3(codec);
+    require(ov && enc, "encoder allocation failed");
+    enc->width = dec->width;
+    enc->height = dec->height;
+    enc->pix_fmt = AV_PIX_FMT_YUV420P;
+    enc->time_base = av_inv_q(fps);
+    enc->framerate = fps;
+    enc->thread_count = 4;
+    enc->colorspace = dec->colorspace;
+    enc->color_range = dec->color_range;
+    enc->color_trc = dec->color_trc;
+    enc->color_primaries = dec->color_primaries;
+    enc->sample_aspect_ratio = dec->sample_aspect_ratio;
+    enc->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
+    check(av_opt_set(enc->priv_data, "preset", "veryfast", 0));
+    check(av_opt_set(enc->priv_data, "crf", "18", 0));
+    check(avcodec_open2(enc, codec, nullptr));
+    ov->time_base = enc->time_base;
+    check(avcodec_parameters_from_context(ov->codecpar, enc));
+    if (audio) {
+      oa = avformat_new_stream(out, nullptr);
+      require(oa, "audio stream allocation failed");
+      check(avcodec_parameters_copy(oa->codecpar, audio->codecpar));
+      oa->codecpar->codec_tag = 0;
+      oa->time_base = audio->time_base;
+    }
+    check(avio_open(&out->pb, path, AVIO_FLAG_WRITE));
+    check(avformat_write_header(out, nullptr));
+  }
+  void encode(AVFrame *f) {
+    check(avcodec_send_frame(enc, f));
+    for (;;) {
+      int r = avcodec_receive_packet(enc, coded);
+      if (r == AVERROR(EAGAIN) || r == AVERROR_EOF)
+        break;
+      check(r);
+      coded->stream_index = ov->index;
+      if (coded->duration == 0)
+        coded->duration = 1;
+      av_packet_rescale_ts(coded, enc->time_base, ov->time_base);
+      check(av_interleaved_write_frame(out, coded));
+    }
+  }
+  template <class F>
+  void run(F visit, int max_frames = std::numeric_limits<int>::max(),
+           bool strict_render_frames = true) {
+    auto feed = [&](AVPacket *p) {
+      check(avcodec_send_packet(dec, p));
+      for (;;) {
+        int r = avcodec_receive_frame(dec, frame);
+        if (r == AVERROR(EAGAIN) || r == AVERROR_EOF)
+          break;
+        check(r);
+        require(frame->width > 0 && frame->height > 0,
+                "invalid frame geometry");
+        if (strict_render_frames)
+          require(frame->format == AV_PIX_FMT_YUV420P &&
+                      frame->width == v->codecpar->width &&
+                      frame->height == v->codecpar->height &&
+                      frame->width % 2 == 0 && frame->height % 2 == 0,
+                  "requires fixed even-size yuv420p");
+        auto pts = frame->best_effort_timestamp;
+        require(pts != AV_NOPTS_VALUE, "missing timestamp");
+        if (!count)
+          first = pts;
+        if (strict_render_frames)
+          require(abs(double(pts - first) * av_q2d(v->time_base) * av_q2d(fps) -
+                      count) < .45,
+                  "variable fps not supported");
+        visit(frame, count);
+        if (enc) {
+          frame->pts =
+              av_rescale_q(first, v->time_base, enc->time_base) + count;
+          frame->pict_type = AV_PICTURE_TYPE_NONE;
+          encode(frame);
+        }
+        count++;
+        av_frame_unref(frame);
+        if (count >= max_frames)
+          break;
+      }
+    };
+    while (count < max_frames) {
+      int r = av_read_frame(in, packet);
+      if (r == AVERROR_EOF)
+        break;
+      check(r);
+      if (packet->stream_index == v->index)
+        feed(packet);
+      else if (oa && packet->stream_index == audio->index) {
+        packet->stream_index = oa->index;
+        av_packet_rescale_ts(packet, audio->time_base, oa->time_base);
+        check(av_interleaved_write_frame(out, packet));
+      }
+      av_packet_unref(packet);
+    }
+    if (count < max_frames)
+      feed(nullptr);
+    require(count > 0, "empty video");
+    if (enc) {
+      encode(nullptr);
+      check(av_write_trailer(out));
+    }
+  }
+};

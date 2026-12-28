@@ -1,6 +1,12 @@
 # Raven
 
+[Native edit/inspection workflow](docs/EDITING.md) · [Machine-readable schema](schemas/edit-v1.json) · [Agent skill](skills/raven/SKILL.md) · [Measured tracking benchmark](benchmarks/results/track-linux.json)
+
 Linux-first experiment in recovering editable motion from finished videos. One C++20 CLI links FFmpeg directly. It samples decoded YUV planes to infer solid horizontal wipes and isolated luminance cuts, serializes the animation, and paints measured keyframes or animated rectangles into a target video. CPU only. No browser, Python runtime, model server or intermediate PNG sequence.
+
+## Native editing path (0.2)
+
+Inspect hard cuts vs flashes, recover a colored component’s motion, reorder clips and keyframe product artwork. `rav compose` performs a single final encode of the video-only edit. Existing wipe commands stay compatible. Feed a frozen reference, proposed JSON and reviewable evidence to your agent; this does **not** reconstruct arbitrary original design layers or claim HyperFrames parity. See the [worked schema](docs/EDITING.md).
 
 ## Build and test
 
