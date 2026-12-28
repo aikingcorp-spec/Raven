@@ -9,6 +9,7 @@ import re
 from pathlib import Path
 import shutil
 import subprocess
+import stat
 import struct
 import zlib
 import sys
@@ -53,14 +54,14 @@ def trusted_binary(value):
     return result
 
 
-def fixture(path, mark):
+def fixture(path, mark, base_y=24):
     """8 original frames of YUV4MPEG in limited-range 4:2:0, not encoded sample footage."""
     w, h = 96, 64
     with path.open("xb") as f:
         f.write(b"YUV4MPEG2 W96 H64 F10:1 Ip A1:1 C420jpeg\n")
         for frame in range(8):
             f.write(b"FRAME\n")
-            for dark, patch, div in ((24, 148, 1), (128, 72, 2), (128, 204, 2)):
+            for dark, patch, div in ((base_y, 148, 1), (128, 72, 2), (128, 204, 2)):
                 stride = w // div
                 plane = bytearray([dark]) * (stride * h // div)
                 if mark:
@@ -70,7 +71,7 @@ def fixture(path, mark):
                 f.write(plane)
 
 
-def smoke(binary, commands):
+def smoke(binary, commands, capabilities, has_transition):
     """A complete track/render/verify round-trip with no ffmpeg/ffprobe CLI on PATH."""
     with tempfile.TemporaryDirectory(prefix="Raven agent smoke ") as name:
         work = Path(name)
@@ -165,38 +166,107 @@ def smoke(binary, commands):
         box = [-16 / 96, 16 / 64, 64 / 96, 16 / 64]
         plan["layers"] = [{"asset": "stripes.pam", "segments": [{"keys": [
             {"frame": 0, "box": box}, {"frame": 7, "box": box}]}]}]
-        (work / "alpha.json").write_text(json.dumps(plan), encoding="utf-8")
-        cmd("validate", "alpha.json")
-        cmd("compose", "alpha.json", "alpha.mp4")
-        cmd("track", "alpha.mp4", "white.json", 235, 128, 128, 7, "--dense")
-        cmd("track", "alpha.mp4", "gray.json", 130, 128, 128, 7, "--dense")
-        cmd("track", "alpha.mp4", "red.json", 81, 90, 240, 7, "--dense")
-        boxes(read("white.json"), lambda _: (0, 16, 16, 16))
-        boxes(read("gray.json"), lambda _: (32, 16, 16, 16))
-        require(read("red.json")["summary"]["absent"] == 8, "Clipped-off red stripe appeared on canvas.")
-        sizes["alpha"] = (work / "alpha.mp4").stat().st_size
-        return {"frames_per_output": 8, "canvas": [96, 64], "fps": 10, "outputs_decoded": 3,
-                "moving_overlay_checks": 16, "clipped_alpha_box_checks": 16,
-                "offscreen_color_absence_checks": 8, "tolerance_px": 2, "swatch": swatch, "frame_preview": preview_status, "output_bytes": sizes}
+        def alpha_asset(asset, name):
+            plan["layers"][0]["asset"] = asset
+            (work / (name+".json")).write_text(json.dumps(plan), encoding="utf-8")
+            cmd("validate", name+".json")
+            out = name+".mp4"
+            cmd("compose", name+".json", out)
+            cmd("track", out, name+"-white.json",235,128,128,7,"--dense")
+            cmd("track", out, name+"-gray.json",130,128,128,7,"--dense")
+            cmd("track", out, name+"-red.json",81,90,240,7,"--dense")
+            boxes(read(name+"-white.json"),lambda _:(0,16,16,16))
+            boxes(read(name+"-gray.json"),lambda _:(32,16,16,16))
+            require(read(name+"-red.json")["summary"]["absent"]==8, f"{name}: clipped-off red stripe appeared.")
+            sizes[name] = (work / out).stat().st_size
+
+        alpha_asset("stripes.pam","alpha")
+        optional_artwork = {}
+        if capabilities.get("png_still") is True:
+            # Original RGBA pixels, no supplied artwork or PNG dependencies.
+            (work/"stripes.png").write_bytes(encode_png(4,1,stripes,4))
+            alpha_asset("stripes.png","alpha-png")
+            optional_artwork["png_still"]="decoded_overlay_boxes_verified"
+        if capabilities.get("vector_shapes") is True and "vector" in commands:
+            shapes=[{"type":"rect","x":i,"y":0,"width":1,"height":1,"fill":list(stripes[i*4:i*4+4])}
+                    for i in range(4)]
+            spec={"schema":"raven.vector/v1","width":4,"height":1,"shapes":shapes}
+            (work/"stripes.vector.json").write_text(json.dumps(spec),encoding="utf-8")
+            cmd("vector","stripes.vector.json","vector.pam")
+            actual=(work/"vector.pam").read_bytes().split(b"ENDHDR\n",1)[1]
+            expected=stripes[:8]+bytes(4)+stripes[12:]
+            require(actual==expected,"Vector shape raster differed from the known RGBA stripe pattern.")
+            alpha_asset("stripes.vector.json","alpha-vector")
+            optional_artwork["vector_shapes"]="exact_raster_and_direct_edl_overlay_verified"
+            optional_artwork["vector_text"]="not_run_requires_authorized_font" if capabilities.get("vector_text") else "not_available"
+
+        transition = "not_advertised"
+        if has_transition:
+            fixture(work/"destination.y4m",False,100)
+            incoming={"schema":"raven.edit/v1","fps":10,"audio":"mute","clips":[
+                {"source":"target.y4m","in":0,"out":8},
+                {"source":"destination.y4m","in":0,"out":8,"transition":{"type":"dissolve","frames":2,"ease":"linear"}}]}
+            (work/"transition.json").write_text(json.dumps(incoming),encoding="utf-8")
+            cmd("validate","transition.json")
+            cmd("compose","transition.json","transition.mp4")
+            cmd("inspect","transition.mp4","transition-inspect.json")
+            require(read("transition-inspect.json")["frames"]==14,"Transition output length must account for overlap.")
+            transition={"frames":14,"expected_overlap_frames":2}
+            if "swatch" in commands:
+                luma=[]
+                for n,wanted in [(5,24),(6,49),(7,75),(8,100)]:
+                    report=json.loads(cmd("swatch","transition.mp4",n,.25,.25,.25,.25))
+                    observed=report["median_yuv"][0]
+                    require(not report["mixed_roi"] and abs(observed-wanted)<=3, "Dissolve weights differ from known input plates.")
+                    luma.append(observed)
+                transition["sampled_luma_frames_5_8"]=luma
+            sizes["transition"]=(work/"transition.mp4").stat().st_size
+        alpha_variants=1+sum(k in optional_artwork for k in ("png_still","vector_shapes"))
+        return {"frames_per_base_output":8,"canvas":[96,64],"fps":10,"outputs_decoded":len(sizes),
+                "moving_overlay_checks":16,"clipped_alpha_box_checks":16*alpha_variants,
+                "offscreen_color_absence_checks":8*alpha_variants,"tolerance_px":2,
+                "swatch":swatch,"frame_preview":preview_status,"optional_artwork":optional_artwork,
+                "transition":transition,"output_bytes":sizes}
 
 
 def diagnose(args):
     exe = trusted_binary(args.binary)
     version = run(exe, ["--version"])
     require(version.startswith("rav "), "Unexpected --version output; wrong executable.")
-    help_lines = [s.strip().split() for s in run(exe, ["--help"]).splitlines()]
+    help_lines = [part.strip().split() for line in run(exe, ["--help"]).splitlines() for part in line.split("|")]
     written = {parts[1] for parts in help_lines if len(parts) >= 2 and parts[0] == "rav"}
     missing = set(COMMANDS) - written
     require(not missing, "Missing commands: " + ", ".join(sorted(missing)))
     schema = json.loads(run(exe, ["schema"]))
     require(schema["properties"]["schema"]["const"] == "raven.edit/v1", "Unknown plan schema.")
+    capabilities = json.loads(run(exe, ["capabilities"])) if "capabilities" in written else {}
+    if capabilities:
+        require(capabilities.get("schema") == "raven.capabilities/v1","Unexpected capabilities schema.")
+    clips = schema["properties"]["clips"]["items"]["properties"]
+    has_transition = "transition" in clips
     run(exe, ["selftest"])
     info = {"binary": str(exe), "version": version, "binary_sha256": sha_file(exe),
             "binary_bytes": exe.stat().st_size, "platform": platform.system(),
             "machine": platform.machine(), "edit_schema": "raven.edit/v1",
-            "commands": sorted(written), "detector_selftest": "passed",
-            "media_smoke": smoke(exe, written) if args.smoke else "not_run"}
+            "commands": sorted(written), "detector_selftest":"passed",
+            "capabilities":capabilities or "not_advertised",
+            "edit_schema_has_transition":has_transition,
+            "media_smoke":smoke(exe,written,capabilities,has_transition) if args.smoke else "not_run"}
     return info
+
+
+def linked(path):
+    """Reject links/junctions by filesystem metadata, not canonical spelling.
+
+    Canonical path strings can differ in Windows/MSYS case, Unicode or drive
+    representation even when both name the same regular directory.
+    """
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return False
+    return stat.S_ISLNK(info.st_mode) or bool(
+        getattr(info, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400))
 
 
 def connect(args):
@@ -208,14 +278,17 @@ def connect(args):
     root = Path(args.skills_root).expanduser().resolve(strict=True)
     require(root.is_dir(), "--skills-root must already exist and be the intended agent skills directory.")
     target = root / "raven"
-    require(not target.is_symlink() and target.resolve() == target,
-            "Refusing an existing symlink or junction at the skill destination.")
+    require(not linked(target), "Refusing an existing symlink or reparse point at the skill destination.")
     dest = target / "SKILL.md"
     digest = hashlib.sha256(data).hexdigest()
     if target.exists():
-        require(target.is_dir() and dest.is_file() and not dest.is_symlink()
-                and dest.resolve() == dest and dest.read_bytes() == data and set(target.iterdir()) == {dest},
-                "Existing Raven skill differs or contains extra files. Left untouched; inspect before replacing.")
+        require(target.is_dir(), "Existing Raven destination is not a directory; left untouched.")
+        require(not linked(dest) and dest.is_file(), "Existing Raven skill is missing or linked; left untouched.")
+        entries = list(target.iterdir())
+        require(len(entries) == 1 and entries[0].samefile(dest),
+                "Existing Raven directory contains other files; left untouched.")
+        require(dest.read_bytes() == data,
+                "Existing Raven skill bytes differ; left untouched. Compare before replacing.")
         state = "already_connected"
     else:
         target.mkdir()  # refuse concurrent, unrelated ownership
@@ -262,27 +335,30 @@ def ppm_rgb(path):
     return w,h,memoryview(data)[p:],hashlib.sha256(data).hexdigest()
 
 
-def to_png(args):
-    src = Path(args.input).expanduser().resolve(strict=True)
-    require(src.is_file(), "Expected an ordinary native P6 PPM preview.")
-    out = new_directory(args.output, "PNG output")
-    require(out.suffix.lower() == ".png", "Choose a fresh .png output filename.")
-    w,h,rgb,source_digest = ppm_rgb(src)
-    def chunk(kind, payload):
+def encode_png(w,h,pixels,channels):
+    require(channels in (3,4) and len(pixels)==w*h*channels,"Bad PNG raster size.")
+    def chunk(kind,payload):
         return struct.pack(">I",len(payload))+kind+payload+struct.pack(">I",zlib.crc32(kind+payload)&0xffffffff)
-    comp = zlib.compressobj(5)
-    encoded = bytearray()
-    stride = w*3
+    comp=zlib.compressobj(5)
+    encoded=bytearray()
+    stride=w*channels
     for y in range(h):
-        encoded += comp.compress(b"\0")
-        encoded += comp.compress(rgb[y*stride:(y+1)*stride])
-    encoded += comp.flush()
-    # No transformations, no EXIF, no profile inference; repackage identical
-    # decoded RGB contact pixels in an image format common viewers support.
-    png = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB",w,h,8,2,0,0,0))
-           + chunk(b"IDAT", bytes(encoded)) + chunk(b"IEND",b""))
+        encoded+=comp.compress(b"\0")
+        encoded+=comp.compress(pixels[y*stride:(y+1)*stride])
+    encoded+=comp.flush()
+    return (b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">IIBBBBB",w,h,8,2 if channels==3 else 6,0,0,0))
+            +chunk(b"IDAT",bytes(encoded))+chunk(b"IEND",b""))
+
+
+def to_png(args):
+    src=Path(args.input).expanduser().resolve(strict=True)
+    require(src.is_file(),"Expected an ordinary native P6 PPM preview.")
+    out=new_directory(args.output,"PNG output")
+    require(out.suffix.lower()==".png","Choose a fresh .png output filename.")
+    w,h,rgb,source_digest=ppm_rgb(src)
+    # Repackage identical decoded preview pixels, without profile inference.
     with out.open("xb") as f:
-        f.write(png)
+        f.write(encode_png(w,h,rgb,3))
     return {"input":str(src),"output":str(out),"source_sha256":source_digest,
             "png_sha256":sha_file(out),"width":w,"height":h,"pixel_format":"rgb8",
             "color_conversion":"none; identical PPM pixels in PNG"}
@@ -294,7 +370,7 @@ def new_directory(value, label):
     parent = p.parent.resolve(strict=True)
     require(parent.is_dir() and p.name not in ("", ".", ".."), f"{label} needs an existing parent directory.")
     p = parent / p.name
-    require(not p.exists() and not p.is_symlink(), f"{label} already exists: {p}")
+    require(not p.exists() and not linked(p), f"{label} already exists: {p}")
     return p
 
 
@@ -321,7 +397,7 @@ def local_install(args):
     build.mkdir()
     prefix.mkdir()
     commands = [
-        ("configure", ["-S", source, "-B", build, "-DCMAKE_BUILD_TYPE=Release", "-DRAV_BLOOD=OFF", f"-DCMAKE_INSTALL_PREFIX={prefix}"]),
+        ("configure", ["-S", source, "-B", build, "-DCMAKE_BUILD_TYPE=Release", "-DRAV_BLOOD=OFF", f"-DCMAKE_INSTALL_PREFIX={prefix}",f"-DRAV_TEXT_BACKEND={args.text.upper()}"]),
         ("build", ["--build", build, "--config", "Release", "--parallel", args.jobs]),
         ("install", ["--install", build, "--config", "Release", "--prefix", prefix]),
     ]
@@ -333,14 +409,28 @@ def local_install(args):
     exe = prefix / "bin" / ("rav.exe" if os.name == "nt" else "rav")
     try:
         info = diagnose(argparse.Namespace(binary=str(exe), smoke=True))
+        if args.text != "auto":
+            c = info.get("capabilities")
+            text = c.get("vector_text") if isinstance(c,dict) else None
+            require(bool(text)==(args.text=="on"),"Installed binary did not confirm requested native text capability.")
     except (ValueError, OSError, KeyError, TypeError, subprocess.TimeoutExpired) as exc:
         raise ValueError(f"Installed but render verification failed: {exc}. Do not use {prefix} as a verified engine.") from exc
     skill = prefix / "share/raven/skills/raven/SKILL.md"
     helper = prefix / "share/raven/tools/raven_agent.py"
     require(skill.is_file() and helper.is_file(), "Installed skill/helper missing; rebuild the current Raven checkout.")
-    return {"state": "installed_and_smoke_tested", "prefix": str(prefix), "build_directory": str(build),
-            "skill": str(skill), "helper": str(helper), "cmake": str(cmake),
-            "cmake_version": match.group(0), "native_install": info}
+    optional={}
+    for name,deps in {"fit-transition.py":["ffmpeg","ffprobe"],
+                       "cut-contact-windows.py":["ffmpeg","ffprobe"],
+                       "review-to-plan.py":["ffprobe"],
+                       "crosscheck-cuts.py":["ffprobe","hyperframes"]}.items():
+        installed=helper.parent/name
+        optional[name]={"installed_script":str(installed) if installed.is_file() else None,
+                        "checkout_script":str(source/"scripts"/name) if (source/"scripts"/name).is_file() else None,
+                        "programs_on_path":{d:bool(shutil.which(d)) for d in deps},
+                        "executed":False}
+    return {"state":"installed_and_smoke_tested","prefix":str(prefix),"build_directory":str(build),
+            "skill":str(skill),"helper":str(helper),"native_text_requested":args.text,"cmake":str(cmake),
+            "cmake_version":match.group(0),"native_install":info,"optional_tools":optional}
 
 
 def main():
@@ -348,7 +438,7 @@ def main():
     modes = parser.add_subparsers(dest="mode", required=True)
     doctor = modes.add_parser("doctor", help="Check this installation; does not contact a model or agent.")
     doctor.add_argument("--binary", help="Explicit executable path. Else RAVEN_BIN, then rav on PATH.")
-    doctor.add_argument("--smoke", action="store_true", help="Render and decode three synthetic clips, including clipped alpha.")
+    doctor.add_argument("--smoke", action="store_true", help="Render/decode tiny synthetic clips, with advertised optional capabilities checked.")
     img = modes.add_parser("png", help="Repackage one bounded native P6 RGB contact/frame preview as PNG.")
     img.add_argument("input", help="Trusted local native P6 .ppm preview.")
     img.add_argument("output", help="New .png output; never replaces a file.")
@@ -357,6 +447,7 @@ def main():
     installer.add_argument("--build-dir", required=True, help="New build directory under an existing parent.")
     installer.add_argument("--prefix", required=True, help="New install prefix under an existing parent.")
     installer.add_argument("--cmake", help="Explicit installed cmake executable; otherwise search PATH.")
+    installer.add_argument("--text",choices=("auto","on","off"),default="auto",help="Optional native text backend; on requires FreeType/HarfBuzz, off builds without them.")
     installer.add_argument("--jobs", type=int, default=2, help="Build concurrency 1–4; default 2.")
     att = modes.add_parser("connect", help="Copy one standalone skill into an explicit existing skills root.")
     att.add_argument("--skill", required=True, help="Path to Raven's trusted SKILL.md.")

@@ -11,18 +11,21 @@
 
 static constexpr const char *help_text =
     "Raven 0.2.0 | trusted, local CFR yuv420p video\n"
+    "  rav capabilities | rav vector SPEC.json OUT.pam\n"
     "  rav inspect VIDEO REPORT.json [CONTACT_DIR]\n"
     "  rav frame VIDEO FRAME OUT.png|.ppm\n"
     "  rav analyze VIDEO TIMELINE.json\n"
     "  rav transfer TIMELINE.json NEW.json INDEX FRAME [INDEX FRAME ...]\n"
-    "  rav render TARGET TIMELINE.json OUT.mp4\n"
+    "  rav render TARGET TIMELINE.json OUT.mp4 [--faststart]\n"
     "  rav track REF TRACK.json Y U V [TOLERANCE] [--dense]\n"
     "  rav swatch VIDEO FRAME X Y W H\n"
     "  rav follow REF TRACK.json FRAME X Y W H\n"
     "  rav simplify TRACK.json OUT.json ERROR_PX [OPACITY_ERROR]\n"
     "  rav validate TRACK.json | EDIT.json\n"
-    "  rav compose EDIT.json OUT.mp4 [--linear]\n"
-    "  rav stamp TARGET TRACK.json ASSET.ppm|.pam OUT.mp4 [--quality]\n"
+    "  rav compose EDIT.json OUT.mp4 [--linear] [--faststart]\n"
+    "  rav stamp TARGET TRACK.json ASSET.png|.ppm|.pam|.vector.json OUT.mp4 "
+    "[--quality] "
+    "[--faststart]\n"
     "  rav schema | --version | --help | selftest\n";
 
 static void write_new_json(const char *path, const Json &j) {
@@ -34,10 +37,74 @@ static void write_new_json(const char *path, const Json &j) {
   require(bool(out), "cannot write JSON");
   result.publish();
 }
+struct ExportFlags {
+  bool linear = false, quality = false, faststart = false;
+};
+static ExportFlags export_flags(int argc, char **argv, int required,
+                                bool allow_linear, bool allow_quality) {
+  require(argc >= required, "too few arguments for export; see rav --help");
+  ExportFlags o;
+  for (int i = required; i < argc; i++) {
+    std::string key = argv[i];
+    if (key == "--faststart" && !o.faststart)
+      o.faststart = true;
+    else if (key == "--linear" && allow_linear && !o.linear)
+      o.linear = true;
+    else if (key == "--quality" && allow_quality && !o.quality)
+      o.quality = true;
+    else
+      throw std::runtime_error("unknown or repeated export option: " + key);
+  }
+  return o;
+}
 static int motion_command(int argc, char **argv) {
   const string cmd = argc > 1 ? argv[1] : "";
   if (cmd == "--help" || cmd == "-h") {
     cout << help_text;
+    return 0;
+  }
+  if (cmd == "capabilities" && argc == 2) {
+    Json c = {
+        {"schema", "raven.capabilities/v1"},
+        {"version", "0.2.0"},
+        {"vector_shapes", true},
+        {"png_still", avcodec_find_decoder(AV_CODEC_ID_PNG) != nullptr},
+        {"frame_png", avcodec_find_encoder(AV_CODEC_ID_PNG) != nullptr},
+        {"h264_export", avcodec_find_encoder_by_name("libx264") != nullptr},
+        {"source_audio",
+         "selected AAC passthrough in render/stamp; compose is silent"},
+        {"compose_faststart", true}};
+#ifdef RAV_VECTOR_TEXT
+    c["vector_text"] = "freetype+harfbuzz";
+#else
+    c["vector_text"] = nullptr;
+#endif
+#ifdef RAV_BLOOD
+    c["kernel_backend"] = "blood";
+#else
+    c["kernel_backend"] = "portable";
+#endif
+    cout << c.dump() << '\n';
+    return 0;
+  }
+  if (cmd == "vector") {
+    require(argc == 4 && filesystem::path(argv[3]).extension() == ".pam",
+            "rav vector SPEC.json OUT.pam");
+    NewOutput out(argv[3]);
+    auto pixels = ravtrack::vector_file(argv[2]);
+    std::ofstream f(out.path(), ios::binary);
+    f << "P7\nWIDTH " << pixels.width << "\nHEIGHT " << pixels.height
+      << "\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n";
+    f.write(reinterpret_cast<const char *>(pixels.rgba.data()),
+            std::streamsize(pixels.rgba.size()));
+    f.close();
+    require(bool(f), "cannot write vector PAM");
+    out.publish();
+    cout << Json{{"width", pixels.width},
+                 {"height", pixels.height},
+                 {"format", "P7 RGBA"}}
+                .dump()
+         << '\n';
     return 0;
   }
   if (cmd == "schema" && argc == 2) {
@@ -162,10 +229,9 @@ static int motion_command(int argc, char **argv) {
     return 0;
   }
   if (cmd == "compose") {
-    require(argc == 4 || (argc == 5 && string(argv[4]) == "--linear"),
-            "rav compose EDIT.json OUT.mp4 [--linear]");
+    auto opts = export_flags(argc, argv, 4, true, false);
     auto p = ravcompose::plan(argv[2]);
-    auto stats = ravcompose::render(p, argv[3], argc == 4);
+    auto stats = ravcompose::render(p, argv[3], !opts.linear, opts.faststart);
     cout << Json{{"schema", "raven.compose.stats/v1"},
                  {"frames", p.frames},
                  {"clips", p.clips.size()},
@@ -181,8 +247,7 @@ static int motion_command(int argc, char **argv) {
     return 0;
   }
   if (cmd == "stamp") {
-    require(argc == 6 || (argc == 7 && string(argv[6]) == "--quality"),
-            "rav stamp TARGET TRACK.json ASSET.ppm|.pam OUT.mp4 [--quality]");
+    auto opts = export_flags(argc, argv, 6, false, true);
     require(!filesystem::exists(argv[5]), "output exists");
     auto p = ravtrack::parse(Json::parse(ifstream(argv[3])));
     NewOutput result(argv[5]);
@@ -190,16 +255,16 @@ static int motion_command(int argc, char **argv) {
       Media m;
       m.open(argv[2]);
       require(abs(av_q2d(m.fps) - p.fps) < .0001, "track/target fps mismatch");
-      auto asset = ravtrack::read_ppm(argv[4], m.dec);
+      auto asset = ravtrack::read_asset(argv[4], m.dec);
       ravresample::Cache scales;
-      m.output(result.path().string().c_str());
+      m.output(result.path().string().c_str(), true, opts.faststart);
       m.run([&](AVFrame *f, int n) {
         require(n < p.frames, "target longer than track");
         ravtrack::Bounds b;
         double alpha = 0;
         if (ravtrack::sample(p, n, b, alpha) && alpha > 0) {
           check(av_frame_make_writable(f));
-          if (argc == 7)
+          if (opts.quality)
             scales.apply(f, asset, b, alpha);
           else
             ravtrack::stamp(f, asset, b, alpha);
@@ -393,13 +458,14 @@ int main(int argc, char **argv) try {
     write_new_json(argv[3], j);
     cout << "wipes=" << j["wipes"].size()
          << " cuts=" << j["cut_candidates"].size() << " ";
-  } else if (string(argv[1]) == "render" && argc == 5) {
+  } else if (string(argv[1]) == "render") {
+    auto opts = export_flags(argc, argv, 5, false, false);
     Json j = Json::parse(ifstream(argv[3]));
     require(j.at("version") == 1 &&
                 abs(j.at("fps").get<double>() - fps) < .0001,
             "project/fps mismatch");
     result.emplace(argv[4]);
-    m.output(result->path().string().c_str());
+    m.output(result->path().string().c_str(), true, opts.faststart);
     m.run([&](AVFrame *f, int n) { composite(j, f, n); });
     m.close_output();
     result->publish();

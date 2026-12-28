@@ -47,6 +47,16 @@ struct Media {
   AVRational fps{};
   int count = 0;
   int64_t first = AV_NOPTS_VALUE;
+  int64_t video_mux_offset = 0;
+  struct Signal {
+    AVColorSpace space;
+    AVColorRange range;
+    AVColorTransferCharacteristic trc;
+    AVColorPrimaries prim;
+    AVChromaLocation loc;
+  };
+  Signal source_signal{};
+
   ~Media() {
     av_packet_free(&packet);
     av_packet_free(&coded);
@@ -90,6 +100,8 @@ struct Media {
     dec->max_pixels = 33554432;
     dec->thread_count = 4;
     check(avcodec_open2(dec, codec, nullptr));
+    source_signal = {dec->colorspace, dec->color_range, dec->color_trc,
+                     dec->color_primaries, dec->chroma_sample_location};
   }
   AVRational sample_aspect() const {
     auto r = av_guess_sample_aspect_ratio(in, v, nullptr);
@@ -116,7 +128,8 @@ struct Media {
     return size >= sizeof(identity) &&
            std::memcmp(data, identity, sizeof(identity)) == 0;
   }
-  void output(const char *path) {
+  void output(const char *path, bool preserve_clock = false,
+              bool faststart = false) {
     require(identity_display(),
             "rotated or mirrored input: normalize orientation first");
     require(!filesystem::exists(path), "output exists, choose a new filename");
@@ -136,6 +149,7 @@ struct Media {
     enc->thread_count = 4;
     enc->colorspace = dec->colorspace;
     enc->color_range = dec->color_range;
+    enc->chroma_sample_location = dec->chroma_sample_location;
     enc->color_trc = dec->color_trc;
     enc->color_primaries = dec->color_primaries;
     enc->sample_aspect_ratio = sample_aspect();
@@ -144,7 +158,7 @@ struct Media {
     check(av_opt_set(enc->priv_data, "preset", "veryfast", 0));
     check(av_opt_set(enc->priv_data, "crf", "18", 0));
     check(avcodec_open2(enc, codec, nullptr));
-    ov->time_base = enc->time_base;
+    ov->time_base = preserve_clock ? v->time_base : enc->time_base;
     check(avcodec_parameters_from_context(ov->codecpar, enc));
     if (audio) {
       oa = avformat_new_stream(out, nullptr);
@@ -152,9 +166,23 @@ struct Media {
       check(avcodec_parameters_copy(oa->codecpar, audio->codecpar));
       oa->codecpar->codec_tag = 0;
       oa->time_base = audio->time_base;
+      oa->disposition = audio->disposition;
+      // Language is intentional stream metadata. Don't copy private title,
+      // comments or arbitrary custom metadata from input files by default.
+      if (auto *lang = av_dict_get(audio->metadata, "language", nullptr, 0))
+        check(av_dict_set(&oa->metadata, "language", lang->value, 0));
     }
     check(avio_open(&out->pb, path, AVIO_FLAG_WRITE));
-    check(avformat_write_header(out, nullptr));
+    AVDictionary *opts = nullptr;
+    if (faststart)
+      check(av_dict_set(&opts, "movflags", "+faststart", 0));
+    // MP4 empty edits are in movie-timescale units (default usually 1 ms).
+    // The chosen clock preserves common NTSC, 44.1/48 kHz and camera offsets.
+    if (preserve_clock)
+      check(av_dict_set(&opts, "movie_timescale", "35280000", 0));
+    int header_err = avformat_write_header(out, &opts);
+    av_dict_free(&opts);
+    check(header_err);
   }
   void close_output() {
     if (out && out->pb)
@@ -171,6 +199,12 @@ struct Media {
       if (coded->duration == 0)
         coded->duration = 1;
       av_packet_rescale_ts(coded, enc->time_base, ov->time_base);
+      // libx264 encodes on its accurate frame-rate grid; add the first
+      // source PTS only after rescaling to mux ticks, not to coarse frames.
+      if (coded->pts != AV_NOPTS_VALUE)
+        coded->pts += video_mux_offset;
+      if (coded->dts != AV_NOPTS_VALUE)
+        coded->dts += video_mux_offset;
       check(av_interleaved_write_frame(out, coded));
     }
   }
@@ -185,6 +219,34 @@ struct Media {
                   frame->width % 2 == 0 && frame->height % 2 == 0,
               "requires fixed even-size yuv420p");
     if (strict_render_frames) {
+      auto order = v->codecpar->field_order;
+      bool interlaced = false;
+#ifdef AV_FRAME_FLAG_INTERLACED
+      interlaced = (frame->flags & AV_FRAME_FLAG_INTERLACED) != 0;
+#else
+      interlaced = frame->interlaced_frame != 0;
+#endif
+      require(!interlaced &&
+                  (order == AV_FIELD_UNKNOWN || order == AV_FIELD_PROGRESSIVE),
+              "interlaced input: deinterlace to progressive first");
+      const auto &s = source_signal;
+      auto declared = [](auto observed, auto expected, auto unspecified) {
+        return observed == unspecified || observed == expected;
+      };
+      bool limited = frame->color_range == AVCOL_RANGE_MPEG &&
+                     s.range == AVCOL_RANGE_UNSPECIFIED;
+      bool siting = frame->chroma_location == AVCHROMA_LOC_LEFT &&
+                    s.loc == AVCHROMA_LOC_UNSPECIFIED;
+      require(
+          declared(frame->colorspace, s.space, AVCOL_SPC_UNSPECIFIED) &&
+              (limited || declared(frame->color_range, s.range,
+                                   AVCOL_RANGE_UNSPECIFIED)) &&
+              declared(frame->color_trc, s.trc, AVCOL_TRC_UNSPECIFIED) &&
+              declared(frame->color_primaries, s.prim, AVCOL_PRI_UNSPECIFIED) &&
+              (siting || declared(frame->chroma_location, s.loc,
+                                  AVCHROMA_LOC_UNSPECIFIED)),
+          "frame color metadata/chroma siting changed; normalize working space "
+          "first");
       if (const AVFrameSideData *display =
               av_frame_get_side_data(frame, AV_FRAME_DATA_DISPLAYMATRIX)) {
         static constexpr int32_t identity[9] = {65536, 0, 0, 0,         65536,
@@ -230,8 +292,9 @@ struct Media {
         verify_frame(strict_render_frames, origin);
         visit(frame, count);
         if (enc) {
-          frame->pts =
-              av_rescale_q(first, v->time_base, enc->time_base) + count;
+          if (!count)
+            video_mux_offset = av_rescale_q(first, v->time_base, ov->time_base);
+          frame->pts = count;
           frame->pict_type = AV_PICTURE_TYPE_NONE;
           encode(frame);
         }
@@ -254,6 +317,17 @@ struct Media {
         if (anchored)
           feed(packet);
       } else if (oa && packet->stream_index == audio->index) {
+        // Some MP4 AAC demuxers report the nominal 1024 samples on the
+        // final packet even when the source track's presentation is trimmed.
+        // Retain payload and padding; pass the actual clipped tail to movenc.
+        if (audio->start_time != AV_NOPTS_VALUE && audio->duration > 0 &&
+            audio->start_time <= INT64_MAX - audio->duration &&
+            packet->pts != AV_NOPTS_VALUE) {
+          int64_t end = audio->start_time + audio->duration;
+          if (packet->duration > 0 && end > packet->pts &&
+              packet->pts >= end - packet->duration)
+            packet->duration = end - packet->pts;
+        }
         packet->stream_index = oa->index;
         av_packet_rescale_ts(packet, audio->time_base, oa->time_base);
         check(av_interleaved_write_frame(out, packet));

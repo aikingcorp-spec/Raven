@@ -24,7 +24,7 @@ class AgentIntegrationTests(unittest.TestCase):
     def call(self, *args, ok, env=None):
         cp = subprocess.run([sys.executable, str(HELPER), *map(str, args)], cwd=self.root,
                             capture_output=True, text=True, encoding="utf-8", env=env)
-        self.assertEqual((cp.returncode, cp.stderr), (0 if ok else 1, ""))
+        self.assertEqual((cp.returncode, cp.stderr), (0 if ok else 1, ""), cp.stdout)
         result = json.loads(cp.stdout)
         self.assertEqual(result["schema"], "raven.agent/v1")
         self.assertEqual(result["ok"], ok)
@@ -39,6 +39,33 @@ class AgentIntegrationTests(unittest.TestCase):
         self.assertEqual((a["state"], b["state"]), ("connected", "already_connected"))
         self.assertEqual(a["sha256"], b["sha256"])
         self.assertEqual((self.root / "raven/SKILL.md").read_bytes(), SKILL.read_bytes())
+
+    def test_crlf_bytes_preserved_and_repeat_works(self):
+        source = Path(self.tmp.name) / "SKILL.md"
+        raw = b"---\r\nname: raven\r\ndescription: Test\r\n---\r\n# Notes\r\n"
+        source.write_bytes(raw)
+        one = self.call("connect","--skills-root",self.root,"--skill",source,ok=True)
+        two = self.call("connect","--skills-root",self.root,"--skill",source,ok=True)
+        self.assertEqual((one["state"],two["state"]),("connected","already_connected"))
+        dest=self.root/"raven/SKILL.md"
+        self.assertEqual(dest.read_bytes(),raw)
+        source.write_bytes(raw.replace(b"\r\n",b"\n"))
+        fail=self.call("connect","--skills-root",self.root,"--skill",source,ok=False)
+        self.assertIn("bytes differ",fail["error"])
+        self.assertEqual(dest.read_bytes(),raw)
+
+    def test_linked_skill_file_refused(self):
+        target=self.root/"raven"
+        target.mkdir()
+        other=Path(self.tmp.name)/"another.md"
+        other.write_bytes(SKILL.read_bytes())
+        try:
+            (target/"SKILL.md").symlink_to(other)
+        except OSError as err:
+            self.skipTest(str(err))
+        result=self.attach(ok=False)
+        self.assertIn("linked",result["error"])
+        self.assertEqual(other.read_bytes(),SKILL.read_bytes())
 
     def test_customized_skill_untouched(self):
         self.attach()

@@ -119,7 +119,9 @@ public:
     require(m.dec->colorspace == dest.dec->colorspace &&
                 m.dec->color_range == dest.dec->color_range &&
                 m.dec->color_trc == dest.dec->color_trc &&
-                m.dec->color_primaries == dest.dec->color_primaries,
+                m.dec->color_primaries == dest.dec->color_primaries &&
+                m.dec->chroma_sample_location ==
+                    dest.dec->chroma_sample_location,
             "clip color metadata mismatch; normalize inputs first");
     const auto *a = index ? ravseek::before(*index, start) : nullptr;
     if (a && a->n > 0) {

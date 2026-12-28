@@ -10,6 +10,8 @@ Inspect hard cuts vs flashes, recover a colored component’s motion, reorder cl
 
 [Rebuild the alternative cut](examples/vnbot-launch/README-transition.md): two intentional overlaps across the same six real product plates, with a new 554-frame output and decoded-pixel verification. Raven supports horizontal/vertical wipes and dissolves between actual clips, then reapplies artwork on the final output clock. [Transition details](docs/EDITING.md#transitions-between-two-real-clips).
 
+Native overlays: place PNGs directly or author editable [vector shapes + Unicode captions](docs/VECTOR_ASSET.md). Use `rav capabilities` to check exactly which features this binary provides.
+
 ## Build and test
 
 Debian / Ubuntu
@@ -18,6 +20,8 @@ Debian / Ubuntu
 sudo apt-get install g++ cmake make ffmpeg libavcodec-dev libavformat-dev libavutil-dev nlohmann-json3-dev
 bash tests/smoke.sh
 ```
+
+For native text, also install the FreeType and HarfBuzz development packages (Debian: `libfreetype-dev libharfbuzz-dev`). Configure `-DRAV_TEXT_BACKEND=ON` to require shaping, `OFF` for shapes-only; default AUTO enables it when both libraries are found. No font assets are bundled.
 
 macOS with Xcode command line tools
 
@@ -52,7 +56,7 @@ The source media remains external. Keyframes store frame, coverage fraction and 
 
 ## Scope
 
-For rendering, use trusted local CFR inputs of constant even size, 8-bit yuv420p. Legacy renders and stamps pass through the FFmpeg-selected audio stream if AAC (or accept no audio); other tracks are not preserved. Frame-grid rounding of the initial video timestamp can affect A/V offset by up to half a frame. Compose is explicitly silent. Output is H.264 MP4, veryfast CRF 18. No subtitle or chapter preservation. Rotated/mirrored inputs are refused for rendering; normalize them first. Mixed sample aspect ratios are rejected. The inspector can analyze VFR and other native pixel formats, subject to documented limits. Match input and project fps. The analyzer samples up to 240 columns by 36 rows per frame and stores column summaries for the duration of the clip. Designed for short clips. Analysis and export are separate passes. There is no full-resolution layer solver. Similar colored backgrounds can skew the edge, and plain flashes, dissolves, vertical wipes or wipes without a fully covered frame can be missed.
+For rendering, use trusted local CFR inputs of constant even size, 8-bit yuv420p. Legacy renders and stamps pass through the FFmpeg-selected audio stream if AAC (or accept no audio); other tracks are not preserved. Source A/V offsets are applied at mux precision, not rounded to a full video frame. For progressive delivery, append `--faststart`. Compose is explicitly silent. Output is H.264 MP4, veryfast CRF 18. No subtitle or chapter preservation. Rotated/mirrored inputs are refused for rendering; normalize them first. Mixed sample aspect ratios are rejected. The inspector can analyze VFR and other native pixel formats, subject to documented limits. Match input and project fps. The analyzer samples up to 240 columns by 36 rows per frame and stores column summaries for the duration of the clip. Designed for short clips. Analysis and export are separate passes. There is no full-resolution layer solver. Similar colored backgrounds can skew the edge, and plain flashes, dissolves, vertical wipes or wipes without a fully covered frame can be missed.
 
 ## Engineering direction
 
@@ -61,7 +65,7 @@ For rendering, use trusted local CFR inputs of constant even size, 8-bit yuv420p
 3. Evaluate ThorVG for vector, SVG and Lottie overlays, then profile frame copies and pixel conversion before adding GPU backends. Evaluate Highway for portable SIMD only if measured kernels dominate.
 4. Keep Blood or Rattle benchmark experiments isolated until a measured kernel improves throughput at equal accuracy and all target builds pass.
 
-References: [FFmpeg](https://ffmpeg.org/doxygen/7.1/group__lavc__encdec.html), [ThorVG](https://github.com/thorvg/thorvg), [Highway](https://github.com/google/highway). Only FFmpeg and nlohmann/json are dependencies of this prototype.
+References: [FFmpeg](https://ffmpeg.org/doxygen/7.1/group__lavc__encdec.html), [ThorVG](https://github.com/thorvg/thorvg), [Highway](https://github.com/google/highway). FFmpeg and nlohmann/json are core dependencies. Native shape drawing needs no extra dependency; optional UTF-8 caption shaping uses FreeType + HarfBuzz.
 
 ## Blood experiment on Linux
 

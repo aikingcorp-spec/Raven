@@ -2,6 +2,8 @@
 // only.
 #pragma once
 #include "native_media.hpp"
+#include "png_asset.hpp"
+#include "vector_asset.hpp"
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -315,10 +317,82 @@ inline int bounded(const std::string &s, int low, int high) {
          "invalid integer argument");
   return out;
 }
-inline Image read_ppm(const std::string &path, const AVCodecContext *d,
-                      size_t remaining_pixels = 16777216U) {
+struct RgbMatrix {
+  bool full;
+  double kr, kb, kg;
+  explicit RgbMatrix(const AVCodecContext *d) {
+    bool rec709 = d->colorspace == AVCOL_SPC_BT709;
+    full = d->color_range == AVCOL_RANGE_JPEG;
+    insist(rec709 || d->colorspace == AVCOL_SPC_UNSPECIFIED ||
+               d->colorspace == AVCOL_SPC_SMPTE170M ||
+               d->colorspace == AVCOL_SPC_BT470BG,
+           "stamp supports BT.601/709 SDR only");
+    insist(d->color_trc != AVCOL_TRC_SMPTE2084 &&
+               d->color_trc != AVCOL_TRC_ARIB_STD_B67,
+           "HDR compositing unsupported");
+    kr = rec709 ? .2126 : .299;
+    kb = rec709 ? .0722 : .114;
+    kg = 1 - kr - kb;
+  }
+  std::array<uint8_t, 4> convert(const uint8_t *rgb, uint8_t alpha) const {
+    auto byte = [](double v) {
+      return uint8_t(std::clamp(std::lround(v), 0L, 255L));
+    };
+    double y = kr * rgb[0] + kg * rgb[1] + kb * rgb[2],
+           cb = (rgb[2] - y) / (2 * (1 - kb)),
+           cr = (rgb[0] - y) / (2 * (1 - kr));
+    return {byte(full ? y : 16 + y * (219. / 255)),
+            byte(128 + cb * (full ? 1 : 224. / 255)),
+            byte(128 + cr * (full ? 1 : 224. / 255)), alpha};
+  }
+};
+inline Image from_rgba(ravpng::Raster raster, const AVCodecContext *d) {
+  RgbMatrix matrix(d);
+  Image out{raster.width, raster.height, std::move(raster.rgba), false};
+  for (auto &px : out.pixels) {
+    out.has_alpha |= px[3] < 255;
+    px = matrix.convert(px.data(), px[3]);
+  }
+  return out;
+}
+inline ravvector::Raster vector_file(const std::filesystem::path &path,
+                                     size_t remaining = 16777216) {
+  insist(std::filesystem::is_regular_file(path) &&
+             std::filesystem::file_size(path) <= 1024 * 1024,
+         "vector spec must be local and at most 1 MiB");
+  auto spec = Json::parse(std::ifstream(path));
+  auto w = integer(spec.at("width"), 1, 8192),
+       h = integer(spec.at("height"), 1, 8192);
+  insist(size_t(w) * h <= std::min<size_t>(16777216, remaining),
+         "vector canvas exceeds pixel budget (16 megapixels per asset, 32 combined)");
+  return ravvector::rasterize(spec,
+                              std::filesystem::canonical(path).parent_path());
+}
+inline Image read_asset(const std::string &path, const AVCodecContext *d,
+                        size_t remaining_pixels = 16777216U) {
+  if (path.ends_with(".vector.json")) {
+    auto v = vector_file(path, remaining_pixels);
+    RgbMatrix matrix(d);
+    Image image{v.width, v.height, {}, false};
+    size_t pixels = size_t(v.width) * v.height;
+    image.pixels.reserve(pixels);
+    for (size_t i = 0; i < pixels; ++i) {
+      const auto *rgba = &v.rgba[4 * i];
+      image.pixels.push_back(matrix.convert(rgba, rgba[3]));
+      image.has_alpha |= rgba[3] != 255;
+    }
+    return image;
+  }
   std::ifstream in(path, std::ios::binary);
-  insist(bool(in), "cannot open PPM asset");
+  insist(bool(in), "cannot open raster asset");
+  std::array<uint8_t, 8> head{};
+  in.read(reinterpret_cast<char *>(head.data()), head.size());
+  if (in.gcount() == 8 && !std::memcmp(head.data(), ravpng::signature, 8)) {
+    in.close();
+    return from_rgba(ravpng::decode(path, remaining_pixels), d);
+  }
+  in.clear();
+  in.seekg(0);
   auto magic = ppmtoken(in);
   int w = 0, h = 0, channels = 3;
   if (magic == "P6") {
@@ -364,27 +438,14 @@ inline Image read_ppm(const std::string &path, const AVCodecContext *d,
                props["TUPLTYPE"] == (channels == 4 ? "RGB_ALPHA" : "RGB"),
            "PAM must be RGB or RGB_ALPHA, 8 bits/channel");
   } else {
-    throw std::runtime_error("asset must be binary P6 PPM or P7 PAM");
+    throw std::runtime_error("asset must be a supported PNG, P6 PPM or P7 PAM");
   }
   insist(size_t(w) * h <= 16777216, "asset exceeds 16 megapixels");
   insist(size_t(w) * h <= remaining_pixels,
          "combined distinct artwork exceeds 32 megapixels");
   Image out{w, h, {}, false};
   out.pixels.resize(size_t(w) * h);
-  bool rec709 = d->colorspace == AVCOL_SPC_BT709;
-  bool full = d->color_range == AVCOL_RANGE_JPEG;
-  insist(rec709 || d->colorspace == AVCOL_SPC_UNSPECIFIED ||
-             d->colorspace == AVCOL_SPC_SMPTE170M ||
-             d->colorspace == AVCOL_SPC_BT470BG,
-         "stamp supports BT.601/709 SDR only");
-  insist(d->color_trc != AVCOL_TRC_SMPTE2084 &&
-             d->color_trc != AVCOL_TRC_ARIB_STD_B67,
-         "HDR compositing unsupported");
-  double kr = rec709 ? .2126 : .299, kb = rec709 ? .0722 : .114,
-         kg = 1 - kr - kb;
-  auto byte = [](double v) {
-    return uint8_t(std::clamp(std::lround(v), 0L, 255L));
-  };
+  RgbMatrix matrix(d);
   std::vector<uint8_t> row(size_t(w) * channels);
   for (int sy = 0; sy < h; sy++) {
     in.read(reinterpret_cast<char *>(row.data()), std::streamsize(row.size()));
@@ -392,13 +453,7 @@ inline Image read_ppm(const std::string &path, const AVCodecContext *d,
     for (int sx = 0; sx < w; sx++) {
       const auto *rgb = row.data() + size_t(sx) * channels;
       auto &px = out.pixels[size_t(sy) * w + sx];
-      double y = kr * rgb[0] + kg * rgb[1] + kb * rgb[2],
-             cb = (rgb[2] - y) / (2 * (1 - kb)),
-             cr = (rgb[0] - y) / (2 * (1 - kr));
-      px = {byte(full ? y : 16 + y * (219. / 255)),
-            byte(128 + cb * (full ? 1 : 224. / 255)),
-            byte(128 + cr * (full ? 1 : 224. / 255)),
-            static_cast<uint8_t>(channels == 4 ? rgb[3] : 255)};
+      px = matrix.convert(rgb, channels == 4 ? rgb[3] : 255);
       out.has_alpha |= px[3] < 255;
     }
   }

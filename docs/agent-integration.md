@@ -39,7 +39,7 @@ Run in the actual sandbox/session, not just on the host. Use the explicit execut
 python3 scripts/raven_agent.py doctor --binary "$PWD/.raven-agent-install/bin/rav" --smoke
 ```
 
-Exit 0 plus JSON `ok:true` means the named executable produced the reported result. The default checks the version, required commands, edit schema and built-in selftest. With `--smoke`, the helper manufactures its own eight-frame reference, follows a moving patch, inserts a new white raster both with `stamp` and with `compose`, reopens both MP4s and checks all 16 overlay placements against the known trajectory within 2 px. A third render places four translucent/opaque bands partly off-screen: two visible bands must occupy the expected bounds across eight frames, and the cropped red band must never appear. It uses a disposable directory and no external media, FFmpeg CLI or network. When the binary advertises `swatch`, the smoke also checks the exact known interior color and warns on a mixed boundary. A green smoke proves this tiny SDR path, **not** style fidelity, client discovery or arbitrary-video compatibility. The returned binary hash lets a report distinguish installed executables even if several have the same version string; command names come from that executable's help, not a hardcoded marketing list. The listed commands are discoverable, not each individually exercised by the smoke. For diagnostics the helper honors an explicit `--binary`, then `RAVEN_BIN`, then `rav` on PATH. A broken explicit path is an error, not an invitation to use a different binary. The helper never edits PATH or shell profiles.
+Exit 0 plus JSON `ok:true` means the named executable produced the reported result. The default checks the version, required commands, edit schema and built-in selftest. With `--smoke`, the helper manufactures its own eight-frame reference, follows a moving patch, inserts a new white raster both with `stamp` and with `compose`, reopens both MP4s and checks all 16 overlay placements against the known trajectory within 2 px. A third render places four translucent/opaque bands partly off-screen: two visible bands must occupy the expected bounds across eight frames, and the cropped red band must never appear. It uses a disposable directory and no external media, FFmpeg CLI or network. When advertised, `swatch` is checked against exact uniform and mixed ROI values, and `frame` against the known frame ordinal, timestamp, PPM colors and PNG header/metadata. The independent frame-preview regression decodes both image formats and compares actual pixels; header checks alone are not that test. A green smoke proves this tiny SDR path, **not** style fidelity, client discovery or arbitrary-video compatibility. The returned binary hash lets a report distinguish installed executables even if several have the same version string; command names come from that executable's help, not a hardcoded marketing list. The listed commands are discoverable, not each individually exercised by the smoke. For diagnostics the helper honors an explicit `--binary`, then `RAVEN_BIN`, then `rav` on PATH. A broken explicit path is an error, not an invitation to use a different binary. The helper never edits PATH or shell profiles.
 
 ## 3. Connect one agent, or just call the binary
 
@@ -54,22 +54,37 @@ Exit 0 plus JSON `ok:true` means the named executable produced the reported resu
 
 **Try this as a first task:** “Use the supplied local Raven executable. Inspect the attached reference, return actual dimensions/fps and three observed frame numbers. Use my replacement asset on a compatible target, deliver the editable plan and playable MP4, then check the rendered frame count and the overlay before/middle/after. If a boundary or motion cannot be measured reliably, show the gap.” The host must be allowed to run the command; no chat-only model can do it merely by reading a skill.
 
-### What a real downstream agent proof looked like
+### What two independent downstream agent tests showed
 
-A freshly built Linux prefix and a copied skill were provided to an independent Sol 6.2 Low consumer without giving it source or fixture-generation code. A 48-frame original synthetic input contained a moving colored block and a seven-frame occlusion. The task was to insert a supplied transparent three-bar raster on a separate target without overwriting a previous deliverable.
+Freshly installed Linux prefixes and copied skills were provided to two independent Sol 6.2 Low consumers without source code or fixture-generation scripts. Each had a different controlled 48-frame reference containing a moving colored block, seven-frame absence, same transparent three-bar replacement, and an existing deliverable to preserve.
 
-* It read its installed skill, checked CLI capabilities, measured a decoded YUV swatch, tracked the patch, authored a plan, validated and rendered a new MP4.
-* An independent decoded-pixel scorer checked every frame: 48 frames at 128×80, 24 fps, no audio; all 41 visible shape masks matched (IoU 1.0), all seven gap frames had zero stray bright pixels, and every supplied input hash was unchanged.
-* This establishes use of the copied instructions and local CLI by that one consumer **with explicit invocation**, not auto-discovery in Codex/Claude/Pi/VNBot or general model quality. The agent also had FFmpeg for selecting the swatch and checking its work. The media was a controlled synthetic clip, not a complex commercial design.
+* Both consumers returned an editable plan, track and new MP4. An independent decoder scored all 41 visible shapes with mean and worst IoU 1.0, all seven absence frames had no stray white pixels, and original input SHA-256s were unchanged in both runs. Both outputs were 128×80 at 24 fps, 48 frames, silent H.264.
+* The first measured the color by raw FFmpeg/Python extraction; the second used the new `swatch` command to confirm the selected color but still decoded raw frame pixels to select its rectangle. Native swatch alone did **not** eliminate manual region selection. The actual elapsed task times (roughly 90s and 60s) included machine attachment, approvals and different fixture content; this is not a causal speed benchmark.
+* These are explicit installed-skill invocations of controlled symbolic fixtures, not client auto-discovery or general media/model quality tests.
 
 
-## Native swatch and track (no raw-video conversion needed)
+## Native frame → swatch → track
 
-First inspect the reference and identify the component on a specific frame. For a small interior within that component, e.g. frame 24 and normalized left/top 0.25/0.15 with width/height 0.06/0.04:
+First inspect the reference, then use the actual installed CLI to create a selected-frame visual preview:
 
 ```sh
-rav swatch reference.mp4 24 0.25 0.15 0.06 0.04
+rav frame reference.mp4 24 observed.png
 ```
+
+Open the PNG in your agent's image viewing tool. Native `frame` reports the actual decoded frame index, presentation timestamp, source dimensions and preview dimensions (long edge ≤960). Its visual output is raw coded pixels without letterboxing; orientation/SAR transforms and HDR tone mapping are not applied. Normalize any box picked in this image by the **preview dimensions**; e.g. an 80×40 interior at x=120,y=80 in a 480×270 preview gives `[0.25,0.296296,0.166667,0.148148]`.
+
+```sh
+rav swatch reference.mp4 24 0.25 0.296296 0.166667 0.148148
+```
+
+When the linked FFmpeg lacks PNG encoding, use `rav frame reference.mp4 24 observed.ppm`. To repackage identical P6 preview pixels into a PNG without an external media CLI, invoke the optional installed helper at its actual path:
+
+```sh
+python3 scripts/raven_agent.py png observed.ppm observed.png
+# works on contacts/contact.ppm too; use a fresh output filename
+```
+
+This Python helper requires only the standard library, rejects malformed/oversized previews (>4 megapixels) and existing output paths. It makes no color conversions. If the image is downsampled, fine UI components may be lost; select a larger visible patch, not a fabricated boundary. A text-only agent may ask for a known ROI or run authorized local pixel analysis when a distinctive seed can be established; adapting to lack of vision is separate from verifying renderer capability.
 
 Read `median_yuv` as three integer arguments for `rav track`. It uses decoded frame bytes, not a screen color or RGB conversion. The ROI must be fully visible; `roi_pixels` reports its rounded half-open rectangle. `samples` never exceeds 4096; for a large region it is a regular-grid approximation, not exhaustive. P10, P90, MAD and joint near-median fraction expose noisy/mixed regions. A high fraction is **not** calibrated tracker confidence; `mixed_roi=true` is a prompt to sample a cleaner region or use appearance tracking. Source color metadata is reported without conversion. Strict native swatch/track expect even fixed-format CFR YUV420P; a broad inspector pass (or full-range `yuvj420p`) is not enough. Sampling stops at the chosen frame, so early success cannot verify the rest of a VFR clip.
 
@@ -85,6 +100,7 @@ For a measured dense track, `rav simplify motion.json sparse.json 0.75 0.01` (if
 | Codec library/DLL missing or no H.264 encoder | Install/rebuild against matching system FFmpeg shared libraries with libx264; check the **agent's** loader path and permissions. |
 | Smoke passes, downloaded reference fails | Inspect source pixel format/rate/color metadata and unsupported audio. Normalize a disposable copy to compatible CFR YUV420P; preserve the original. |
 | “asset must be a file under the project directory” | Put the target, asset and track below the plan directory, not elsewhere behind an external symlink. |
+| Frame preview seems rotated or color-inaccurate | Inspect reported display/SAR/HDR warnings. Use coded coordinates, or normalize a copy; PNG is lossless only relative to the preview RGB, not the source video. |
 | Track exits 0 but misses component | Check `summary.measured` and evidence. Use `rav swatch ref.mp4 FRAME X Y W H` if this build advertises it: frame is zero-based and box normalized to coded pixels. Sample a uniform interior; mixed regions may produce a non-existent median tuple. Use `follow` for distinctive textured cards. |
 | Connect refuses to replace a skill | Compare the existing file and opt in to an upgrade. Never delete someone else's customization to make a script turn green. |
 

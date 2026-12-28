@@ -131,6 +131,65 @@ def run_suite(binary):
     reject("preexisting output refused", "compose", normal, sentinel)
     check(sentinel.read_bytes() == witness, "preexisting output changed")
 
+    # Presentation metadata is part of the media contract. Fail closed rather
+    # than silently recoding interlaced/timed orientation/changed color as fixed.
+    def frame_values(path, key):
+        items = json.loads(command("ffprobe","-v","error","-select_streams","v:0","-show_frames",
+                                   "-show_entries","frame="+key,"-of","json",path))["frames"]
+        return [fr.get(key) for fr in items]
+    def concat_ts(left, right, output):
+        parts=[]
+        for source in [left, right]:
+            out=Path(source).stem+"-concat.ts"
+            ff("-i",source,"-an","-c","copy","-bsf:v","h264_mp4toannexb","-f","mpegts",out)
+            parts.append(out)
+        Path("parts.txt").write_text("".join("file '"+n+"'\n" for n in parts))
+        ff("-f","concat","-safe","1","-i","parts.txt","-c","copy","-f","mpegts",output)
+
+    ff("-f","lavfi","-i","testsrc2=size=160x96:rate=60:duration=1","-vf","tinterlace=interleave_top",
+       "-c:v","libx264","-flags","+ildct+ilme","-x264-params","tff=1:scenecut=0","-threads","1","-an","tff.mp4")
+    check(probe("tff.mp4")[0].get("field_order") in ("tt","tb"),"test missing real interlace signal")
+    # FFmpeg 9 removed deprecated per-frame interlaced_frame; field_order on
+    # the bitstream above verifies fixture, plus compare actual tinterlace mode.
+    for original, output in [("tff.mp4","interlace"), ("mid-field.ts","field-switch")]:
+        if original.endswith(".ts"): concat_ts("base.mp4","tff.mp4",original)
+        count=30 if original=="tff.mp4" else 60
+        f=dump(output+".json",plan(clip(original,0,count)))
+        reject(output+": don't mark woven fields progressive","compose",f,output+".mp4",output=output+".mp4")
+
+    ff("-i","base.mp4","-an","-c","copy","-bsf:v",
+       "h264_metadata=display_orientation=insert:rotate=90","sei-only.mp4")
+    info=json.loads(command("ffprobe","-v","error","-show_frames","-show_streams","-select_streams","v:0",
+                            "-show_entries","stream_side_data=rotation:frame_side_data=rotation","-of","json","sei-only.mp4"))
+    check(any(abs(float(v.get("rotation",0)))==90 for fr in info["frames"] for v in fr.get("side_data_list",[])),
+          "missing frame-scoped rotation fixture")
+    check(not any(v.get("rotation") for st in info["streams"] for v in st.get("side_data_list",[])),
+          "frame-scoped rotation fixture has container transform")
+    concat_ts("base.mp4","sei-only.mp4","mid-orientation.ts")
+    f=dump("timed-orientation.json",plan(clip("mid-orientation.ts",0,60)))
+    reject("changed in-band orientation","compose",f,"timed-orient-out.mp4",output="timed-orient-out.mp4")
+
+    # Write real H.264 VUI signalling via the bitstream filter. Merely passing
+    # -chroma_sample_location to x264 in some FFmpeg builds leaves it as 'left'.
+    for label,matrix,loc in [("left709",1,0),("center709",1,1),("left601",6,0)]:
+        ff("-i","base.mp4","-c","copy","-bsf:v",f"h264_metadata=matrix_coefficients={matrix}:chroma_sample_loc_type={loc}",
+           "-an",label+".mp4")
+    check(set(frame_values("center709.mp4","chroma_location"))=={"center"},"missing centered H.264 chroma")
+    f=dump("center.json",plan(clip("center709.mp4")))
+    before=set(os.listdir()); ans=process(rav,"compose",f,"center-out.mp4")
+    if ans.returncode:
+        check(ans.returncode>0 and ans.stderr.strip() and set(os.listdir())==before,"unclean unsupported-siting refusal")
+    else:
+        check(set(frame_values("center-out.mp4","chroma_location"))=={"center"},"centered chroma silently became a different siting")
+    print("PASS single-source chroma preserved or refused",flush=True)
+    f=dump("mixed-siting.json",plan(clip("left709.mp4"),clip("center709.mp4")))
+    reject("mixed chroma siting","compose",f,"mixed-siting-out.mp4",output="mixed-siting-out.mp4")
+    concat_ts("left709.mp4","left601.mp4","matrix-switch.ts")
+    check(set(frame_values("matrix-switch.ts","color_space"))=={"bt709","smpte170m"},"missing actual per-frame matrix change")
+    f=dump("mid-color.json",plan(clip("matrix-switch.ts",0,60)))
+    reject("midstream matrix switch","compose",f,"matrix-switch-out.mp4",output="matrix-switch-out.mp4")
+
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)

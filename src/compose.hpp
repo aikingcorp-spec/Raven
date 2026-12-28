@@ -100,7 +100,7 @@ inline Plan plan(const std::string &file) {
 }
 using Stats = ravplates::Stats;
 inline Stats render_impl(const Plan &p, const std::string &output,
-                         bool index_enabled) {
+                         bool index_enabled, bool faststart) {
   namespace fs = std::filesystem;
   NewOutput result(output);
   Stats stats;
@@ -119,12 +119,12 @@ inline Stats render_impl(const Plan &p, const std::string &output,
       auto &im = cache[l.asset];
       if (!im) {
         im = std::make_shared<ravtrack::Image>(
-            ravtrack::read_ppm(l.asset.string(), dest.dec, remaining));
+            ravtrack::read_asset(l.asset.string(), dest.dec, remaining));
         remaining -= im->pixels.size();
       }
       images.push_back(im);
     }
-    dest.output(result.path().string().c_str());
+    dest.output(result.path().string().c_str(), false, faststart);
     std::map<fs::path, int> furthest;
     for (const auto &clip : p.clips)
       furthest[clip.file] = std::max(furthest[clip.file], clip.start);
@@ -188,13 +188,13 @@ inline Stats render_impl(const Plan &p, const std::string &output,
   return stats;
 }
 inline Stats render(const Plan &p, const std::string &output,
-                    bool index_enabled = true) {
+                    bool index_enabled = true, bool faststart = false) {
   try {
-    return render_impl(p, output, index_enabled);
+    return render_impl(p, output, index_enabled, faststart);
   } catch (const UncertainSeek &) {
     // Never publish a half-retried edit: tear down the entire staged render and
     // use the original decoded display order if a demuxer/decoder disagrees.
-    auto result = render_impl(p, output, false);
+    auto result = render_impl(p, output, false, faststart);
     result.seek_fallbacks = 1;
     return result;
   }
