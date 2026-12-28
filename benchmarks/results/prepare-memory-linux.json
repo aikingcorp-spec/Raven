@@ -1,0 +1,92 @@
+{
+  "raven_sha256": "d5292bbc400f4c1ae100cd3d8ba41d21e14b255c69dad2d405aff4d51c46f545",
+  "linux": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "method": "RSS = highest /proc/PID/status VmHWM sampled while this specific native PID runs (not parent memory). 24-fps then 6-fps bands, target 12; same 640x360 contain conversion and lossless FFV1 output for 2s vs 100s. No sound, keys or external footage.",
+  "runs": [
+    {
+      "duration_s": 2,
+      "rep": 1,
+      "source_mp4_sha256": "2987d469aef21b50826b57847350eddd8286af9b478682390c5c5cea38e5d06c",
+      "input_vfr_frames": 31,
+      "output_frames": 24,
+      "output_decoded_adjacent_repeats": 6,
+      "unused_source_pts_by_hold_clock": 13,
+      "wall_s": 0.518,
+      "process_peak_MiB": 63.016,
+      "full_decoded_frame_hash_chain": "d78217768eb0d6e8fa63b96d06b05969a12b8e9ee8cd41863e1caedb979a82d3",
+      "master_bytes": 811801
+    },
+    {
+      "duration_s": 100,
+      "rep": 1,
+      "source_mp4_sha256": "f42bf27c4c75e099e13842a483e0ff1dc467dcaa31824718f69b4aadb6272589",
+      "input_vfr_frames": 1501,
+      "output_frames": 1200,
+      "output_decoded_adjacent_repeats": 300,
+      "unused_source_pts_by_hold_clock": 601,
+      "wall_s": 11.5969,
+      "process_peak_MiB": 63.355,
+      "full_decoded_frame_hash_chain": "c6ece1cebc588bf779e2baea7346d079acfc5db2dcb161bae939778798a79973",
+      "master_bytes": 43387151
+    },
+    {
+      "duration_s": 100,
+      "rep": 2,
+      "source_mp4_sha256": "f42bf27c4c75e099e13842a483e0ff1dc467dcaa31824718f69b4aadb6272589",
+      "input_vfr_frames": 1501,
+      "output_frames": 1200,
+      "output_decoded_adjacent_repeats": 300,
+      "unused_source_pts_by_hold_clock": 601,
+      "wall_s": 13.7951,
+      "process_peak_MiB": 63.316,
+      "full_decoded_frame_hash_chain": "c6ece1cebc588bf779e2baea7346d079acfc5db2dcb161bae939778798a79973",
+      "master_bytes": 43387151
+    },
+    {
+      "duration_s": 2,
+      "rep": 2,
+      "source_mp4_sha256": "2987d469aef21b50826b57847350eddd8286af9b478682390c5c5cea38e5d06c",
+      "input_vfr_frames": 31,
+      "output_frames": 24,
+      "output_decoded_adjacent_repeats": 6,
+      "unused_source_pts_by_hold_clock": 13,
+      "wall_s": 0.383,
+      "process_peak_MiB": 63.031,
+      "full_decoded_frame_hash_chain": "d78217768eb0d6e8fa63b96d06b05969a12b8e9ee8cd41863e1caedb979a82d3",
+      "master_bytes": 811801
+    },
+    {
+      "duration_s": 2,
+      "rep": 3,
+      "source_mp4_sha256": "2987d469aef21b50826b57847350eddd8286af9b478682390c5c5cea38e5d06c",
+      "input_vfr_frames": 31,
+      "output_frames": 24,
+      "output_decoded_adjacent_repeats": 6,
+      "unused_source_pts_by_hold_clock": 13,
+      "wall_s": 0.4191,
+      "process_peak_MiB": 63.113,
+      "full_decoded_frame_hash_chain": "d78217768eb0d6e8fa63b96d06b05969a12b8e9ee8cd41863e1caedb979a82d3",
+      "master_bytes": 811801
+    },
+    {
+      "duration_s": 100,
+      "rep": 3,
+      "source_mp4_sha256": "f42bf27c4c75e099e13842a483e0ff1dc467dcaa31824718f69b4aadb6272589",
+      "input_vfr_frames": 1501,
+      "output_frames": 1200,
+      "output_decoded_adjacent_repeats": 300,
+      "unused_source_pts_by_hold_clock": 601,
+      "wall_s": 14.8032,
+      "process_peak_MiB": 63.297,
+      "full_decoded_frame_hash_chain": "c6ece1cebc588bf779e2baea7346d079acfc5db2dcb161bae939778798a79973",
+      "master_bytes": 43387151
+    }
+  ],
+  "summary": {
+    "short_median_MiB": 63.031,
+    "long_median_MiB": 63.316,
+    "long_minus_short_MiB": 0.285,
+    "1200_uncompressed_frame_bytes_MiB": 395.508,
+    "acceptance": "Median long minus short <45 MiB on this workload; not a universal memory ceiling."
+  }
+}

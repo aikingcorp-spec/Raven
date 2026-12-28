@@ -31,3 +31,45 @@ pub fn fill(mut plane: [u8], stride: u64, left: u64, right: u64, top: u64, botto
     }
     return 1
 }
+
+// Sample native planar YUV420 at cell centres: one pass, no RGB frame allocation.
+@export("rav_color_mask")
+pub fn color_mask(y_plane: [u8], u_plane: [u8], v_plane: [u8], ys: u64, us: u64, vs: u64, width: u64, height: u64, step: u64, ty: u8, tu: u8, tv: u8, tolerance: u8, mut out: [u8]) -> i32 {
+    if width == 0 || height == 0 || step == 0 { return 0 }
+    let nx = (width + step - 1) / step
+    let ny = (height + step - 1) / step
+    if out.len() < nx * ny { return 0 }
+    for gy in 0..ny {
+        let y = gy * step + step / 2
+        if y >= height { y = height - 1 }
+        for gx in 0..nx {
+            let x = gx * step + step / 2
+            if x >= width { x = width - 1 }
+            let a = y_plane[y * ys + x].to_u64()
+            let b = u_plane[(y / 2) * us + x / 2].to_u64()
+            let c = v_plane[(y / 2) * vs + x / 2].to_u64()
+            let t = tolerance.to_u64()
+            let idx = gy * nx + gx
+            out[idx] = 0
+            if a <= ty.to_u64() + t && ty.to_u64() <= a + t && b <= tu.to_u64() + t && tu.to_u64() <= b + t && c <= tv.to_u64() + t && tv.to_u64() <= c + t {
+                out[idx] = 1
+            }
+        }
+    }
+    return 1
+}
+
+// In-place dissolve in native working YUV space; Q16 weights sum to 65536.
+@export("rav_mix_plane")
+pub fn mix_plane(mut base: [u8], stride: u64, incoming: [u8], incoming_stride: u64, width: u64, height: u64, weight: u64) -> i32 {
+    if width == 0 || height == 0 || width > stride || width > incoming_stride || weight > 65536 { return 0 }
+    if base.len() < (height - 1) * stride + width || incoming.len() < (height - 1) * incoming_stride + width { return 0 }
+    let inv = 65536 - weight
+    for y in 0..height {
+        for x in 0..width {
+            let i = y * stride + x
+            base[i] = ((base[i].to_u64() * inv + incoming[y*incoming_stride+x].to_u64() * weight + 32768) / 65536).to_u8()
+        }
+    }
+    return 1
+}

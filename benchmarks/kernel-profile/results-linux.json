@@ -1,0 +1,1129 @@
+{
+  "versions": {
+    "portable": "rav 0.2.0 (portable kernels)",
+    "blood": "rav 0.2.0 (Blood kernels)",
+    "ffi-meter": "rav 0.2.0 (Blood kernels)"
+  },
+  "binary_sha256": {
+    "portable": "4426edb2a4c04a66335b3fdffc55f039b58bd59ce8c522334d6ddec846ebfba1",
+    "blood": "b7411043eab0508559ca6766fa4be7fe12789f339f0f93d754a6079b96c5ed0a",
+    "ffi-meter": "8fa419ee8fc08f8bda70869e5115c184cba7f6420f9954ebf4e82966704b61d6"
+  },
+  "kernel_sha256": "b7031d8feea31293ed06ce79603b51627ce4598dbd0f735ff6045ba5f2d348a5",
+  "ffmpeg": "ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "method": "Interleaved case rotation with each engine order alternated. Main process wall + process CPU are distinct. Link-wrapped direct calls report inclusive elapsed on caller thread, excluding nested FFmpeg worker CPU: never add worker CPU to elapsed buckets. Counts/bytes/YUV hash independent of main profile. No claim timing transfers to other machines.",
+  "profile_enabled": true,
+  "main_object_sha256": {
+    "portable": "806006673cc2689e82dfd00abe3c25ade4da3285537f0a990a04ff1cf8fe858c",
+    "blood": "d2eca0952bacd6187e3c0741994afc1e7d66c9b281ed982ea96469e109cc04d7"
+  },
+  "source_sha256": {
+    "a.mp4": "827ca1f2b7f992a40a8aff033f744c13ea870f1f1f71028d9f88f608f327a293",
+    "b.mp4": "9831754c748321cdbbbb9fb4f111452595249879b5b08e31aac7be013a4e58db",
+    "product_edl": "95ffd952396e79ced5ba852bc111bee8406d6d09193e9c76a57b45398d8145ad"
+  },
+  "duration_units": "All *_ms and duration percentages are caller-wall (not FFmpeg thread CPU); raw reps retained.",
+  "workloads": {
+    "720p-120-dissolve": {
+      "decoded_yuv_sha256": "bc379059c8d2d49647defbe3e40eb6160b2068000914355981c2cda250b544ca",
+      "mp4_sha256": "31a35c99d9a462621e29987f424e051a592dca10d1e156c08dc1630bf334df53",
+      "frames": 272,
+      "decoded_frames": 392,
+      "runs_per_backend": 5,
+      "backends": {
+        "blood": {
+          "wall_s": [
+            3.261897,
+            3.464932,
+            2.461327,
+            2.639369,
+            2.045617
+          ],
+          "wall_median_s": 2.6394,
+          "cpu_user_s": [
+            11.21013,
+            10.65856,
+            9.202003,
+            9.735226,
+            7.506392
+          ],
+          "cpu_system_s": [
+            0.43411,
+            0.580443,
+            0.217862,
+            0.323247,
+            0.215601
+          ],
+          "peak_RSS_MiB": [
+            196.344,
+            196.352,
+            196.215,
+            196.355,
+            196.402
+          ],
+          "profile_medians_ms": {
+            "open_and_index": 14.76,
+            "read_decode": 166.884,
+            "apply_layers": 0.156,
+            "mix_transitions": 170.484,
+            "submit_encode_and_mux": 2197.932,
+            "total": 2584.503
+          },
+          "kernel_ms": [
+            177.357,
+            106.727,
+            138.822,
+            122.903,
+            72.02
+          ],
+          "kernel_share_pct_of_profiled_render": 4.7554,
+          "actual_method_calls": 360,
+          "method_plane_samples": 165888000
+        },
+        "ffi-meter": {
+          "wall_s": [
+            2.304995,
+            2.682303,
+            2.142877,
+            2.899908,
+            2.046307
+          ],
+          "wall_median_s": 2.305,
+          "cpu_user_s": [
+            8.363799,
+            9.111727,
+            8.032117,
+            10.762826,
+            7.508986
+          ],
+          "cpu_system_s": [
+            0.354998,
+            0.265667,
+            0.207114,
+            0.28476,
+            0.238934
+          ],
+          "peak_RSS_MiB": [
+            196.461,
+            196.742,
+            196.258,
+            196.18,
+            194.531
+          ],
+          "profile_medians_ms": {
+            "open_and_index": 21.83,
+            "read_decode": 209.308,
+            "apply_layers": 0.093,
+            "mix_transitions": 112.002,
+            "submit_encode_and_mux": 1889.211,
+            "total": 2247.483
+          },
+          "kernel_ms": [
+            80.23,
+            89.454,
+            84.644,
+            84.326,
+            82.33
+          ],
+          "kernel_share_pct_of_profiled_render": 3.5698,
+          "actual_method_calls": 360,
+          "method_plane_samples": 165888000,
+          "independent_linker": {
+            "rav_mix_plane": {
+              "calls": 360,
+              "sample_units": 165888000,
+              "ms": [
+                79.977,
+                89.124,
+                84.261,
+                84.066,
+                82.11
+              ]
+            },
+            "rav_fill": {
+              "calls": 0,
+              "sample_units": 0,
+              "ms": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "rav_columns": {
+              "calls": 0,
+              "sample_units": 0,
+              "ms": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "rav_color_mask": {
+              "calls": 0,
+              "sample_units": 0,
+              "ms": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "libav_api": {
+            "decode_receive_frame": {
+              "calls": 794,
+              "ok": 392,
+              "units": 361267200,
+              "median_ms": 1.812
+            },
+            "decode_send_packet": {
+              "calls": 402,
+              "ok": 402,
+              "units": 7199166,
+              "median_ms": 189.914
+            },
+            "encode_receive_packet": {
+              "calls": 545,
+              "ok": 272,
+              "units": 5642273,
+              "median_ms": 79.916
+            },
+            "encode_send_frame": {
+              "calls": 273,
+              "ok": 273,
+              "units": 250675200,
+              "median_ms": 1789.201
+            },
+            "demux_read_frame": {
+              "calls": 402,
+              "ok": 402,
+              "units": 7199166,
+              "median_ms": 15.201
+            },
+            "mux_write_frame": {
+              "calls": 272,
+              "ok": 272,
+              "units": 5642273,
+              "median_ms": 14.559
+            },
+            "codec_open": {
+              "calls": 4,
+              "ok": 4,
+              "units": 0,
+              "median_ms": 7.613
+            },
+            "input_open": {
+              "calls": 3,
+              "ok": 3,
+              "units": 0,
+              "median_ms": 2.244
+            },
+            "stream_discovery": {
+              "calls": 3,
+              "ok": 3,
+              "units": 0,
+              "median_ms": 24.287
+            },
+            "mux_header": {
+              "calls": 1,
+              "ok": 1,
+              "units": 0,
+              "median_ms": 0.035
+            },
+            "mux_trailer": {
+              "calls": 1,
+              "ok": 1,
+              "units": 0,
+              "median_ms": 0.13
+            }
+          }
+        },
+        "portable": {
+          "wall_s": [
+            2.750135,
+            3.178775,
+            2.425465,
+            2.00007,
+            1.979448
+          ],
+          "wall_median_s": 2.4255,
+          "cpu_user_s": [
+            9.186913,
+            9.16392,
+            8.588138,
+            7.607515,
+            7.477248
+          ],
+          "cpu_system_s": [
+            0.393126,
+            0.418357,
+            0.265489,
+            0.234585,
+            0.168093
+          ],
+          "peak_RSS_MiB": [
+            196.195,
+            196.285,
+            194.43,
+            196.289,
+            196.039
+          ],
+          "profile_medians_ms": {
+            "open_and_index": 18.34,
+            "read_decode": 185.755,
+            "apply_layers": 0.106,
+            "mix_transitions": 183.369,
+            "submit_encode_and_mux": 1910.243,
+            "total": 2381.909
+          },
+          "kernel_ms": [
+            155.109,
+            166.526,
+            175.889,
+            149.043,
+            135.096
+          ],
+          "kernel_share_pct_of_profiled_render": 6.9959,
+          "actual_method_calls": 360,
+          "method_plane_samples": 165888000
+        }
+      },
+      "paired_wall_ratio_portable_over_blood": {
+        "median": 0.91741,
+        "min": 0.75778,
+        "max": 0.98543
+      }
+    },
+    "720p-240-dissolve": {
+      "decoded_yuv_sha256": "452e61e948e515a7e315736b9eca4f9f096f53945212be4faf5792de18573bf5",
+      "mp4_sha256": "54bf7bbcade5fe199d31fce337a773f7ab2c1653ca1cfbe19091326abd66a2d7",
+      "frames": 272,
+      "decoded_frames": 512,
+      "runs_per_backend": 5,
+      "backends": {
+        "blood": {
+          "wall_s": [
+            3.347237,
+            2.694996,
+            2.135386,
+            2.258404,
+            2.27561
+          ],
+          "wall_median_s": 2.2756,
+          "cpu_user_s": [
+            14.280749,
+            11.074451,
+            9.252133,
+            9.654741,
+            9.718357
+          ],
+          "cpu_system_s": [
+            0.440292,
+            0.282947,
+            0.196899,
+            0.301793,
+            0.283641
+          ],
+          "peak_RSS_MiB": [
+            197.438,
+            197.863,
+            197.469,
+            197.629,
+            197.562
+          ],
+          "profile_medians_ms": {
+            "open_and_index": 14.36,
+            "read_decode": 243.151,
+            "apply_layers": 0.102,
+            "mix_transitions": 234.498,
+            "submit_encode_and_mux": 1772.465,
+            "total": 2223.408
+          },
+          "kernel_ms": [
+            221.566,
+            193.326,
+            161.791,
+            185.83,
+            156.529
+          ],
+          "kernel_share_pct_of_profiled_render": 7.3254,
+          "actual_method_calls": 720,
+          "method_plane_samples": 331776000
+        },
+        "ffi-meter": {
+          "wall_s": [
+            3.588086,
+            2.698609,
+            2.166463,
+            2.476084,
+            2.202479
+          ],
+          "wall_median_s": 2.4761,
+          "cpu_user_s": [
+            14.124805,
+            11.261386,
+            9.306474,
+            9.348985,
+            9.686607
+          ],
+          "cpu_system_s": [
+            0.613488,
+            0.233409,
+            0.168806,
+            0.530705,
+            0.184888
+          ],
+          "peak_RSS_MiB": [
+            197.77,
+            197.477,
+            197.418,
+            197.234,
+            197.57
+          ],
+          "profile_medians_ms": {
+            "open_and_index": 17.609,
+            "read_decode": 272.769,
+            "apply_layers": 0.086,
+            "mix_transitions": 230.074,
+            "submit_encode_and_mux": 1775.593,
+            "total": 2417.396
+          },
+          "kernel_ms": [
+            226.748,
+            183.378,
+            158.044,
+            146.346,
+            148.071
+          ],
+          "kernel_share_pct_of_profiled_render": 6.8486,
+          "actual_method_calls": 720,
+          "method_plane_samples": 331776000,
+          "independent_linker": {
+            "rav_mix_plane": {
+              "calls": 720,
+              "sample_units": 331776000,
+              "ms": [
+                226.093,
+                182.299,
+                157.332,
+                145.894,
+                147.523
+              ]
+            },
+            "rav_fill": {
+              "calls": 0,
+              "sample_units": 0,
+              "ms": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "rav_columns": {
+              "calls": 0,
+              "sample_units": 0,
+              "ms": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "rav_color_mask": {
+              "calls": 0,
+              "sample_units": 0,
+              "ms": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "libav_api": {
+            "decode_receive_frame": {
+              "calls": 1034,
+              "ok": 512,
+              "units": 471859200,
+              "median_ms": 2.789
+            },
+            "decode_send_packet": {
+              "calls": 522,
+              "ok": 522,
+              "units": 9288534,
+              "median_ms": 239.299
+            },
+            "encode_receive_packet": {
+              "calls": 545,
+              "ok": 272,
+              "units": 6358592,
+              "median_ms": 57.775
+            },
+            "encode_send_frame": {
+              "calls": 273,
+              "ok": 273,
+              "units": 250675200,
+              "median_ms": 1700.866
+            },
+            "demux_read_frame": {
+              "calls": 522,
+              "ok": 522,
+              "units": 9288534,
+              "median_ms": 19.06
+            },
+            "mux_write_frame": {
+              "calls": 272,
+              "ok": 272,
+              "units": 6358592,
+              "median_ms": 15.956
+            },
+            "codec_open": {
+              "calls": 4,
+              "ok": 4,
+              "units": 0,
+              "median_ms": 10.019
+            },
+            "input_open": {
+              "calls": 3,
+              "ok": 3,
+              "units": 0,
+              "median_ms": 2.115
+            },
+            "stream_discovery": {
+              "calls": 3,
+              "ok": 3,
+              "units": 0,
+              "median_ms": 21.261
+            },
+            "mux_header": {
+              "calls": 1,
+              "ok": 1,
+              "units": 0,
+              "median_ms": 0.042
+            },
+            "mux_trailer": {
+              "calls": 1,
+              "ok": 1,
+              "units": 0,
+              "median_ms": 0.157
+            }
+          }
+        },
+        "portable": {
+          "wall_s": [
+            2.664868,
+            2.606576,
+            2.207412,
+            2.563845,
+            2.336532
+          ],
+          "wall_median_s": 2.5638,
+          "cpu_user_s": [
+            11.179797,
+            10.141773,
+            9.444359,
+            11.121765,
+            10.149355
+          ],
+          "cpu_system_s": [
+            0.287799,
+            0.247473,
+            0.254596,
+            0.267767,
+            0.174413
+          ],
+          "peak_RSS_MiB": [
+            197.242,
+            197.215,
+            197.582,
+            197.477,
+            197.426
+          ],
+          "profile_medians_ms": {
+            "open_and_index": 16.453,
+            "read_decode": 173.836,
+            "apply_layers": 0.182,
+            "mix_transitions": 363.12,
+            "submit_encode_and_mux": 1812.112,
+            "total": 2507.858
+          },
+          "kernel_ms": [
+            351.027,
+            281.064,
+            291.182,
+            380.155,
+            278.007
+          ],
+          "kernel_share_pct_of_profiled_render": 13.4861,
+          "actual_method_calls": 720,
+          "method_plane_samples": 331776000
+        }
+      },
+      "paired_wall_ratio_portable_over_blood": {
+        "median": 1.02677,
+        "min": 0.79614,
+        "max": 1.13525
+      }
+    },
+    "720p-hardcut": {
+      "decoded_yuv_sha256": "6a34157e3dbc9cde0e14d0c917be29915db559974ed77eede3ec447608767782",
+      "mp4_sha256": "8051e6ad0a2a23e5e4253401cf2bb200826f66cf71a096b1a86388598c023069",
+      "frames": 272,
+      "decoded_frames": 272,
+      "runs_per_backend": 5,
+      "backends": {
+        "blood": {
+          "wall_s": [
+            2.511685,
+            3.424832,
+            1.62732,
+            1.942755,
+            1.617357
+          ],
+          "wall_median_s": 1.9428,
+          "cpu_user_s": [
+            8.281037,
+            10.495966,
+            5.057783,
+            5.946679,
+            5.218351
+          ],
+          "cpu_system_s": [
+            0.408224,
+            0.639657,
+            0.165352,
+            0.152718,
+            0.14337
+          ],
+          "peak_RSS_MiB": [
+            170.883,
+            171.117,
+            171.16,
+            171.141,
+            171.25
+          ],
+          "profile_medians_ms": {
+            "open_and_index": 14.963,
+            "read_decode": 122.19,
+            "apply_layers": 0.134,
+            "mix_transitions": 0.0,
+            "submit_encode_and_mux": 1740.706,
+            "total": 1899.328
+          },
+          "kernel_ms": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "kernel_share_pct_of_profiled_render": 0.0,
+          "actual_method_calls": 0,
+          "method_plane_samples": 0
+        },
+        "ffi-meter": {
+          "wall_s": [
+            2.133082,
+            2.449311,
+            1.677585,
+            1.849465,
+            1.902372
+          ],
+          "wall_median_s": 1.9024,
+          "cpu_user_s": [
+            6.903832,
+            7.998371,
+            5.070378,
+            5.792656,
+            5.724189
+          ],
+          "cpu_system_s": [
+            0.289877,
+            0.317046,
+            0.17856,
+            0.164883,
+            0.166963
+          ],
+          "peak_RSS_MiB": [
+            171.238,
+            171.176,
+            171.195,
+            171.199,
+            171.184
+          ],
+          "profile_medians_ms": {
+            "open_and_index": 16.75,
+            "read_decode": 107.365,
+            "apply_layers": 0.084,
+            "mix_transitions": 0.0,
+            "submit_encode_and_mux": 1695.099,
+            "total": 1853.795
+          },
+          "kernel_ms": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "kernel_share_pct_of_profiled_render": 0.0,
+          "actual_method_calls": 0,
+          "method_plane_samples": 0,
+          "independent_linker": {
+            "rav_mix_plane": {
+              "calls": 0,
+              "sample_units": 0,
+              "ms": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "rav_fill": {
+              "calls": 0,
+              "sample_units": 0,
+              "ms": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "rav_columns": {
+              "calls": 0,
+              "sample_units": 0,
+              "ms": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "rav_color_mask": {
+              "calls": 0,
+              "sample_units": 0,
+              "ms": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "libav_api": {
+            "decode_receive_frame": {
+              "calls": 554,
+              "ok": 272,
+              "units": 250675200,
+              "median_ms": 1.553
+            },
+            "decode_send_packet": {
+              "calls": 282,
+              "ok": 282,
+              "units": 5026330,
+              "median_ms": 89.576
+            },
+            "encode_receive_packet": {
+              "calls": 545,
+              "ok": 272,
+              "units": 4745020,
+              "median_ms": 64.524
+            },
+            "encode_send_frame": {
+              "calls": 273,
+              "ok": 273,
+              "units": 250675200,
+              "median_ms": 1626.626
+            },
+            "demux_read_frame": {
+              "calls": 282,
+              "ok": 282,
+              "units": 5026330,
+              "median_ms": 11.178
+            },
+            "mux_write_frame": {
+              "calls": 272,
+              "ok": 272,
+              "units": 4745020,
+              "median_ms": 8.2
+            },
+            "codec_open": {
+              "calls": 4,
+              "ok": 4,
+              "units": 0,
+              "median_ms": 6.508
+            },
+            "input_open": {
+              "calls": 3,
+              "ok": 3,
+              "units": 0,
+              "median_ms": 2.217
+            },
+            "stream_discovery": {
+              "calls": 3,
+              "ok": 3,
+              "units": 0,
+              "median_ms": 20.072
+            },
+            "mux_header": {
+              "calls": 1,
+              "ok": 1,
+              "units": 0,
+              "median_ms": 0.03
+            },
+            "mux_trailer": {
+              "calls": 1,
+              "ok": 1,
+              "units": 0,
+              "median_ms": 0.22
+            }
+          }
+        },
+        "portable": {
+          "wall_s": [
+            3.584773,
+            2.464931,
+            1.743025,
+            2.215204,
+            1.820845
+          ],
+          "wall_median_s": 2.2152,
+          "cpu_user_s": [
+            11.405213,
+            7.48057,
+            5.454397,
+            6.497296,
+            5.643451
+          ],
+          "cpu_system_s": [
+            0.46494,
+            0.298823,
+            0.248671,
+            0.254901,
+            0.1922
+          ],
+          "peak_RSS_MiB": [
+            171.039,
+            171.109,
+            170.902,
+            171.133,
+            171.188
+          ],
+          "profile_medians_ms": {
+            "open_and_index": 17.582,
+            "read_decode": 210.863,
+            "apply_layers": 0.09,
+            "mix_transitions": 0.0,
+            "submit_encode_and_mux": 1906.985,
+            "total": 2168.669
+          },
+          "kernel_ms": [
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "kernel_share_pct_of_profiled_render": 0.0,
+          "actual_method_calls": 0,
+          "method_plane_samples": 0
+        }
+      },
+      "paired_wall_ratio_portable_over_blood": {
+        "median": 1.12582,
+        "min": 0.71972,
+        "max": 1.42724
+      }
+    },
+    "vnbot-554": {
+      "decoded_yuv_sha256": "cfb0667d39758a59c17d19e819440f87a1192ae7307764beb463a8c38fd171cc",
+      "mp4_sha256": "cf1774149c15b571588683bfa6ddfb08a9b2df0f756fd17ef2ec293b63701bc1",
+      "frames": 554,
+      "decoded_frames": 576,
+      "runs_per_backend": 5,
+      "backends": {
+        "blood": {
+          "wall_s": [
+            2.348506,
+            2.440128,
+            2.226135,
+            2.369123,
+            2.25278
+          ],
+          "wall_median_s": 2.3485,
+          "cpu_user_s": [
+            7.591651,
+            8.118447,
+            7.724464,
+            8.044645,
+            7.809438
+          ],
+          "cpu_system_s": [
+            0.37692,
+            0.264344,
+            0.292812,
+            0.291683,
+            0.300895
+          ],
+          "peak_RSS_MiB": [
+            202.457,
+            204.23,
+            202.344,
+            202.598,
+            202.371
+          ],
+          "profile_medians_ms": {
+            "open_and_index": 54.834,
+            "read_decode": 237.566,
+            "apply_layers": 47.065,
+            "mix_transitions": 12.655,
+            "submit_encode_and_mux": 1866.867,
+            "total": 2271.872
+          },
+          "kernel_ms": [
+            5.34,
+            7.942,
+            6.2,
+            6.15,
+            8.961
+          ],
+          "kernel_share_pct_of_profiled_render": 0.2839,
+          "actual_method_calls": 36,
+          "method_plane_samples": 16588800
+        },
+        "ffi-meter": {
+          "wall_s": [
+            3.028235,
+            2.490648,
+            2.347471,
+            2.550719,
+            2.378604
+          ],
+          "wall_median_s": 2.4906,
+          "cpu_user_s": [
+            9.780785,
+            8.141023,
+            7.842195,
+            8.219301,
+            8.209081
+          ],
+          "cpu_system_s": [
+            0.478966,
+            0.318457,
+            0.261787,
+            0.39782,
+            0.283898
+          ],
+          "peak_RSS_MiB": [
+            202.844,
+            202.109,
+            203.141,
+            202.047,
+            201.988
+          ],
+          "profile_medians_ms": {
+            "open_and_index": 61.35,
+            "read_decode": 228.095,
+            "apply_layers": 51.771,
+            "mix_transitions": 13.178,
+            "submit_encode_and_mux": 1942.001,
+            "total": 2441.62
+          },
+          "kernel_ms": [
+            10.021,
+            6.636,
+            5.863,
+            6.85,
+            6.689
+          ],
+          "kernel_share_pct_of_profiled_render": 0.2737,
+          "actual_method_calls": 36,
+          "method_plane_samples": 16588800,
+          "independent_linker": {
+            "rav_mix_plane": {
+              "calls": 36,
+              "sample_units": 16588800,
+              "ms": [
+                9.994,
+                6.618,
+                5.844,
+                6.667,
+                6.668
+              ]
+            },
+            "rav_fill": {
+              "calls": 0,
+              "sample_units": 0,
+              "ms": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "rav_columns": {
+              "calls": 0,
+              "sample_units": 0,
+              "ms": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            },
+            "rav_color_mask": {
+              "calls": 0,
+              "sample_units": 0,
+              "ms": [
+                0.0,
+                0.0,
+                0.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          "libav_api": {
+            "decode_receive_frame": {
+              "calls": 1158,
+              "ok": 576,
+              "units": 530841600,
+              "median_ms": 4.526
+            },
+            "decode_send_packet": {
+              "calls": 582,
+              "ok": 582,
+              "units": 3594799,
+              "median_ms": 207.616
+            },
+            "encode_receive_packet": {
+              "calls": 1109,
+              "ok": 554,
+              "units": 2392096,
+              "median_ms": 28.464
+            },
+            "encode_send_frame": {
+              "calls": 555,
+              "ok": 555,
+              "units": 510566400,
+              "median_ms": 1910.173
+            },
+            "demux_read_frame": {
+              "calls": 582,
+              "ok": 576,
+              "units": 3594799,
+              "median_ms": 14.192
+            },
+            "mux_write_frame": {
+              "calls": 554,
+              "ok": 554,
+              "units": 2392096,
+              "median_ms": 7.021
+            },
+            "codec_open": {
+              "calls": 8,
+              "ok": 8,
+              "units": 0,
+              "median_ms": 10.616
+            },
+            "input_open": {
+              "calls": 7,
+              "ok": 7,
+              "units": 0,
+              "median_ms": 3.672
+            },
+            "stream_discovery": {
+              "calls": 7,
+              "ok": 7,
+              "units": 0,
+              "median_ms": 62.141
+            },
+            "mux_header": {
+              "calls": 1,
+              "ok": 1,
+              "units": 0,
+              "median_ms": 0.047
+            },
+            "mux_trailer": {
+              "calls": 1,
+              "ok": 1,
+              "units": 0,
+              "median_ms": 0.148
+            }
+          }
+        },
+        "portable": {
+          "wall_s": [
+            2.884113,
+            2.94583,
+            2.188423,
+            2.538101,
+            2.509986
+          ],
+          "wall_median_s": 2.5381,
+          "cpu_user_s": [
+            9.053642,
+            9.35434,
+            7.259348,
+            8.672321,
+            7.959779
+          ],
+          "cpu_system_s": [
+            0.493084,
+            0.391654,
+            0.271882,
+            0.359095,
+            0.355341
+          ],
+          "peak_RSS_MiB": [
+            202.367,
+            202.113,
+            202.336,
+            203.223,
+            201.562
+          ],
+          "profile_medians_ms": {
+            "open_and_index": 65.685,
+            "read_decode": 262.916,
+            "apply_layers": 43.17,
+            "mix_transitions": 19.83,
+            "submit_encode_and_mux": 2116.986,
+            "total": 2473.404
+          },
+          "kernel_ms": [
+            16.377,
+            17.433,
+            11.215,
+            13.599,
+            11.883
+          ],
+          "kernel_share_pct_of_profiled_render": 0.5498,
+          "actual_method_calls": 36,
+          "method_plane_samples": 16588800
+        }
+      },
+      "paired_wall_ratio_portable_over_blood": {
+        "median": 1.11417,
+        "min": 0.98306,
+        "max": 1.22806
+      }
+    }
+  }
+}

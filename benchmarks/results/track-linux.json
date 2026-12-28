@@ -1,0 +1,85 @@
+{
+  "workload": {
+    "width": 960,
+    "height": 540,
+    "frames": 96,
+    "rate": 24,
+    "positive_frames": 56,
+    "runs": 5,
+    "metric": "whole CLI wall seconds incl decode and JSON write; interleaved order, one untimed warmup per cell"
+  },
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "ffmpeg": "ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+  "runners": {
+    "0": "rav 0.2.0 (portable kernels)",
+    "1": "rav 0.2.0 (Blood kernels)"
+  },
+  "samples": [
+    {
+      "runner": 0,
+      "grid": "sparse",
+      "step_px": 3,
+      "times_s": [
+        0.0999,
+        0.12181,
+        0.14975,
+        0.16399,
+        0.1099
+      ],
+      "median_s": 0.12181,
+      "recall": 1.0,
+      "false_frames": 0,
+      "mean_iou": 0.9815415983950877
+    },
+    {
+      "runner": 0,
+      "grid": "dense",
+      "step_px": 1,
+      "times_s": [
+        0.24979,
+        0.35259,
+        0.28045,
+        0.33243,
+        0.27494
+      ],
+      "median_s": 0.28045,
+      "recall": 1.0,
+      "false_frames": 0,
+      "mean_iou": 0.9999999999999999
+    },
+    {
+      "runner": 1,
+      "grid": "sparse",
+      "step_px": 3,
+      "times_s": [
+        0.13356,
+        0.1313,
+        0.11681,
+        0.13689,
+        0.12282
+      ],
+      "median_s": 0.1313,
+      "recall": 1.0,
+      "false_frames": 0,
+      "mean_iou": 0.9815415983950877
+    },
+    {
+      "runner": 1,
+      "grid": "dense",
+      "step_px": 1,
+      "times_s": [
+        0.28193,
+        0.32551,
+        0.36475,
+        0.32159,
+        0.37849
+      ],
+      "median_s": 0.32551,
+      "recall": 1.0,
+      "false_frames": 0,
+      "mean_iou": 0.9999999999999999
+    }
+  ],
+  "source_sha256": "bf3fdef414ada75dd7e36bd9150d6ea6f7a24ee49a5b325e5c9eb91306b7d64a",
+  "byte_equivalent_track_json_between_backends": true
+}

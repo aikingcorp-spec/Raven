@@ -1,1 +1,1 @@
-Package { name: "ravkernel", ffi: Ffi { symbols: ["rav_columns", "rav_fill"] } }
+Package { name: "ravkernel", ffi: Ffi { symbols: ["rav_columns", "rav_fill", "rav_color_mask", "rav_mix_plane"] } }

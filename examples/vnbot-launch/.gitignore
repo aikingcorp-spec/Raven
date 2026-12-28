@@ -1,0 +1,7 @@
+out/
+web/
+src/
+licenses/
+__pycache__/
+.venv/
+node_modules/

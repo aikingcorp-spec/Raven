@@ -15,6 +15,6 @@ test "$(ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of 
 for file in input output; do
   ffmpeg -v error -i "$tmp/$file.mp4" -map 0:a:0 -c copy -f hash -hash sha256 - > "$tmp/$file.hash"
 done
-cmp "$tmp/input.hash" "$tmp/output.hash"
+test "$(cat "$tmp/input.hash")" = "$(cat "$tmp/output.hash")"
 if build/rav transfer examples/vnbot.json "$tmp/bad.json" 1 0; then exit 1; fi
 echo 'Integration tests passed'

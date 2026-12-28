@@ -1,0 +1,78 @@
+{
+  "regular_uninstrumented_raven_sha256": "7d630cac58ccefe74e9248c3a365022b7c5b9d9c49566ca51ce518bcffc445ac",
+  "blood_kernel_sha256": "b7031d8feea31293ed06ce79603b51627ce4598dbd0f735ff6045ba5f2d348a5",
+  "cases": {
+    "scene-standard": {
+      "actual_receipt": {
+        "crf": 18,
+        "mode": "standard",
+        "x264_preset": "veryfast"
+      },
+      "mp4_sha256": "cf1774149c15b571588683bfa6ddfb08a9b2df0f756fd17ef2ec293b63701bc1",
+      "all_yuv_sha256": "cfb0667d39758a59c17d19e819440f87a1192ae7307764beb463a8c38fd171cc",
+      "same_raster_as_independent_probe": true,
+      "frames": 554,
+      "size": [
+        1280,
+        720
+      ],
+      "fps": "24/1",
+      "duration_ts": 283648,
+      "time_base": "1/12288"
+    },
+    "scene-preview": {
+      "actual_receipt": {
+        "crf": 32,
+        "mode": "preview",
+        "x264_preset": "ultrafast"
+      },
+      "mp4_sha256": "53635dd5c427981634ba50d530993585a5510509be47d8d0a20f94c80996e107",
+      "all_yuv_sha256": "dd1cd57bc631ae2cc9475a41559fbac5bb7653f69206e5ec1b20cf147a15f0b7",
+      "same_raster_as_independent_probe": true,
+      "frames": 554,
+      "size": [
+        1280,
+        720
+      ],
+      "fps": "24/1",
+      "duration_ts": 283648,
+      "time_base": "1/12288"
+    },
+    "motion-standard": {
+      "actual_receipt": {
+        "crf": 18,
+        "mode": "standard",
+        "x264_preset": "veryfast"
+      },
+      "mp4_sha256": "31a35c99d9a462621e29987f424e051a592dca10d1e156c08dc1630bf334df53",
+      "all_yuv_sha256": "bc379059c8d2d49647defbe3e40eb6160b2068000914355981c2cda250b544ca",
+      "same_raster_as_independent_probe": true,
+      "frames": 272,
+      "size": [
+        1280,
+        720
+      ],
+      "fps": "24/1",
+      "duration_ts": 139264,
+      "time_base": "1/12288"
+    },
+    "motion-preview": {
+      "actual_receipt": {
+        "crf": 32,
+        "mode": "preview",
+        "x264_preset": "ultrafast"
+      },
+      "mp4_sha256": "e8b715caba517126d791d09c8bbb5fe9e44878fa31c5b2eefcfb8305e4c08798",
+      "all_yuv_sha256": "43a9183de2da3d005855722d784b0f8d516c99daba631fcf7dc42f2229002861",
+      "same_raster_as_independent_probe": true,
+      "frames": 272,
+      "size": [
+        1280,
+        720
+      ],
+      "fps": "24/1",
+      "duration_ts": 139264,
+      "time_base": "1/12288"
+    }
+  }
+}

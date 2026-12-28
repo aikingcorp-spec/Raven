@@ -1,7 +1,15 @@
 name: native
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  # Preserve the prior qualification run while moving to installed-CLI coverage.
+  group: raven-multiplatform-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: true
 jobs:
   test:
     strategy:
@@ -12,21 +20,112 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libavcodec-dev libavformat-dev libavutil-dev nlohmann-json3-dev ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y libavcodec-dev libavformat-dev libavutil-dev libswscale-dev nlohmann-json3-dev ffmpeg libfreetype-dev libharfbuzz-dev fonts-dejavu-core
       - if: runner.os == 'macOS'
         run: |
-          brew install ffmpeg nlohmann-json
+          brew install ffmpeg nlohmann-json freetype harfbuzz
           echo "CMAKE_PREFIX_PATH=$(brew --prefix ffmpeg):$(brew --prefix nlohmann-json)" >> "$GITHUB_ENV"
       - if: runner.os == 'Windows'
         uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
           install: >-
-            mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake
-            mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-ffmpeg
-            mingw-w64-ucrt-x86_64-nlohmann-json
+            diffutils mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-ffmpeg
+            mingw-w64-ucrt-x86_64-nlohmann-json mingw-w64-ucrt-x86_64-freetype mingw-w64-ucrt-x86_64-harfbuzz
       - if: runner.os != 'Windows'
-        run: bash tests/smoke.sh
+        run: bash tests/smoke.sh && bash tests/inspect.sh build/rav && python3 tests/motion.py build/rav && python3 tests/robustness.py build/rav && python3 scripts/test_raven_agent.py -v && python3 scripts/raven_agent.py doctor --binary build/rav --smoke && python3 tests/swatch.py build/rav && python3 tests/frame_preview.py build/rav && python3 tests/transition_cases.py build/rav
       - if: runner.os == 'Windows'
         shell: msys2 {0}
-        run: bash tests/smoke.sh
+        run: bash tests/smoke.sh && bash tests/inspect.sh build/rav.exe && python3 tests/motion.py build/rav.exe && python3 tests/robustness.py build/rav.exe && python3 scripts/test_raven_agent.py -v && python3 scripts/raven_agent.py doctor --binary build/rav.exe --smoke && python3 tests/swatch.py build/rav.exe && python3 tests/frame_preview.py build/rav.exe && python3 tests/transition_cases.py build/rav.exe
+
+      - if: runner.os != 'Windows'
+        run: |
+          build/rav capabilities
+          python3 tests/vector_asset.py build/rav
+          python3 tests/png_assets.py build/rav
+          python3 tests/av_delivery.py build/rav
+          python3 tests/restore_layers.py build/rav
+          python3 tests/vector_path.py build/rav
+          python3 tests/callout.py build/rav
+          python3 tests/source_audio.py build/rav
+          python3 tests/prepare_media.py build/rav
+          python3 tests/prepare_signal.py build/rav
+          python3 tests/prepare_chroma.py build/rav
+          python3 tests/preview_mode.py build/rav
+          python3 tests/rotate_stamp.py build/rav
+          python3 tests/agent_install.py build
+      - if: runner.os == 'Linux'
+        run: |
+          python3 tests/vector_asset.py build/rav --font /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+          python3 tests/callout.py build/rav --font /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+      - if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: |
+          build/rav.exe capabilities
+          python3 tests/vector_asset.py build/rav.exe
+          python3 tests/png_assets.py build/rav.exe
+          python3 tests/av_delivery.py build/rav.exe
+          python3 tests/restore_layers.py build/rav.exe
+          python3 tests/vector_path.py build/rav.exe
+          python3 tests/callout.py build/rav.exe
+          python3 tests/source_audio.py build/rav.exe
+          python3 tests/prepare_media.py build/rav.exe
+          python3 tests/prepare_signal.py build/rav.exe
+          python3 tests/prepare_chroma.py build/rav.exe
+          python3 tests/preview_mode.py build/rav.exe
+          python3 tests/rotate_stamp.py build/rav.exe
+          python3 tests/agent_install.py build
+
+  blood-linux:
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build pinned Blood kernel and test actual installed executable
+        shell: bash
+        run: |
+          set -euo pipefail
+          apt-get update -qq
+          apt-get install -y --no-install-recommends ca-certificates curl g++ make cmake clang-19 ffmpeg libavcodec-dev libavutil-dev libswscale-dev libavformat-dev nlohmann-json3-dev python3
+          curl --fail --location --retry 3 https://github.com/anomalyco/blood/releases/download/v0.0.25/blood-0.0.25-linux-x86_64.tar.gz -o /tmp/blood.tar.gz
+          echo '0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84  /tmp/blood.tar.gz' | sha256sum -c -
+          mkdir /tmp/blood && tar -xzf /tmp/blood.tar.gz -C /tmp/blood
+          export PATH="/tmp/blood:$PATH" BLOOD_CC=clang-19
+          cmake -S . -B build-blood -DCMAKE_BUILD_TYPE=Release -DRAV_BLOOD=ON -DCMAKE_INSTALL_PREFIX=/tmp/raven-install
+          cmake --build build-blood -j2 && ctest --test-dir build-blood --output-on-failure
+          cmake --install build-blood
+          /tmp/raven-install/bin/rav --version
+          bash tests/inspect.sh /tmp/raven-install/bin/rav
+          python3 tests/inspect_matrix.py --rav /tmp/raven-install/bin/rav --out /tmp/raven-inspect-ci
+          python3 tests/motion.py /tmp/raven-install/bin/rav
+          python3 tests/robustness.py /tmp/raven-install/bin/rav
+          python3 tests/seek.py /tmp/raven-install/bin/rav --require-index
+          python3 tests/simplify.py /tmp/raven-install/bin/rav
+          python3 scripts/raven_agent.py doctor --binary /tmp/raven-install/bin/rav --smoke
+          python3 scripts/test_raven_agent.py -v
+
+          python3 tests/swatch.py /tmp/raven-install/bin/rav
+          python3 tests/resample.py /tmp/raven-install/bin/rav
+          python3 tests/inspect_clock.py /tmp/raven-install/bin/rav
+          PYTHONDONTWRITEBYTECODE=1 python3 tests/inspect_crosscheck.py
+          python3 tests/transition_cases.py /tmp/raven-install/bin/rav
+          python3 tests/frame_preview.py /tmp/raven-install/bin/rav
+          python3 tests/inspect_review_plan.py /tmp/raven-install/bin/rav
+          python3 tests/vector_asset.py /tmp/raven-install/bin/rav
+          python3 tests/png_assets.py /tmp/raven-install/bin/rav
+          python3 tests/av_delivery.py /tmp/raven-install/bin/rav
+          python3 tests/restore_layers.py /tmp/raven-install/bin/rav
+          python3 tests/vector_path.py /tmp/raven-install/bin/rav
+          python3 tests/callout.py /tmp/raven-install/bin/rav
+          python3 tests/fit_transition.py /tmp/raven-install/bin/rav
+          python3 tests/transfer_transitions.py /tmp/raven-install/bin/rav
+          python3 tests/source_audio.py /tmp/raven-install/bin/rav --calibrate
+          python3 tests/prepare_media.py /tmp/raven-install/bin/rav
+          python3 tests/prepare_signal.py /tmp/raven-install/bin/rav
+          python3 tests/prepare_chroma.py /tmp/raven-install/bin/rav
+          python3 tests/preview_mode.py /tmp/raven-install/bin/rav
+          python3 tests/rotate_stamp.py /tmp/raven-install/bin/rav
+          python3 tests/fit_known_transition.py /tmp/raven-install/bin/rav
+          python3 tests/timeline_evidence.py /tmp/raven-install/bin/rav
+          python3 tests/agent_install.py build-blood

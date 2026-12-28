@@ -1,0 +1,174 @@
+{
+  "schema": "rav.camera-evaluation.v1",
+  "source_index": "https://media.xiph.org/video/derf/",
+  "source_video_base": "https://media.xiph.org/video/derf/webm/",
+  "source_rights": "Sequence index explicitly labels three sources public-domain; all three parsed video-only before full retrieval. Only hashes, script and numeric results in repository.",
+  "exact_sources_sha256": {
+    "FourPeople_1280x720_60.webm": "1e4a5df7e67ae985370321cc2c91b8595f7e3433ad8ee1e84da7a26ff5254deb",
+    "Johnny_1280x720_60.webm": "58e58fb9d7f980b241123b04146058b12f386f59a6a56db6f293199824772ace",
+    "KristenAndSara_1280x720_60.webm": "7d32a6d6864804b986832272ed570a2e4b43552d5958fc1f614d1e7e0fbd2436"
+  },
+  "rule": "Exact first-frame matches. Both detectors frozen; separately report true short flash-like cutaway, intentional same-shot reframe, gradual transition and exposure. Not a benchmark of general editors.",
+  "results": [
+    {
+      "id": "camera-A",
+      "source_sha256": "dd9b389cf1463fc94c58f6328913e043a630c515ce512918c862321288bda022",
+      "frames": 240,
+      "fps": 25,
+      "ground_truth": [
+        45,
+        91,
+        143,
+        192
+      ],
+      "details": {
+        "type": "four authored hard transitions in ordinary office video-conference shots; final shot revisits another take of a prior scene"
+      },
+      "raven": [
+        45,
+        91,
+        143,
+        192
+      ],
+      "native_review": [],
+      "native_non_cuts": [],
+      "hyperframes": [
+        45,
+        91,
+        143,
+        192
+      ],
+      "hf_non_cuts": [],
+      "hf_version": "0.10.80",
+      "raven_counts": {
+        "TP": 4,
+        "FP": 0,
+        "FN": 0
+      },
+      "hyperframes_counts": {
+        "TP": 4,
+        "FP": 0,
+        "FN": 0
+      }
+    },
+    {
+      "id": "camera-B",
+      "source_sha256": "b34f177e70160c3aaa07ee10282c011cb179d2a7a560274750ba65516f11fed1",
+      "frames": 207,
+      "fps": 25,
+      "ground_truth": [
+        38,
+        40,
+        151
+      ],
+      "details": {
+        "type": "two-frame true insertion; cross-dissolve; one-frame exposure pulse; abrupt same-camera reframing",
+        "true_cutaway": [
+          38,
+          40
+        ],
+        "dissolve_inclusive": [
+          80,
+          89
+        ],
+        "illumination_flash": 119,
+        "abrupt_edit_reframe": 151
+      },
+      "raven": [
+        151
+      ],
+      "native_review": [],
+      "native_non_cuts": [
+        {
+          "frame": 38,
+          "kind": "transient_return",
+          "return_frame": 40
+        },
+        {
+          "frame": 119,
+          "kind": "transient_return",
+          "return_frame": 120
+        }
+      ],
+      "hyperframes": [
+        151
+      ],
+      "hf_non_cuts": [
+        {
+          "t": 1.52,
+          "kind": "flash"
+        },
+        {
+          "t": 1.6,
+          "kind": "flash"
+        },
+        {
+          "t": 4.76,
+          "kind": "flash"
+        }
+      ],
+      "hf_version": "0.10.80",
+      "raven_counts": {
+        "TP": 1,
+        "FP": 0,
+        "FN": 2
+      },
+      "hyperframes_counts": {
+        "TP": 1,
+        "FP": 0,
+        "FN": 2
+      }
+    }
+  ],
+  "blinded_candidate_review_B": {
+    "candidate_pack_sha256": "8a77b91c3f9833dd0cd9681022d6813f9b7c5758897933fb45dd1eed5a2176ca",
+    "sampling_offsets": [
+      -8,
+      -2,
+      -1,
+      0,
+      2,
+      8
+    ],
+    "reviewer": "fresh Sol 6.2 Low; no source/EDL/ground truth, decoded contacts surfaced only",
+    "reading_elapsed_seconds_reported": 7,
+    "time_excludes": "pack generation, environment setup, dispatch and formatting",
+    "verdicts_in_pack_order": [
+      {
+        "frame": 120,
+        "decision": "no_cut"
+      },
+      {
+        "frame": 83,
+        "decision": "no_cut"
+      },
+      {
+        "frame": 151,
+        "decision": "hard_cut"
+      },
+      {
+        "frame": 40,
+        "decision": "hard_cut"
+      },
+      {
+        "frame": 119,
+        "decision": "no_cut"
+      },
+      {
+        "frame": 38,
+        "decision": "hard_cut"
+      },
+      {
+        "frame": 153,
+        "decision": "no_cut"
+      },
+      {
+        "frame": 19,
+        "decision": "no_cut"
+      }
+    ],
+    "correct_candidate_rows": 8,
+    "nominated_rows": 8,
+    "finding": "Two-frame cutaway distinguished from one-frame exposure flash; dissolve at 83 judged not a hard cut as intended. This tests candidate adjudication, not arbitrary video-wide recall."
+  }
+}

@@ -1,0 +1,1886 @@
+{
+  "schema": "raven.known-moving-plate-fit-eval/v1",
+  "r08_post_label_development": {
+    "incorrect_source_order_refusal": {
+      "schema": "raven.known-plate-transition-fit/v1",
+      "source_sha256": "ed997c364ccfa002363eae82730ee1c58882d1631f42faa9a1d58310b96d52a1",
+      "left_sha256": "52ca23cb437c7d0742fc1dcd69562445b45fd586ae25222120af635173bcaf21",
+      "right_sha256": "d642f59482b1e95e9dd6503b963aaf7cfbc79362da04956885131076b6404591",
+      "window_inclusive": [
+        97,
+        162
+      ],
+      "source_geometry": [
+        896,
+        480
+      ],
+      "cadence": "24",
+      "time_base": "1/12288",
+      "pts": [
+        49664,
+        50176,
+        50688,
+        51200,
+        51712,
+        52224,
+        52736,
+        53248,
+        53760,
+        54272,
+        54784,
+        55296,
+        55808,
+        56320,
+        56832,
+        57344,
+        57856,
+        58368,
+        58880,
+        59392,
+        59904,
+        60416,
+        60928,
+        61440,
+        61952,
+        62464,
+        62976,
+        63488,
+        64000,
+        64512,
+        65024,
+        65536,
+        66048,
+        66560,
+        67072,
+        67584,
+        68096,
+        68608,
+        69120,
+        69632,
+        70144,
+        70656,
+        71168,
+        71680,
+        72192,
+        72704,
+        73216,
+        73728,
+        74240,
+        74752,
+        75264,
+        75776,
+        76288,
+        76800,
+        77312,
+        77824,
+        78336,
+        78848,
+        79360,
+        79872,
+        80384,
+        80896,
+        81408,
+        81920,
+        82432,
+        82944
+      ],
+      "anchor_frames_each": 3,
+      "left_anchor": {
+        "state": "ambiguous_many_identical_coarse_offsets",
+        "coarse_best": 400.8048941798941,
+        "examined_offsets": 104
+      },
+      "right_anchor": {
+        "state": "weak_source_match",
+        "anchor_source_first_frame": 24,
+        "rms_8bit": 17.634503,
+        "alternate_rms_8bit": 17.636526,
+        "runner_source_first_frame": 26,
+        "examined_offsets": 132
+      },
+      "incoming_clip_transition": null,
+      "method": "aligned_actual_two_source_planes_gamma_yuv/v1",
+      "limits": "Exact original local source clips and matching geometry/color/rate required. First and last three target frames must be unblended. Integer frame alignment only, no crop/retime/interpolation, no optical reconstruction of hidden original pixels, no audio.",
+      "status": "abstained",
+      "reasons": [
+        "ambiguous_or_weak_known_source_alignment"
+      ]
+    },
+    "correct_measured_fit": {
+      "schema": "raven.known-plate-transition-fit/v1",
+      "source_sha256": "ed997c364ccfa002363eae82730ee1c58882d1631f42faa9a1d58310b96d52a1",
+      "left_sha256": "d642f59482b1e95e9dd6503b963aaf7cfbc79362da04956885131076b6404591",
+      "right_sha256": "52ca23cb437c7d0742fc1dcd69562445b45fd586ae25222120af635173bcaf21",
+      "window_inclusive": [
+        97,
+        162
+      ],
+      "source_geometry": [
+        896,
+        480
+      ],
+      "cadence": "24",
+      "time_base": "1/12288",
+      "pts": [
+        49664,
+        50176,
+        50688,
+        51200,
+        51712,
+        52224,
+        52736,
+        53248,
+        53760,
+        54272,
+        54784,
+        55296,
+        55808,
+        56320,
+        56832,
+        57344,
+        57856,
+        58368,
+        58880,
+        59392,
+        59904,
+        60416,
+        60928,
+        61440,
+        61952,
+        62464,
+        62976,
+        63488,
+        64000,
+        64512,
+        65024,
+        65536,
+        66048,
+        66560,
+        67072,
+        67584,
+        68096,
+        68608,
+        69120,
+        69632,
+        70144,
+        70656,
+        71168,
+        71680,
+        72192,
+        72704,
+        73216,
+        73728,
+        74240,
+        74752,
+        75264,
+        75776,
+        76288,
+        76800,
+        77312,
+        77824,
+        78336,
+        78848,
+        79360,
+        79872,
+        80384,
+        80896,
+        81408,
+        81920,
+        82432,
+        82944
+      ],
+      "anchor_frames_each": 3,
+      "left_anchor": {
+        "state": "unique_candidate",
+        "anchor_source_first_frame": 97,
+        "rms_8bit": 0.253774,
+        "alternate_rms_8bit": 1.340506,
+        "runner_source_first_frame": 96,
+        "examined_offsets": 132
+      },
+      "right_anchor": {
+        "state": "unique_candidate",
+        "anchor_source_first_frame": 67,
+        "rms_8bit": 0.337523,
+        "alternate_rms_8bit": 1.609357,
+        "runner_source_first_frame": 66,
+        "examined_offsets": 104
+      },
+      "incoming_clip_transition": {
+        "type": "dissolve",
+        "ease": "smoothstep",
+        "frames": 19
+      },
+      "method": "aligned_actual_two_source_planes_gamma_yuv/v1",
+      "limits": "Exact original local source clips and matching geometry/color/rate required. First and last three target frames must be unblended. Integer frame alignment only, no crop/retime/interpolation, no optical reconstruction of hidden original pixels, no audio.",
+      "status": "fitted",
+      "reasons": [],
+      "best_mixed_relative_range": [
+        6,
+        25
+      ],
+      "ranked_models": [
+        {
+          "type": "dissolve",
+          "ease": "smoothstep",
+          "relative_mixed_range": [
+            6,
+            25
+          ],
+          "window_rmse_8bit": 0.356321
+        },
+        {
+          "type": "dissolve",
+          "ease": "linear",
+          "relative_mixed_range": [
+            8,
+            23
+          ],
+          "window_rmse_8bit": 0.430048
+        },
+        {
+          "type": "wipe-ttb",
+          "ease": "smoothstep",
+          "relative_mixed_range": [
+            14,
+            17
+          ],
+          "window_rmse_8bit": 2.591499
+        },
+        {
+          "type": "wipe-btt",
+          "ease": "smoothstep",
+          "relative_mixed_range": [
+            13,
+            16
+          ],
+          "window_rmse_8bit": 2.595796
+        },
+        {
+          "type": "wipe-ttb",
+          "ease": "linear",
+          "relative_mixed_range": [
+            15,
+            17
+          ],
+          "window_rmse_8bit": 2.632334
+        },
+        {
+          "type": "wipe-btt",
+          "ease": "linear",
+          "relative_mixed_range": [
+            14,
+            16
+          ],
+          "window_rmse_8bit": 2.642476
+        },
+        {
+          "type": "wipe-ltr",
+          "ease": "linear",
+          "relative_mixed_range": [
+            15,
+            16
+          ],
+          "window_rmse_8bit": 2.643108
+        },
+        {
+          "type": "wipe-ltr",
+          "ease": "smoothstep",
+          "relative_mixed_range": [
+            15,
+            16
+          ],
+          "window_rmse_8bit": 2.643108
+        },
+        {
+          "type": "wipe-rtl",
+          "ease": "linear",
+          "relative_mixed_range": [
+            15,
+            16
+          ],
+          "window_rmse_8bit": 2.643682
+        },
+        {
+          "type": "wipe-rtl",
+          "ease": "smoothstep",
+          "relative_mixed_range": [
+            15,
+            16
+          ],
+          "window_rmse_8bit": 2.643682
+        }
+      ],
+      "frame_rmse_8bit": [
+        0.270948,
+        0.249006,
+        0.240391,
+        0.269571,
+        0.260208,
+        0.262108,
+        0.299037,
+        0.322413,
+        0.404626,
+        0.370958,
+        0.347467,
+        0.3311,
+        0.377122,
+        0.295332,
+        0.322633,
+        0.395206,
+        0.350628,
+        0.356391,
+        0.348268,
+        0.387556,
+        0.428236,
+        0.355626,
+        0.386881,
+        0.347904,
+        0.376137,
+        0.377636,
+        0.403666,
+        0.371011,
+        0.372345,
+        0.364945,
+        0.372012,
+        0.353904,
+        0.402127,
+        0.359811,
+        0.386401,
+        0.372012,
+        0.378947,
+        0.368327,
+        0.369671,
+        0.357738,
+        0.404587,
+        0.361531,
+        0.354254,
+        0.351443,
+        0.37665,
+        0.341056,
+        0.354604,
+        0.349319,
+        0.350028,
+        0.331468,
+        0.340693,
+        0.328839,
+        0.383178,
+        0.372678,
+        0.410671,
+        0.398721,
+        0.382206,
+        0.364264,
+        0.383502,
+        0.371011,
+        0.389915,
+        0.337768,
+        0.356348,
+        0.321979,
+        0.35109,
+        0.338868
+      ],
+      "best_window_rmse_8bit": 0.356321,
+      "active_rmse_8bit": 0.359699,
+      "active_plate_contrast_rms_8bit": 19.523054,
+      "max_pure_shoulder_rmse_8bit": 0.410671,
+      "hard_cut_window_rmse_8bit": 2.641705,
+      "source_alignment": {
+        "left_source_frame_at_reference_frame_zero": 0,
+        "right_source_frame_at_reference_frame_zero": -93
+      },
+      "best_mixed_source_range": [
+        103,
+        122
+      ],
+      "best_mixed_pts_range": [
+        52736,
+        62464
+      ],
+      "recommended_clip_ranges": {
+        "left": [
+          97,
+          122
+        ],
+        "right": [
+          10,
+          70
+        ]
+      },
+      "source_transition_ranges": {
+        "left": [
+          103,
+          122
+        ],
+        "right": [
+          10,
+          29
+        ]
+      }
+    },
+    "native_plan": {
+      "schema": "raven.edit/v1",
+      "fps": 24.0,
+      "audio": "mute",
+      "clips": [
+        {
+          "source": "left.mkv",
+          "in": 97,
+          "out": 122
+        },
+        {
+          "source": "right.mkv",
+          "in": 10,
+          "out": 70,
+          "transition": {
+            "type": "dissolve",
+            "ease": "smoothstep",
+            "frames": 19
+          }
+        }
+      ],
+      "layers": []
+    },
+    "plan_receipt": {
+      "schema": "raven.transition-transfer/v1",
+      "reference_sha256": "ed997c364ccfa002363eae82730ee1c58882d1631f42faa9a1d58310b96d52a1",
+      "selected_reference_range": [
+        97,
+        163
+      ],
+      "targets_spec_sha256": "be1cdd85539a949268412c9daeebef497474324bdc53df2b93dee8d9ae17f38c",
+      "all_supplied_fit_sha256": [
+        "eeca34702bf3fab7f34f8f3a97117efa055fc96337c76bbd4e479652113a0257"
+      ],
+      "admitted_effects": [
+        {
+          "report_sha256": "eeca34702bf3fab7f34f8f3a97117efa055fc96337c76bbd4e479652113a0257",
+          "mixed_reference_range": [
+            103,
+            122
+          ],
+          "incoming": {
+            "type": "dissolve",
+            "ease": "smoothstep",
+            "frames": 19
+          },
+          "fit_schema": "raven.known-plate-transition-fit/v1",
+          "left_sha256": "d642f59482b1e95e9dd6503b963aaf7cfbc79362da04956885131076b6404591",
+          "right_sha256": "52ca23cb437c7d0742fc1dcd69562445b45fd586ae25222120af635173bcaf21"
+        }
+      ],
+      "excluded_outside_selection": [],
+      "targets": {
+        "left.mkv": {
+          "sha256": "d642f59482b1e95e9dd6503b963aaf7cfbc79362da04956885131076b6404591",
+          "verified_frames_through": 122,
+          "audio_stream_present": false
+        },
+        "right.mkv": {
+          "sha256": "52ca23cb437c7d0742fc1dcd69562445b45fd586ae25222120af635173bcaf21",
+          "verified_frames_through": 70,
+          "audio_stream_present": false
+        }
+      },
+      "output_frames": 66,
+      "native_binary_sha256": "688d37fbfff11e9b2a2072d31216d3f9042653fcd87a5ea19dad5c4164f64636",
+      "plan_sha256": "3e34765d119678aa750264899a0a3572507e09cbdab0e14e40b252d065365d87",
+      "scope": "Supplied measurement brackets only. No automatic discovery, no transfer of original pixels/audio, no assertion about unsupplied events."
+    },
+    "actual_comparison": {
+      "schema": "raven.full-frame-transfer-comparison/v1",
+      "oracle_sha256": "2ee6da938e941e5e114391ca988efac4d366bfc4d4b853f61156efc5a2bbd54b",
+      "metric": "all decoded gamma-coded yuv420p samples equally weighted (4Y:1U:1V); no registration, per-frame fitting, crop or filtering",
+      "fitted_edit": {
+        "actual_sha256": "06af29aacc46dd42a9f82d9f5238573d05f0a53ef23d9d7a007fd1f8056ee485",
+        "dims": [
+          896,
+          480
+        ],
+        "frames": 66,
+        "maximum_relative_timestamp_error_seconds": 0.0003333333333333333,
+        "all": {
+          "frames": 66,
+          "reference_range": [
+            0,
+            66
+          ],
+          "mean_abs_yuv_8bit": 0.504848,
+          "worst_frame_mean_abs_yuv_8bit": 0.68586,
+          "peak_single_sample_error": 41,
+          "psnr_db": 45.0601,
+          "identical": false
+        },
+        "selected_overlaps": [
+          {
+            "frames": 19,
+            "reference_range": [
+              6,
+              25
+            ],
+            "mean_abs_yuv_8bit": 0.593131,
+            "worst_frame_mean_abs_yuv_8bit": 0.68586,
+            "peak_single_sample_error": 41,
+            "psnr_db": 44.5632,
+            "identical": false
+          }
+        ],
+        "per_frame_mae": [
+          0.4094,
+          0.4724,
+          0.4449,
+          0.4527,
+          0.4243,
+          0.4867,
+          0.5334,
+          0.5725,
+          0.5298,
+          0.623,
+          0.5864,
+          0.6264,
+          0.6529,
+          0.6169,
+          0.6202,
+          0.6788,
+          0.6417,
+          0.6257,
+          0.6197,
+          0.6859,
+          0.5608,
+          0.5726,
+          0.5589,
+          0.5081,
+          0.4559,
+          0.4912,
+          0.4863,
+          0.4798,
+          0.4449,
+          0.4666,
+          0.4848,
+          0.4647,
+          0.4409,
+          0.4801,
+          0.4879,
+          0.4884,
+          0.4527,
+          0.4783,
+          0.5156,
+          0.4783,
+          0.4509,
+          0.4696,
+          0.4836,
+          0.4496,
+          0.4422,
+          0.4418,
+          0.4703,
+          0.4666,
+          0.4389,
+          0.4461,
+          0.4605,
+          0.4517,
+          0.4501,
+          0.4619,
+          0.4657,
+          0.464,
+          0.4516,
+          0.4679,
+          0.497,
+          0.4696,
+          0.4658,
+          0.4591,
+          0.4991,
+          0.4987,
+          0.5327,
+          0.5642
+        ]
+      }
+    }
+  },
+  "r09_blind": {
+    "frozen_engine_sha256": "d4adc2b4b896afd353c9f35727be31b436af9078ba43a2c66ee2c966e24425ab",
+    "primary_before_truth": {
+      "schema": "raven.known-plate-transition-fit/v1",
+      "source_sha256": "1ad643d776540f3d76f9f6cd7c978734bbe230caf10b9d21b6d1d8a511740ba7",
+      "left_sha256": "15d5debed753f7527ff1bc852d88749b4b309249d27457869feaae0d0dd1bd0b",
+      "right_sha256": "872f66b152d2298ce7983c691aeb98deb3cdcfac57e508dafb3d774cf0aa0fcd",
+      "window_inclusive": [
+        24,
+        71
+      ],
+      "source_geometry": [
+        672,
+        360
+      ],
+      "cadence": "24",
+      "time_base": "1/12288",
+      "pts": [
+        12288,
+        12800,
+        13312,
+        13824,
+        14336,
+        14848,
+        15360,
+        15872,
+        16384,
+        16896,
+        17408,
+        17920,
+        18432,
+        18944,
+        19456,
+        19968,
+        20480,
+        20992,
+        21504,
+        22016,
+        22528,
+        23040,
+        23552,
+        24064,
+        24576,
+        25088,
+        25600,
+        26112,
+        26624,
+        27136,
+        27648,
+        28160,
+        28672,
+        29184,
+        29696,
+        30208,
+        30720,
+        31232,
+        31744,
+        32256,
+        32768,
+        33280,
+        33792,
+        34304,
+        34816,
+        35328,
+        35840,
+        36352
+      ],
+      "anchor_frames_each": 3,
+      "left_anchor": {
+        "state": "unique_candidate",
+        "anchor_source_first_frame": 43,
+        "rms_8bit": 0.266176,
+        "alternate_rms_8bit": 1.099129,
+        "runner_source_first_frame": 46,
+        "examined_offsets": 132
+      },
+      "right_anchor": {
+        "state": "unique_candidate",
+        "anchor_source_first_frame": 56,
+        "rms_8bit": 0.339842,
+        "alternate_rms_8bit": 1.660256,
+        "runner_source_first_frame": 57,
+        "examined_offsets": 104
+      },
+      "incoming_clip_transition": {
+        "type": "wipe-rtl",
+        "ease": "smoothstep",
+        "frames": 16
+      },
+      "method": "aligned_actual_two_source_planes_gamma_yuv/v1",
+      "limits": "Exact original local source clips and matching geometry/color/rate required. First and last three target frames must be unblended. Integer frame alignment only, no crop/retime/interpolation, no optical reconstruction of hidden original pixels, no audio.",
+      "status": "fitted",
+      "reasons": [],
+      "best_mixed_relative_range": [
+        14,
+        30
+      ],
+      "ranked_models": [
+        {
+          "type": "wipe-rtl",
+          "ease": "smoothstep",
+          "relative_mixed_range": [
+            14,
+            30
+          ],
+          "window_rmse_8bit": 0.374982
+        },
+        {
+          "type": "wipe-rtl",
+          "ease": "linear",
+          "relative_mixed_range": [
+            16,
+            28
+          ],
+          "window_rmse_8bit": 1.144825
+        },
+        {
+          "type": "dissolve",
+          "ease": "smoothstep",
+          "relative_mixed_range": [
+            15,
+            26
+          ],
+          "window_rmse_8bit": 3.510565
+        },
+        {
+          "type": "dissolve",
+          "ease": "linear",
+          "relative_mixed_range": [
+            17,
+            24
+          ],
+          "window_rmse_8bit": 3.524325
+        },
+        {
+          "type": "wipe-btt",
+          "ease": "smoothstep",
+          "relative_mixed_range": [
+            10,
+            25
+          ],
+          "window_rmse_8bit": 3.77171
+        },
+        {
+          "type": "wipe-btt",
+          "ease": "linear",
+          "relative_mixed_range": [
+            12,
+            23
+          ],
+          "window_rmse_8bit": 3.772894
+        },
+        {
+          "type": "wipe-ttb",
+          "ease": "linear",
+          "relative_mixed_range": [
+            21,
+            22
+          ],
+          "window_rmse_8bit": 4.245433
+        },
+        {
+          "type": "wipe-ttb",
+          "ease": "smoothstep",
+          "relative_mixed_range": [
+            21,
+            22
+          ],
+          "window_rmse_8bit": 4.245433
+        },
+        {
+          "type": "wipe-ltr",
+          "ease": "smoothstep",
+          "relative_mixed_range": [
+            20,
+            22
+          ],
+          "window_rmse_8bit": 4.443218
+        },
+        {
+          "type": "wipe-ltr",
+          "ease": "linear",
+          "relative_mixed_range": [
+            20,
+            21
+          ],
+          "window_rmse_8bit": 4.457096
+        }
+      ],
+      "frame_rmse_8bit": [
+        0.290815,
+        0.249503,
+        0.256367,
+        0.25099,
+        0.27049,
+        0.246,
+        0.249503,
+        0.243466,
+        0.253448,
+        0.249006,
+        0.267725,
+        0.244483,
+        0.263052,
+        0.247006,
+        0.542124,
+        0.358084,
+        0.371678,
+        0.372927,
+        0.300875,
+        0.449661,
+        0.427174,
+        0.582908,
+        0.44738,
+        0.354232,
+        0.39599,
+        0.353553,
+        0.389955,
+        0.357391,
+        0.452033,
+        0.924547,
+        0.409764,
+        0.390233,
+        0.407944,
+        0.388641,
+        0.358776,
+        0.343953,
+        0.377308,
+        0.345751,
+        0.359811,
+        0.345033,
+        0.393083,
+        0.348252,
+        0.337033,
+        0.334818,
+        0.356348,
+        0.333333,
+        0.349319,
+        0.336665
+      ],
+      "best_window_rmse_8bit": 0.374982,
+      "active_rmse_8bit": 0.465072,
+      "active_plate_contrast_rms_8bit": 19.23307,
+      "max_pure_shoulder_rmse_8bit": 0.409764,
+      "hard_cut_window_rmse_8bit": 4.177149,
+      "source_alignment": {
+        "left_source_frame_at_reference_frame_zero": 19,
+        "right_source_frame_at_reference_frame_zero": -13
+      },
+      "best_mixed_source_range": [
+        38,
+        54
+      ],
+      "best_mixed_pts_range": [
+        19456,
+        27648
+      ],
+      "recommended_clip_ranges": {
+        "left": [
+          43,
+          73
+        ],
+        "right": [
+          25,
+          59
+        ]
+      },
+      "source_transition_ranges": {
+        "left": [
+          57,
+          73
+        ],
+        "right": [
+          25,
+          41
+        ]
+      }
+    },
+    "retimed_control_before_truth": {
+      "schema": "raven.known-plate-transition-fit/v1",
+      "source_sha256": "141a85f28bb76bfa846e95a74e5e2da516165782156ed0ba527e0a6614fd2587",
+      "left_sha256": "15d5debed753f7527ff1bc852d88749b4b309249d27457869feaae0d0dd1bd0b",
+      "right_sha256": "872f66b152d2298ce7983c691aeb98deb3cdcfac57e508dafb3d774cf0aa0fcd",
+      "window_inclusive": [
+        24,
+        71
+      ],
+      "source_geometry": [
+        672,
+        360
+      ],
+      "cadence": "24",
+      "time_base": "1/12288",
+      "pts": [
+        12288,
+        12800,
+        13312,
+        13824,
+        14336,
+        14848,
+        15360,
+        15872,
+        16384,
+        16896,
+        17408,
+        17920,
+        18432,
+        18944,
+        19456,
+        19968,
+        20480,
+        20992,
+        21504,
+        22016,
+        22528,
+        23040,
+        23552,
+        24064,
+        24576,
+        25088,
+        25600,
+        26112,
+        26624,
+        27136,
+        27648,
+        28160,
+        28672,
+        29184,
+        29696,
+        30208,
+        30720,
+        31232,
+        31744,
+        32256,
+        32768,
+        33280,
+        33792,
+        34304,
+        34816,
+        35328,
+        35840,
+        36352
+      ],
+      "anchor_frames_each": 3,
+      "left_anchor": {
+        "state": "unique_candidate",
+        "anchor_source_first_frame": 36,
+        "rms_8bit": 0.276086,
+        "alternate_rms_8bit": 1.22336,
+        "runner_source_first_frame": 39,
+        "examined_offsets": 132
+      },
+      "right_anchor": {
+        "state": "ambiguous_near_equal_source_offsets",
+        "anchor_source_first_frame": 63,
+        "rms_8bit": 0.891706,
+        "alternate_rms_8bit": 0.927649,
+        "runner_source_first_frame": 64,
+        "examined_offsets": 104
+      },
+      "incoming_clip_transition": null,
+      "method": "aligned_actual_two_source_planes_gamma_yuv/v1",
+      "limits": "Exact original local source clips and matching geometry/color/rate required. First and last three target frames must be unblended. Integer frame alignment only, no crop/retime/interpolation, no optical reconstruction of hidden original pixels, no audio.",
+      "status": "abstained",
+      "reasons": [
+        "ambiguous_or_weak_known_source_alignment"
+      ]
+    },
+    "wrong_source_before_truth": {
+      "schema": "raven.known-plate-transition-fit/v1",
+      "source_sha256": "1ad643d776540f3d76f9f6cd7c978734bbe230caf10b9d21b6d1d8a511740ba7",
+      "left_sha256": "91ce4a2630f17747f967695f780e9a3a31fe0ce6261fbe9192105f201256d4bc",
+      "right_sha256": "872f66b152d2298ce7983c691aeb98deb3cdcfac57e508dafb3d774cf0aa0fcd",
+      "window_inclusive": [
+        24,
+        71
+      ],
+      "source_geometry": [
+        672,
+        360
+      ],
+      "cadence": "24",
+      "time_base": "1/12288",
+      "pts": [
+        12288,
+        12800,
+        13312,
+        13824,
+        14336,
+        14848,
+        15360,
+        15872,
+        16384,
+        16896,
+        17408,
+        17920,
+        18432,
+        18944,
+        19456,
+        19968,
+        20480,
+        20992,
+        21504,
+        22016,
+        22528,
+        23040,
+        23552,
+        24064,
+        24576,
+        25088,
+        25600,
+        26112,
+        26624,
+        27136,
+        27648,
+        28160,
+        28672,
+        29184,
+        29696,
+        30208,
+        30720,
+        31232,
+        31744,
+        32256,
+        32768,
+        33280,
+        33792,
+        34304,
+        34816,
+        35328,
+        35840,
+        36352
+      ],
+      "anchor_frames_each": 3,
+      "left_anchor": {
+        "state": "ambiguous_many_identical_coarse_offsets",
+        "coarse_best": 3605.428571428571,
+        "examined_offsets": 68
+      },
+      "right_anchor": {
+        "state": "unique_candidate",
+        "anchor_source_first_frame": 56,
+        "rms_8bit": 0.339842,
+        "alternate_rms_8bit": 1.660256,
+        "runner_source_first_frame": 57,
+        "examined_offsets": 104
+      },
+      "incoming_clip_transition": null,
+      "method": "aligned_actual_two_source_planes_gamma_yuv/v1",
+      "limits": "Exact original local source clips and matching geometry/color/rate required. First and last three target frames must be unblended. Integer frame alignment only, no crop/retime/interpolation, no optical reconstruction of hidden original pixels, no audio.",
+      "status": "abstained",
+      "reasons": [
+        "ambiguous_or_weak_known_source_alignment"
+      ]
+    },
+    "author_truth": {
+      "event": {
+        "first": 38,
+        "endExclusive": 54,
+        "family": "wipe-rtl",
+        "ease": "smoothstep",
+        "duration": 16,
+        "AStart": 19,
+        "BIncomingFirstFrame": 25,
+        "AEndExclusive": 73,
+        "BEndExclusive": 89,
+        "frames": 102
+      },
+      "control": "Deliberate timewarp: outgoing =19+round(.72*n), incoming=25+round(1.24*(n-38)); no exact contiguous 1x frame-offset pair exists over lead, overlap, tail. Rediscovering underlying family only is not exact editability. Other optional wrong-source input alternate.mkv displays genuine short viewport moving scroll, not either plate.",
+      "source": "All newly captured or originally authored local VNBot video, no audio/network/customer; normalized to 672x360 24fps FFV1 420 BT.709 limited. RGB inverse wipe antialias independent.",
+      "sha": {
+        "replacement-oracle.mkv": "81a2e425ca43f7ac5a3572513110745aae13a88c4af1ceea1d6149b0e7b0e6a2",
+        "replacement-right.mkv": "59fb6e7929f3b26801c0244f6e1fb4590577f21b7ee96ae7f6d1febb5394ce9c",
+        "replacement-left.mkv": "facdc2264097d22034601ec756a34886fdd26b1b48a67f616f20a81f10927fed",
+        "reference-09-control.mp4": "141a85f28bb76bfa846e95a74e5e2da516165782156ed0ba527e0a6614fd2587",
+        "reference-09.mp4": "1ad643d776540f3d76f9f6cd7c978734bbe230caf10b9d21b6d1d8a511740ba7",
+        "alternate.mkv": "91ce4a2630f17747f967695f780e9a3a31fe0ce6261fbe9192105f201256d4bc",
+        "right.mkv": "872f66b152d2298ce7983c691aeb98deb3cdcfac57e508dafb3d774cf0aa0fcd",
+        "left.mkv": "15d5debed753f7527ff1bc852d88749b4b309249d27457869feaae0d0dd1bd0b"
+      }
+    },
+    "exact_branch_bound_post_label_regression": {
+      "schema": "raven.known-plate-transition-fit/v1",
+      "source_sha256": "1ad643d776540f3d76f9f6cd7c978734bbe230caf10b9d21b6d1d8a511740ba7",
+      "left_sha256": "15d5debed753f7527ff1bc852d88749b4b309249d27457869feaae0d0dd1bd0b",
+      "right_sha256": "872f66b152d2298ce7983c691aeb98deb3cdcfac57e508dafb3d774cf0aa0fcd",
+      "window_inclusive": [
+        24,
+        71
+      ],
+      "source_geometry": [
+        672,
+        360
+      ],
+      "cadence": "24",
+      "time_base": "1/12288",
+      "pts": [
+        12288,
+        12800,
+        13312,
+        13824,
+        14336,
+        14848,
+        15360,
+        15872,
+        16384,
+        16896,
+        17408,
+        17920,
+        18432,
+        18944,
+        19456,
+        19968,
+        20480,
+        20992,
+        21504,
+        22016,
+        22528,
+        23040,
+        23552,
+        24064,
+        24576,
+        25088,
+        25600,
+        26112,
+        26624,
+        27136,
+        27648,
+        28160,
+        28672,
+        29184,
+        29696,
+        30208,
+        30720,
+        31232,
+        31744,
+        32256,
+        32768,
+        33280,
+        33792,
+        34304,
+        34816,
+        35328,
+        35840,
+        36352
+      ],
+      "anchor_frames_each": 3,
+      "left_anchor": {
+        "state": "unique_candidate",
+        "anchor_source_first_frame": 43,
+        "rms_8bit": 0.266176,
+        "alternate_rms_8bit": 1.099129,
+        "runner_source_first_frame": 46,
+        "examined_offsets": 132,
+        "distinct_anchor_sequences": 132,
+        "medium_evaluations": 55,
+        "full_evaluations": 28,
+        "alignment_search": "exact best/runner-up over all offsets, nested squared-error lower bounds"
+      },
+      "right_anchor": {
+        "state": "unique_candidate",
+        "anchor_source_first_frame": 56,
+        "rms_8bit": 0.339842,
+        "alternate_rms_8bit": 1.660256,
+        "runner_source_first_frame": 57,
+        "examined_offsets": 104,
+        "distinct_anchor_sequences": 104,
+        "medium_evaluations": 57,
+        "full_evaluations": 34,
+        "alignment_search": "exact best/runner-up over all offsets, nested squared-error lower bounds"
+      },
+      "incoming_clip_transition": {
+        "type": "wipe-rtl",
+        "ease": "smoothstep",
+        "frames": 16
+      },
+      "method": "aligned_actual_two_source_planes_gamma_yuv/v1",
+      "limits": "Exact original local source clips and matching geometry/color/rate required. First and last three target frames must be unblended. Integer frame alignment only, no crop/retime/interpolation, no optical reconstruction of hidden original pixels, no audio.",
+      "status": "fitted",
+      "reasons": [],
+      "best_mixed_relative_range": [
+        14,
+        30
+      ],
+      "ranked_models": [
+        {
+          "type": "wipe-rtl",
+          "ease": "smoothstep",
+          "relative_mixed_range": [
+            14,
+            30
+          ],
+          "window_rmse_8bit": 0.374982
+        },
+        {
+          "type": "wipe-rtl",
+          "ease": "linear",
+          "relative_mixed_range": [
+            16,
+            28
+          ],
+          "window_rmse_8bit": 1.144825
+        },
+        {
+          "type": "dissolve",
+          "ease": "smoothstep",
+          "relative_mixed_range": [
+            15,
+            26
+          ],
+          "window_rmse_8bit": 3.510565
+        },
+        {
+          "type": "dissolve",
+          "ease": "linear",
+          "relative_mixed_range": [
+            17,
+            24
+          ],
+          "window_rmse_8bit": 3.524325
+        },
+        {
+          "type": "wipe-btt",
+          "ease": "smoothstep",
+          "relative_mixed_range": [
+            10,
+            25
+          ],
+          "window_rmse_8bit": 3.77171
+        },
+        {
+          "type": "wipe-btt",
+          "ease": "linear",
+          "relative_mixed_range": [
+            12,
+            23
+          ],
+          "window_rmse_8bit": 3.772894
+        },
+        {
+          "type": "wipe-ttb",
+          "ease": "linear",
+          "relative_mixed_range": [
+            21,
+            22
+          ],
+          "window_rmse_8bit": 4.245433
+        },
+        {
+          "type": "wipe-ttb",
+          "ease": "smoothstep",
+          "relative_mixed_range": [
+            21,
+            22
+          ],
+          "window_rmse_8bit": 4.245433
+        },
+        {
+          "type": "wipe-ltr",
+          "ease": "smoothstep",
+          "relative_mixed_range": [
+            20,
+            22
+          ],
+          "window_rmse_8bit": 4.443218
+        },
+        {
+          "type": "wipe-ltr",
+          "ease": "linear",
+          "relative_mixed_range": [
+            20,
+            21
+          ],
+          "window_rmse_8bit": 4.457096
+        }
+      ],
+      "frame_rmse_8bit": [
+        0.290815,
+        0.249503,
+        0.256367,
+        0.25099,
+        0.27049,
+        0.246,
+        0.249503,
+        0.243466,
+        0.253448,
+        0.249006,
+        0.267725,
+        0.244483,
+        0.263052,
+        0.247006,
+        0.542124,
+        0.358084,
+        0.371678,
+        0.372927,
+        0.300875,
+        0.449661,
+        0.427174,
+        0.582908,
+        0.44738,
+        0.354232,
+        0.39599,
+        0.353553,
+        0.389955,
+        0.357391,
+        0.452033,
+        0.924547,
+        0.409764,
+        0.390233,
+        0.407944,
+        0.388641,
+        0.358776,
+        0.343953,
+        0.377308,
+        0.345751,
+        0.359811,
+        0.345033,
+        0.393083,
+        0.348252,
+        0.337033,
+        0.334818,
+        0.356348,
+        0.333333,
+        0.349319,
+        0.336665
+      ],
+      "best_window_rmse_8bit": 0.374982,
+      "active_rmse_8bit": 0.465072,
+      "active_plate_contrast_rms_8bit": 19.23307,
+      "max_pure_shoulder_rmse_8bit": 0.409764,
+      "hard_cut_window_rmse_8bit": 4.177149,
+      "source_alignment": {
+        "left_source_frame_at_reference_frame_zero": 19,
+        "right_source_frame_at_reference_frame_zero": -13
+      },
+      "best_mixed_source_range": [
+        38,
+        54
+      ],
+      "best_mixed_pts_range": [
+        19456,
+        27648
+      ],
+      "recommended_clip_ranges": {
+        "left": [
+          43,
+          73
+        ],
+        "right": [
+          25,
+          59
+        ]
+      },
+      "source_transition_ranges": {
+        "left": [
+          57,
+          73
+        ],
+        "right": [
+          25,
+          41
+        ]
+      }
+    }
+  },
+  "replacement_proof": {
+    "original_target_sar_mismatch": "Left 20:21, right 3:7; same coded 672x360 does not imply same display geometry. Plan refused before output. Independent oracle uses square coded RGB pixel plane; editor explicitly confirmed.",
+    "normalization_recipe": "ffmpeg -i <authorized-original>.mkv -an -vf setsar=1/1 -c:v ffv1 -threads 1 -pix_fmt yuv420p -color_range tv -colorspace bt709 <new-copy>.mkv; metadata-only geometry change plus lossless FFV1, no spatial scale.",
+    "new_normalized_sha256": [
+      "102f910f3c17187b0e61946610581394ee7896d80fc5c3020cbd238c2ba8bed5",
+      "3a7482597a38084a0e57b5d9190d45cf5d1540214c6147b4111181dcc8afa810"
+    ],
+    "plan": {
+      "schema": "raven.edit/v1",
+      "fps": 24.0,
+      "audio": "mute",
+      "clips": [
+        {
+          "source": "normalized-left.mkv",
+          "in": 43,
+          "out": 73
+        },
+        {
+          "source": "normalized-right.mkv",
+          "in": 25,
+          "out": 59,
+          "transition": {
+            "type": "wipe-rtl",
+            "ease": "smoothstep",
+            "frames": 16
+          }
+        }
+      ],
+      "layers": []
+    },
+    "receipt": {
+      "schema": "raven.transition-transfer/v1",
+      "reference_sha256": "1ad643d776540f3d76f9f6cd7c978734bbe230caf10b9d21b6d1d8a511740ba7",
+      "selected_reference_range": [
+        24,
+        72
+      ],
+      "targets_spec_sha256": "6058d6503a77849a359c9525c0896db79e48b0f65d02759fe0a8969e5c3205a5",
+      "all_supplied_fit_sha256": [
+        "9cb2dbed22e07bbc9dcff0728c5dd7ef77d94e5a9de37299a4415162f307ce3a"
+      ],
+      "admitted_effects": [
+        {
+          "report_sha256": "9cb2dbed22e07bbc9dcff0728c5dd7ef77d94e5a9de37299a4415162f307ce3a",
+          "mixed_reference_range": [
+            38,
+            54
+          ],
+          "incoming": {
+            "type": "wipe-rtl",
+            "ease": "smoothstep",
+            "frames": 16
+          },
+          "fit_schema": "raven.known-plate-transition-fit/v1",
+          "left_sha256": "15d5debed753f7527ff1bc852d88749b4b309249d27457869feaae0d0dd1bd0b",
+          "right_sha256": "872f66b152d2298ce7983c691aeb98deb3cdcfac57e508dafb3d774cf0aa0fcd"
+        }
+      ],
+      "excluded_outside_selection": [],
+      "targets": {
+        "normalized-left.mkv": {
+          "sha256": "102f910f3c17187b0e61946610581394ee7896d80fc5c3020cbd238c2ba8bed5",
+          "verified_frames_through": 73,
+          "audio_stream_present": false
+        },
+        "normalized-right.mkv": {
+          "sha256": "3a7482597a38084a0e57b5d9190d45cf5d1540214c6147b4111181dcc8afa810",
+          "verified_frames_through": 59,
+          "audio_stream_present": false
+        }
+      },
+      "output_frames": 48,
+      "native_binary_sha256": "688d37fbfff11e9b2a2072d31216d3f9042653fcd87a5ea19dad5c4164f64636",
+      "plan_sha256": "a1ebc07966e989191e07cd8f0ebe7a8c2b6d6928b58f0c2cde05f212dfd65980",
+      "scope": "Supplied measurement brackets only. No automatic discovery, no transfer of original pixels/audio, no assertion about unsupplied events."
+    },
+    "all_frame_comparison": {
+      "schema": "raven.full-frame-transfer-comparison/v1",
+      "oracle_sha256": "c0c682d51d56f562a96a088685714f5084a04a85ac91ba2bd24979963b4fb3b3",
+      "metric": "all decoded gamma-coded yuv420p samples equally weighted (4Y:1U:1V); no registration, per-frame fitting, crop or filtering",
+      "fitted_edit": {
+        "actual_sha256": "22cb589fd6b8131c078ec1d89584b0ed123fe5da3e04dae5e142511c0ee95580",
+        "dims": [
+          672,
+          360
+        ],
+        "frames": 48,
+        "maximum_relative_timestamp_error_seconds": 0.0003333333333333333,
+        "all": {
+          "frames": 48,
+          "reference_range": [
+            0,
+            48
+          ],
+          "mean_abs_yuv_8bit": 0.90533,
+          "worst_frame_mean_abs_yuv_8bit": 1.062114,
+          "peak_single_sample_error": 169,
+          "psnr_db": 41.9091,
+          "identical": false
+        },
+        "selected_overlaps": [
+          {
+            "frames": 16,
+            "reference_range": [
+              14,
+              30
+            ],
+            "mean_abs_yuv_8bit": 0.954361,
+            "worst_frame_mean_abs_yuv_8bit": 1.062114,
+            "peak_single_sample_error": 169,
+            "psnr_db": 38.5499,
+            "identical": false
+          }
+        ],
+        "per_frame_mae": [
+          0.8807,
+          0.8794,
+          0.8886,
+          0.892,
+          0.8869,
+          0.8941,
+          0.8889,
+          0.8987,
+          0.8898,
+          0.8951,
+          0.8933,
+          0.9034,
+          0.8956,
+          0.9025,
+          1.044,
+          1.0621,
+          0.9361,
+          0.9942,
+          0.9583,
+          0.9407,
+          0.9102,
+          0.8649,
+          0.9007,
+          0.9031,
+          0.9497,
+          0.9837,
+          0.9763,
+          1.0088,
+          0.9206,
+          0.9162,
+          0.8817,
+          0.8817,
+          0.8817,
+          0.8817,
+          0.8816,
+          0.8818,
+          0.732,
+          0.7464,
+          0.7565,
+          0.8117,
+          0.8054,
+          0.8456,
+          0.8638,
+          0.8931,
+          0.9295,
+          0.9584,
+          1.0034,
+          1.061
+        ]
+      }
+    },
+    "full_independent_oracle_sha256": "81a2e425ca43f7ac5a3572513110745aae13a88c4af1ceea1d6149b0e7b0e6a2",
+    "actual_output_sha256": "22cb589fd6b8131c078ec1d89584b0ed123fe5da3e04dae5e142511c0ee95580"
+  },
+  "source_search_post_label": {
+    "five_compatible_explicit_candidate_files": {
+      "schema": "raven.known-source-ranking/v1",
+      "reference_sha256": "1ad643d776540f3d76f9f6cd7c978734bbe230caf10b9d21b6d1d8a511740ba7",
+      "manifest_sha256": "3b645d46e27861170f10ee72296fc1ba54ede1db6d4a955acb2c25b14254de6b",
+      "window_inclusive": [
+        24,
+        71
+      ],
+      "cadence": "24",
+      "source_geometry": [
+        672,
+        360
+      ],
+      "successfully_decoded_source_frames": 533,
+      "conservative_frame_budget_charge": 533,
+      "max_total_frames": 32768,
+      "status": "pair_candidate_selected",
+      "reasons": [],
+      "candidate_reports": [
+        {
+          "source": "alternate.mkv",
+          "sha256": "91ce4a2630f17747f967695f780e9a3a31fe0ce6261fbe9192105f201256d4bc",
+          "status": "ranked",
+          "frames_decoded": 70,
+          "left_anchor": {
+            "state": "weak_source_match",
+            "anchor_source_first_frame": 18,
+            "rms_8bit": 60.930649,
+            "alternate_rms_8bit": 60.935872,
+            "runner_source_first_frame": 20,
+            "examined_offsets": 68,
+            "distinct_anchor_sequences": 68,
+            "medium_evaluations": 68,
+            "full_evaluations": 68,
+            "alignment_search": "exact best/runner-up over all offsets, nested squared-error lower bounds"
+          },
+          "right_anchor": {
+            "state": "weak_source_match",
+            "anchor_source_first_frame": 18,
+            "rms_8bit": 60.659308,
+            "alternate_rms_8bit": 60.669747,
+            "runner_source_first_frame": 19,
+            "examined_offsets": 68,
+            "distinct_anchor_sequences": 68,
+            "medium_evaluations": 68,
+            "full_evaluations": 68,
+            "alignment_search": "exact best/runner-up over all offsets, nested squared-error lower bounds"
+          }
+        },
+        {
+          "source": "normalized-right.mkv",
+          "sha256": "3a7482597a38084a0e57b5d9190d45cf5d1540214c6147b4111181dcc8afa810",
+          "status": "ranked",
+          "frames_decoded": 108,
+          "left_anchor": {
+            "state": "weak_source_match",
+            "anchor_source_first_frame": 47,
+            "rms_8bit": 28.088071,
+            "alternate_rms_8bit": 28.150742,
+            "runner_source_first_frame": 48,
+            "examined_offsets": 106,
+            "distinct_anchor_sequences": 100,
+            "medium_evaluations": 100,
+            "full_evaluations": 61,
+            "alignment_search": "exact best/runner-up over all offsets, nested squared-error lower bounds"
+          },
+          "right_anchor": {
+            "state": "weak_source_match",
+            "anchor_source_first_frame": 48,
+            "rms_8bit": 31.224991,
+            "alternate_rms_8bit": 31.232744,
+            "runner_source_first_frame": 47,
+            "examined_offsets": 106,
+            "distinct_anchor_sequences": 100,
+            "medium_evaluations": 100,
+            "full_evaluations": 61,
+            "alignment_search": "exact best/runner-up over all offsets, nested squared-error lower bounds"
+          }
+        },
+        {
+          "source": "left.mkv",
+          "sha256": "15d5debed753f7527ff1bc852d88749b4b309249d27457869feaae0d0dd1bd0b",
+          "status": "ranked",
+          "frames_decoded": 134,
+          "left_anchor": {
+            "state": "unique_candidate",
+            "anchor_source_first_frame": 43,
+            "rms_8bit": 0.266176,
+            "alternate_rms_8bit": 1.099129,
+            "runner_source_first_frame": 46,
+            "examined_offsets": 132,
+            "distinct_anchor_sequences": 132,
+            "medium_evaluations": 55,
+            "full_evaluations": 28,
+            "alignment_search": "exact best/runner-up over all offsets, nested squared-error lower bounds"
+          },
+          "right_anchor": {
+            "state": "weak_source_match",
+            "anchor_source_first_frame": 21,
+            "rms_8bit": 17.683409,
+            "alternate_rms_8bit": 17.687782,
+            "runner_source_first_frame": 22,
+            "examined_offsets": 132,
+            "distinct_anchor_sequences": 132,
+            "medium_evaluations": 132,
+            "full_evaluations": 132,
+            "alignment_search": "exact best/runner-up over all offsets, nested squared-error lower bounds"
+          }
+        },
+        {
+          "source": "normalized-left.mkv",
+          "sha256": "102f910f3c17187b0e61946610581394ee7896d80fc5c3020cbd238c2ba8bed5",
+          "status": "ranked",
+          "frames_decoded": 115,
+          "left_anchor": {
+            "state": "weak_source_match",
+            "anchor_source_first_frame": 65,
+            "rms_8bit": 15.100071,
+            "alternate_rms_8bit": 15.432328,
+            "runner_source_first_frame": 66,
+            "examined_offsets": 113,
+            "distinct_anchor_sequences": 113,
+            "medium_evaluations": 113,
+            "full_evaluations": 113,
+            "alignment_search": "exact best/runner-up over all offsets, nested squared-error lower bounds"
+          },
+          "right_anchor": {
+            "state": "weak_source_match",
+            "anchor_source_first_frame": 65,
+            "rms_8bit": 21.891492,
+            "alternate_rms_8bit": 22.063065,
+            "runner_source_first_frame": 66,
+            "examined_offsets": 113,
+            "distinct_anchor_sequences": 113,
+            "medium_evaluations": 113,
+            "full_evaluations": 113,
+            "alignment_search": "exact best/runner-up over all offsets, nested squared-error lower bounds"
+          }
+        },
+        {
+          "source": "right.mkv",
+          "sha256": "872f66b152d2298ce7983c691aeb98deb3cdcfac57e508dafb3d774cf0aa0fcd",
+          "status": "ranked",
+          "frames_decoded": 106,
+          "left_anchor": {
+            "state": "weak_source_match",
+            "anchor_source_first_frame": 67,
+            "rms_8bit": 17.856007,
+            "alternate_rms_8bit": 17.856062,
+            "runner_source_first_frame": 61,
+            "examined_offsets": 104,
+            "distinct_anchor_sequences": 104,
+            "medium_evaluations": 104,
+            "full_evaluations": 104,
+            "alignment_search": "exact best/runner-up over all offsets, nested squared-error lower bounds"
+          },
+          "right_anchor": {
+            "state": "unique_candidate",
+            "anchor_source_first_frame": 56,
+            "rms_8bit": 0.339842,
+            "alternate_rms_8bit": 1.660256,
+            "runner_source_first_frame": 57,
+            "examined_offsets": 104,
+            "distinct_anchor_sequences": 104,
+            "medium_evaluations": 57,
+            "full_evaluations": 34,
+            "alignment_search": "exact best/runner-up over all offsets, nested squared-error lower bounds"
+          }
+        }
+      ],
+      "left": {
+        "status": "candidate_selected",
+        "source": "left.mkv",
+        "source_sha256": "15d5debed753f7527ff1bc852d88749b4b309249d27457869feaae0d0dd1bd0b",
+        "ranks": [
+          {
+            "source": "left.mkv",
+            "sha256": "15d5debed753f7527ff1bc852d88749b4b309249d27457869feaae0d0dd1bd0b",
+            "anchor": {
+              "state": "unique_candidate",
+              "anchor_source_first_frame": 43,
+              "rms_8bit": 0.266176,
+              "alternate_rms_8bit": 1.099129,
+              "runner_source_first_frame": 46,
+              "examined_offsets": 132,
+              "distinct_anchor_sequences": 132,
+              "medium_evaluations": 55,
+              "full_evaluations": 28,
+              "alignment_search": "exact best/runner-up over all offsets, nested squared-error lower bounds"
+            }
+          },
+          {
+            "source": "normalized-left.mkv",
+            "sha256": "102f910f3c17187b0e61946610581394ee7896d80fc5c3020cbd238c2ba8bed5",
+            "anchor": {
+              "state": "weak_source_match",
+              "anchor_source_first_frame": 65,
+              "rms_8bit": 15.100071,
+              "alternate_rms_8bit": 15.432328,
+              "runner_source_first_frame": 66,
+              "examined_offsets": 113,
+              "distinct_anchor_sequences": 113,
+              "medium_evaluations": 113,
+              "full_evaluations": 113,
+              "alignment_search": "exact best/runner-up over all offsets, nested squared-error lower bounds"
+            }
+          },
+          {
+            "source": "right.mkv",
+            "sha256": "872f66b152d2298ce7983c691aeb98deb3cdcfac57e508dafb3d774cf0aa0fcd",
+            "anchor": {
+              "state": "weak_source_match",
+              "anchor_source_first_frame": 67,
+              "rms_8bit": 17.856007,
+              "alternate_rms_8bit": 17.856062,
+              "runner_source_first_frame": 61,
+              "examined_offsets": 104,
+              "distinct_anchor_sequences": 104,
+              "medium_evaluations": 104,
+              "full_evaluations": 104,
+              "alignment_search": "exact best/runner-up over all offsets, nested squared-error lower bounds"
+            }
+          },
+          {
+            "source": "normalized-right.mkv",
+            "sha256": "3a7482597a38084a0e57b5d9190d45cf5d1540214c6147b4111181dcc8afa810",
+            "anchor": {
+              "state": "weak_source_match",
+              "anchor_source_first_frame": 47,
+              "rms_8bit": 28.088071,
+              "alternate_rms_8bit": 28.150742,
+              "runner_source_first_frame": 48,
+              "examined_offsets": 106,
+              "distinct_anchor_sequences": 100,
+              "medium_evaluations": 100,
+              "full_evaluations": 61,
+              "alignment_search": "exact best/runner-up over all offsets, nested squared-error lower bounds"
+            }
+          },
+          {
+            "source": "alternate.mkv",
+            "sha256": "91ce4a2630f17747f967695f780e9a3a31fe0ce6261fbe9192105f201256d4bc",
+            "anchor": {
+              "state": "weak_source_match",
+              "anchor_source_first_frame": 18,
+              "rms_8bit": 60.930649,
+              "alternate_rms_8bit": 60.935872,
+              "runner_source_first_frame": 20,
+              "examined_offsets": 68,
+              "distinct_anchor_sequences": 68,
+              "medium_evaluations": 68,
+              "full_evaluations": 68,
+              "alignment_search": "exact best/runner-up over all offsets, nested squared-error lower bounds"
+            }
+          }
+        ]
+      },
+      "right": {
+        "status": "candidate_selected",
+        "source": "right.mkv",
+        "source_sha256": "872f66b152d2298ce7983c691aeb98deb3cdcfac57e508dafb3d774cf0aa0fcd",
+        "ranks": [
+          {
+            "source": "right.mkv",
+            "sha256": "872f66b152d2298ce7983c691aeb98deb3cdcfac57e508dafb3d774cf0aa0fcd",
+            "anchor": {
+              "state": "unique_candidate",
+              "anchor_source_first_frame": 56,
+              "rms_8bit": 0.339842,
+              "alternate_rms_8bit": 1.660256,
+              "runner_source_first_frame": 57,
+              "examined_offsets": 104,
+              "distinct_anchor_sequences": 104,
+              "medium_evaluations": 57,
+              "full_evaluations": 34,
+              "alignment_search": "exact best/runner-up over all offsets, nested squared-error lower bounds"
+            }
+          },
+          {
+            "source": "left.mkv",
+            "sha256": "15d5debed753f7527ff1bc852d88749b4b309249d27457869feaae0d0dd1bd0b",
+            "anchor": {
+              "state": "weak_source_match",
+              "anchor_source_first_frame": 21,
+              "rms_8bit": 17.683409,
+              "alternate_rms_8bit": 17.687782,
+              "runner_source_first_frame": 22,
+              "examined_offsets": 132,
+              "distinct_anchor_sequences": 132,
+              "medium_evaluations": 132,
+              "full_evaluations": 132,
+              "alignment_search": "exact best/runner-up over all offsets, nested squared-error lower bounds"
+            }
+          },
+          {
+            "source": "normalized-left.mkv",
+            "sha256": "102f910f3c17187b0e61946610581394ee7896d80fc5c3020cbd238c2ba8bed5",
+            "anchor": {
+              "state": "weak_source_match",
+              "anchor_source_first_frame": 65,
+              "rms_8bit": 21.891492,
+              "alternate_rms_8bit": 22.063065,
+              "runner_source_first_frame": 66,
+              "examined_offsets": 113,
+              "distinct_anchor_sequences": 113,
+              "medium_evaluations": 113,
+              "full_evaluations": 113,
+              "alignment_search": "exact best/runner-up over all offsets, nested squared-error lower bounds"
+            }
+          },
+          {
+            "source": "normalized-right.mkv",
+            "sha256": "3a7482597a38084a0e57b5d9190d45cf5d1540214c6147b4111181dcc8afa810",
+            "anchor": {
+              "state": "weak_source_match",
+              "anchor_source_first_frame": 48,
+              "rms_8bit": 31.224991,
+              "alternate_rms_8bit": 31.232744,
+              "runner_source_first_frame": 47,
+              "examined_offsets": 106,
+              "distinct_anchor_sequences": 100,
+              "medium_evaluations": 100,
+              "full_evaluations": 61,
+              "alignment_search": "exact best/runner-up over all offsets, nested squared-error lower bounds"
+            }
+          },
+          {
+            "source": "alternate.mkv",
+            "sha256": "91ce4a2630f17747f967695f780e9a3a31fe0ce6261fbe9192105f201256d4bc",
+            "anchor": {
+              "state": "weak_source_match",
+              "anchor_source_first_frame": 18,
+              "rms_8bit": 60.659308,
+              "alternate_rms_8bit": 60.669747,
+              "runner_source_first_frame": 19,
+              "examined_offsets": 68,
+              "distinct_anchor_sequences": 68,
+              "medium_evaluations": 68,
+              "full_evaluations": 68,
+              "alignment_search": "exact best/runner-up over all offsets, nested squared-error lower bounds"
+            }
+          }
+        ]
+      },
+      "selected_pair": {
+        "left": "left.mkv",
+        "right": "right.mkv",
+        "left_sha256": "15d5debed753f7527ff1bc852d88749b4b309249d27457869feaae0d0dd1bd0b",
+        "right_sha256": "872f66b152d2298ce7983c691aeb98deb3cdcfac57e508dafb3d774cf0aa0fcd"
+      },
+      "limits": "Only user-listed local source clips, exact same geometry/rate/color, first/last three pure frames. Source ranking alone does not prove a valid transition; run fit-known-transition and check residual first. Unexamined sources and near-identical alternatives inhibit automatic selection."
+    },
+    "scope": "New exact alignment ranker, original R09 truth already known; actual five same coded geometry/cadence candidates, all decoded 533 frames, no directory discovery. Fit still separately required."
+  }
+}

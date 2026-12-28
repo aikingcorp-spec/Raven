@@ -1,0 +1,86 @@
+[
+  {
+    "case": "minified-type-clipped",
+    "xywh": [
+      -5,
+      9,
+      57,
+      31
+    ],
+    "source_wh": [
+      193,
+      99
+    ],
+    "canvas_wh": [
+      144,
+      80
+    ],
+    "nearest_vs_prefiltered_mae_yuv": 3.4545,
+    "quality_vs_prefiltered_mae_yuv": 0.1145,
+    "decoded_quality_sha256": "121cb5a16daa2711015322f367e8cb3259e49f27e900c5456391c0cc38664b19"
+  },
+  {
+    "case": "enlarged-logo",
+    "xywh": [
+      5,
+      13,
+      95,
+      45
+    ],
+    "source_wh": [
+      7,
+      4
+    ],
+    "canvas_wh": [
+      112,
+      80
+    ],
+    "nearest_vs_prefiltered_mae_yuv": 9.5344,
+    "quality_vs_prefiltered_mae_yuv": 0.6927,
+    "decoded_quality_sha256": "7ec1e189f3ba3468ceb50d5305636c8940a03ed35f4ca7d0999ef0f545859444"
+  },
+  {
+    "case": "mixed-axes",
+    "xywh": [
+      13,
+      7,
+      59,
+      71
+    ],
+    "source_wh": [
+      91,
+      6
+    ],
+    "canvas_wh": [
+      120,
+      82
+    ],
+    "nearest_vs_prefiltered_mae_yuv": 11.047,
+    "quality_vs_prefiltered_mae_yuv": 0.5066,
+    "decoded_quality_sha256": "ba6b49f2d0a447e12a3c4a786254f1d23e81b7947ebf74779b339ea471b44bff"
+  },
+  {
+    "case": "large-banded-partial",
+    "xywh": [
+      1,
+      3,
+      560,
+      484
+    ],
+    "source_wh": [
+      7,
+      4
+    ],
+    "canvas_wh": [
+      580,
+      500
+    ],
+    "nearest_vs_prefiltered_mae_yuv": 19.2134,
+    "quality_vs_prefiltered_mae_yuv": 0.4664,
+    "decoded_quality_sha256": "a3f534c75b264fe78681bdf0ca0a38d11b2ebd92ffc133d10768c58fca3899d8"
+  },
+  {
+    "case": "transparent-hidden-RGB-invariant",
+    "decoded_quality_sha256": "f059ed43845ec97ae1546815a13110f0b9b63700ac10cb02f9df513da3de1149"
+  }
+]

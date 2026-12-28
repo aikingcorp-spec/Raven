@@ -2,3 +2,6 @@
 *.mp4
 *.mov
 *.log
+
+__pycache__/
+*.raven-part

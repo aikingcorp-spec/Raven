@@ -1,0 +1,1634 @@
+{
+  "oracle": "Real pre-libx264 YUV420P from Raven, with finite frame count and per-source hashes.",
+  "source": {
+    "scene": {
+      "frames": 554,
+      "size": [
+        1280,
+        720
+      ],
+      "rate": "24/1",
+      "bits": "8-bit planar YUV420",
+      "source_edl_sha256": "95ffd952396e79ced5ba852bc111bee8406d6d09193e9c76a57b45398d8145ad",
+      "preencode_yuv_sha256": "e3308e372d28cdf0c424a3484f9261bac2d218c3c5a07285da5e65464319156e",
+      "container_sha256": "cf1774149c15b571588683bfa6ddfb08a9b2df0f756fd17ef2ec293b63701bc1",
+      "raven_object_sha256": "8624d31711ddef74e4ec8e4986fbb8377e97bd9b0c8a6e34e840f273fe6f068b",
+      "stream": {
+        "color_space": "bt709",
+        "color_range": "tv",
+        "chroma_location": "center",
+        "sample_aspect_ratio": "1:1"
+      }
+    },
+    "app": {
+      "frames": 506,
+      "size": [
+        960,
+        1200
+      ],
+      "rate": "24/1",
+      "bits": "8-bit planar YUV420",
+      "source_edl_sha256": "d483b0b429937acf97e56b2fa4b8bd39d59ff80ef6298ad3c12b07440064705b",
+      "preencode_yuv_sha256": "b1d68c04308a35a3244671d823efac4889579f66f2b4da6d1eb6aa45c313ccae",
+      "container_sha256": "9be23f8642b1f7cc7848b69461f4ea3fde801159b195c31b4703931c64f0a560",
+      "raven_object_sha256": "5445ea0512d3d9abb2d2d199f1de86f8fe734147ff451770165e1857377fccc5",
+      "stream": {
+        "color_space": "bt709",
+        "color_range": "tv",
+        "chroma_location": "left",
+        "sample_aspect_ratio": "1:1"
+      }
+    },
+    "motion": {
+      "frames": 272,
+      "size": [
+        1280,
+        720
+      ],
+      "rate": "24/1",
+      "bits": "8-bit planar YUV420",
+      "source_edl_sha256": "b5c2b58644850271bf57203856574df6f834bf6d5974c9a97f5ff657670fc47d",
+      "preencode_yuv_sha256": "e2370e68b997df2831a89d9b4901b0ae98d2e3d1bed8374f8c8d79e1fdc67a0c",
+      "container_sha256": "31a35c99d9a462621e29987f424e051a592dca10d1e156c08dc1630bf334df53",
+      "raven_object_sha256": "8624d31711ddef74e4ec8e4986fbb8377e97bd9b0c8a6e34e840f273fe6f068b",
+      "stream": {
+        "color_space": null,
+        "color_range": null,
+        "chroma_location": "left",
+        "sample_aspect_ratio": "1:1"
+      }
+    }
+  },
+  "preset_probe_sha256": "91e01cc784d0d46c0177bb3ad4538ea4e8b9592efd9c1a1978ba5dacf93f8c78",
+  "ffmpeg": "ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+  "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "methods": {
+    "native": "Raven compose --profile; link wrapper changes only preset at libx264 open; includes real decode/layers/codec/mux. veryfast must match byte-for-byte the original unmodified binary.",
+    "cli": "FFmpeg raw input from the identical pixel oracle, libx264 CRF18 4 threads, matching raw INPUT and output fps/matrix/range/chroma siting; no decoding or composition of sources. Not claimed byte-identical to Raven; decoded comparison is done against the raw oracle.",
+    "time": "Per-process wait4, individual wall/CPU/RSS; 4 preset positions Latin-rotated; encoded once per configuration per repetition. Quality evaluation outside timed region."
+  },
+  "quality_method": "Full matched-frame YUV420P PSNR by plane (peak=255); FFmpeg structural similarity by plane and fifth-percentile on luma frames. VI text/UI ROI gradient >=24 selects strong authored source edges; report unsigned absolute pixel error and gradient-ratio, not an OCR claim. No ROI is scored on synthetic moving chart.",
+  "text_UI_ROIs": {
+    "scene": [
+      [
+        2,
+        55,
+        47,
+        179,
+        536,
+        464
+      ],
+      [
+        70,
+        155,
+        50,
+        200,
+        565,
+        525
+      ],
+      [
+        170,
+        275,
+        655,
+        305,
+        1095,
+        528
+      ],
+      [
+        294,
+        390,
+        666,
+        288,
+        1120,
+        535
+      ],
+      [
+        403,
+        473,
+        668,
+        260,
+        1110,
+        520
+      ],
+      [
+        494,
+        549,
+        450,
+        290,
+        861,
+        460
+      ]
+    ],
+    "app": [
+      [
+        2,
+        81,
+        44,
+        202,
+        860,
+        478
+      ],
+      [
+        101,
+        169,
+        44,
+        200,
+        889,
+        477
+      ],
+      [
+        194,
+        261,
+        101,
+        610,
+        800,
+        926
+      ],
+      [
+        301,
+        365,
+        103,
+        742,
+        793,
+        989
+      ],
+      [
+        418,
+        492,
+        70,
+        522,
+        880,
+        830
+      ]
+    ]
+  },
+  "cases": {
+    "scene": {
+      "cli": {
+        "ultrafast": {
+          "wall_s": [
+            4.223809,
+            1.295432,
+            1.401114,
+            1.91034
+          ],
+          "cpu_s": [
+            8.281376,
+            4.152581,
+            4.121391,
+            4.923093
+          ],
+          "peak_rss_MiB": [
+            120.113,
+            117.312,
+            122.93,
+            119.477
+          ],
+          "wall_median_s": 1.65573,
+          "size_bytes": 10830143,
+          "mp4_sha256": "1a166afe6f411add8779b0682f3d36a8e8b0c7e8e16794560c130c78f3b9ce1d",
+          "stream": {
+            "profile": "Constrained Baseline",
+            "width": 1280,
+            "height": 720,
+            "has_b_frames": 0,
+            "pix_fmt": "yuv420p",
+            "level": 31,
+            "chroma_location": "center",
+            "r_frame_rate": "24/1",
+            "nb_frames": "554"
+          },
+          "quality": {
+            "decoded_yuv_sha256": "7dd854819ff539d8488b01669e5ffe424bf0ed2838b27ba6f854eff6d2f87194",
+            "frames": 554,
+            "psnr_dB": {
+              "Y": 53.52081,
+              "U": 59.2387,
+              "V": 58.13574
+            },
+            "psnr_y_p05_frame_dB": 49.56492,
+            "ssim_mean": {
+              "Y": 0.9976817,
+              "U": 0.998889,
+              "V": 0.9986523,
+              "All": 0.9980447
+            },
+            "ssim_y_p05_frame": 0.9953258,
+            "text_UI_edge": {
+              "samples": 4646339,
+              "MAE_luma_255": 0.679179,
+              "p95_absolute_luma_error": 2,
+              "gradient_contrast_ratio": 0.998429
+            }
+          },
+          "wall_vs_default": 0.55648,
+          "bytes_vs_default": 4.51487
+        },
+        "veryfast": {
+          "wall_s": [
+            4.96207,
+            2.702013,
+            2.508048,
+            3.248708
+          ],
+          "cpu_s": [
+            12.170151,
+            8.280854,
+            7.402714,
+            9.438082
+          ],
+          "peak_rss_MiB": [
+            194.363,
+            202.336,
+            194.32,
+            204.828
+          ],
+          "wall_median_s": 2.97536,
+          "size_bytes": 2398771,
+          "mp4_sha256": "999c4473e80e859bc07050a0ddd2b199207d058519013129e6469bbcdfc785e6",
+          "stream": {
+            "profile": "High",
+            "width": 1280,
+            "height": 720,
+            "has_b_frames": 2,
+            "pix_fmt": "yuv420p",
+            "level": 31,
+            "chroma_location": "center",
+            "r_frame_rate": "24/1",
+            "nb_frames": "554"
+          },
+          "quality": {
+            "decoded_yuv_sha256": "cfb0667d39758a59c17d19e819440f87a1192ae7307764beb463a8c38fd171cc",
+            "frames": 554,
+            "psnr_dB": {
+              "Y": 48.41487,
+              "U": 57.56126,
+              "V": 54.63293
+            },
+            "psnr_y_p05_frame_dB": 45.77394,
+            "ssim_mean": {
+              "Y": 0.9969949,
+              "U": 0.9985636,
+              "V": 0.9974799,
+              "All": 0.9973372
+            },
+            "ssim_y_p05_frame": 0.9957967,
+            "text_UI_edge": {
+              "samples": 4646339,
+              "MAE_luma_255": 2.510519,
+              "p95_absolute_luma_error": 7,
+              "gradient_contrast_ratio": 0.989631
+            }
+          },
+          "wall_vs_default": 1.0,
+          "bytes_vs_default": 1.0
+        },
+        "faster": {
+          "wall_s": [
+            4.544297,
+            3.298046,
+            4.512001,
+            6.549844
+          ],
+          "cpu_s": [
+            13.817023,
+            12.256744,
+            14.342139,
+            18.424258
+          ],
+          "peak_rss_MiB": [
+            231.316,
+            225.336,
+            232.637,
+            230.004
+          ],
+          "wall_median_s": 4.52815,
+          "size_bytes": 2567963,
+          "mp4_sha256": "c79dca92aa01fe7a78bf049189b519c4d6be50290e498934351a0e743ff3e240",
+          "stream": {
+            "profile": "High",
+            "width": 1280,
+            "height": 720,
+            "has_b_frames": 2,
+            "pix_fmt": "yuv420p",
+            "level": 31,
+            "chroma_location": "center",
+            "r_frame_rate": "24/1",
+            "nb_frames": "554"
+          },
+          "quality": {
+            "decoded_yuv_sha256": "099baa8690f88406d8bf0f5be23aee99d538ba2bcb626bd8f59fd880aceb0126",
+            "frames": 554,
+            "psnr_dB": {
+              "Y": 49.97541,
+              "U": 58.66236,
+              "V": 56.05065
+            },
+            "psnr_y_p05_frame_dB": 47.26478,
+            "ssim_mean": {
+              "Y": 0.997589,
+              "U": 0.9987932,
+              "V": 0.9980806,
+              "All": 0.9978717
+            },
+            "ssim_y_p05_frame": 0.9967183,
+            "text_UI_edge": {
+              "samples": 4646339,
+              "MAE_luma_255": 1.848183,
+              "p95_absolute_luma_error": 5,
+              "gradient_contrast_ratio": 0.992955
+            }
+          },
+          "wall_vs_default": 1.52188,
+          "bytes_vs_default": 1.07053
+        },
+        "medium": {
+          "wall_s": [
+            5.928651,
+            5.094581,
+            5.50202,
+            11.976309
+          ],
+          "cpu_s": [
+            19.775707,
+            17.540697,
+            19.019352,
+            32.038136
+          ],
+          "peak_rss_MiB": [
+            300.922,
+            294.16,
+            295.309,
+            297.926
+          ],
+          "wall_median_s": 5.71534,
+          "size_bytes": 2748530,
+          "mp4_sha256": "b247602ceecf842c31c3ae95402800eb2bd5c035818fbfd94db683cedc4e6df4",
+          "stream": {
+            "profile": "High",
+            "width": 1280,
+            "height": 720,
+            "has_b_frames": 2,
+            "pix_fmt": "yuv420p",
+            "level": 31,
+            "chroma_location": "center",
+            "r_frame_rate": "24/1",
+            "nb_frames": "554"
+          },
+          "quality": {
+            "decoded_yuv_sha256": "208fb28f3a8c8227e13503a2bc9ce28ca6aab62b2cd757ae30e92ec36559bef9",
+            "frames": 554,
+            "psnr_dB": {
+              "Y": 50.71293,
+              "U": 59.91368,
+              "V": 57.78168
+            },
+            "psnr_y_p05_frame_dB": 47.6866,
+            "ssim_mean": {
+              "Y": 0.9978562,
+              "U": 0.9990723,
+              "V": 0.9986826,
+              "All": 0.9981966
+            },
+            "ssim_y_p05_frame": 0.9969038,
+            "text_UI_edge": {
+              "samples": 4646339,
+              "MAE_luma_255": 1.60894,
+              "p95_absolute_luma_error": 4,
+              "gradient_contrast_ratio": 0.994178
+            }
+          },
+          "wall_vs_default": 1.92089,
+          "bytes_vs_default": 1.14581
+        }
+      },
+      "native": {
+        "ultrafast": {
+          "wall_s": [
+            2.20712,
+            1.534623,
+            1.812494,
+            2.272297
+          ],
+          "cpu_s": [
+            5.545287,
+            5.424982,
+            6.075968,
+            5.750445
+          ],
+          "peak_rss_MiB": [
+            120.328,
+            120.246,
+            120.566,
+            120.434
+          ],
+          "wall_median_s": 2.00981,
+          "size_bytes": 10830143,
+          "mp4_sha256": "78190284a8434e7638f520e1ab318cc2bbb5d0b93d763248532aaae949b2530e",
+          "stream": {
+            "profile": "Constrained Baseline",
+            "width": 1280,
+            "height": 720,
+            "has_b_frames": 0,
+            "pix_fmt": "yuv420p",
+            "level": 31,
+            "chroma_location": "center",
+            "r_frame_rate": "24/1",
+            "nb_frames": "554"
+          },
+          "quality": {
+            "decoded_yuv_sha256": "7dd854819ff539d8488b01669e5ffe424bf0ed2838b27ba6f854eff6d2f87194",
+            "frames": 554,
+            "psnr_dB": {
+              "Y": 53.52081,
+              "U": 59.2387,
+              "V": 58.13574
+            },
+            "psnr_y_p05_frame_dB": 49.56492,
+            "ssim_mean": {
+              "Y": 0.9976817,
+              "U": 0.998889,
+              "V": 0.9986523,
+              "All": 0.9980447
+            },
+            "ssim_y_p05_frame": 0.9953258,
+            "text_UI_edge": {
+              "samples": 4646339,
+              "MAE_luma_255": 0.679179,
+              "p95_absolute_luma_error": 2,
+              "gradient_contrast_ratio": 0.998429
+            }
+          },
+          "encoder_submit_and_mux_ms": [
+            1334.913,
+            864.985,
+            1142.056,
+            1242.038
+          ],
+          "wall_vs_default": 0.62206,
+          "bytes_vs_default": 4.51487
+        },
+        "veryfast": {
+          "wall_s": [
+            3.393753,
+            2.740154,
+            3.068089,
+            5.990989
+          ],
+          "cpu_s": [
+            10.187663,
+            9.00545,
+            8.948906,
+            16.062324
+          ],
+          "peak_rss_MiB": [
+            198.793,
+            203.375,
+            202.035,
+            203.289
+          ],
+          "wall_median_s": 3.23092,
+          "size_bytes": 2398771,
+          "mp4_sha256": "cf1774149c15b571588683bfa6ddfb08a9b2df0f756fd17ef2ec293b63701bc1",
+          "stream": {
+            "profile": "High",
+            "width": 1280,
+            "height": 720,
+            "has_b_frames": 2,
+            "pix_fmt": "yuv420p",
+            "level": 31,
+            "chroma_location": "center",
+            "r_frame_rate": "24/1",
+            "nb_frames": "554"
+          },
+          "quality": {
+            "decoded_yuv_sha256": "cfb0667d39758a59c17d19e819440f87a1192ae7307764beb463a8c38fd171cc",
+            "frames": 554,
+            "psnr_dB": {
+              "Y": 48.41487,
+              "U": 57.56126,
+              "V": 54.63293
+            },
+            "psnr_y_p05_frame_dB": 45.77394,
+            "ssim_mean": {
+              "Y": 0.9969949,
+              "U": 0.9985636,
+              "V": 0.9974799,
+              "All": 0.9973372
+            },
+            "ssim_y_p05_frame": 0.9957967,
+            "text_UI_edge": {
+              "samples": 4646339,
+              "MAE_luma_255": 2.510519,
+              "p95_absolute_luma_error": 7,
+              "gradient_contrast_ratio": 0.989631
+            }
+          },
+          "encoder_submit_and_mux_ms": [
+            2566.352,
+            2080.815,
+            2282.087,
+            4376.704
+          ],
+          "wall_vs_default": 1.0,
+          "bytes_vs_default": 1.0
+        },
+        "faster": {
+          "wall_s": [
+            4.289691,
+            4.198457,
+            4.855203,
+            12.425022
+          ],
+          "cpu_s": [
+            14.925708,
+            15.052072,
+            13.906509,
+            39.503409
+          ],
+          "peak_rss_MiB": [
+            232.266,
+            233.949,
+            232.52,
+            233.957
+          ],
+          "wall_median_s": 4.57245,
+          "size_bytes": 2567963,
+          "mp4_sha256": "445425a688b37c6012ec68d493358810255f468b7f6c68ff5d2ef2a9df73a81b",
+          "stream": {
+            "profile": "High",
+            "width": 1280,
+            "height": 720,
+            "has_b_frames": 2,
+            "pix_fmt": "yuv420p",
+            "level": 31,
+            "chroma_location": "center",
+            "r_frame_rate": "24/1",
+            "nb_frames": "554"
+          },
+          "quality": {
+            "decoded_yuv_sha256": "099baa8690f88406d8bf0f5be23aee99d538ba2bcb626bd8f59fd880aceb0126",
+            "frames": 554,
+            "psnr_dB": {
+              "Y": 49.97541,
+              "U": 58.66236,
+              "V": 56.05065
+            },
+            "psnr_y_p05_frame_dB": 47.26478,
+            "ssim_mean": {
+              "Y": 0.997589,
+              "U": 0.9987932,
+              "V": 0.9980806,
+              "All": 0.9978717
+            },
+            "ssim_y_p05_frame": 0.9967183,
+            "text_UI_edge": {
+              "samples": 4646339,
+              "MAE_luma_255": 1.848183,
+              "p95_absolute_luma_error": 5,
+              "gradient_contrast_ratio": 0.992955
+            }
+          },
+          "encoder_submit_and_mux_ms": [
+            3564.35,
+            3399.691,
+            4026.901,
+            10029.146
+          ],
+          "wall_vs_default": 1.41522,
+          "bytes_vs_default": 1.07053
+        },
+        "medium": {
+          "wall_s": [
+            14.12704,
+            4.867819,
+            6.157238,
+            6.491042
+          ],
+          "cpu_s": [
+            45.517769,
+            17.915417,
+            20.267934,
+            20.501447
+          ],
+          "peak_rss_MiB": [
+            299.492,
+            299.828,
+            299.66,
+            298.914
+          ],
+          "wall_median_s": 6.32414,
+          "size_bytes": 2748530,
+          "mp4_sha256": "df4626958903f5d404b38875231bb509f94bd187a730a603f2379d2302bee2f0",
+          "stream": {
+            "profile": "High",
+            "width": 1280,
+            "height": 720,
+            "has_b_frames": 2,
+            "pix_fmt": "yuv420p",
+            "level": 31,
+            "chroma_location": "center",
+            "r_frame_rate": "24/1",
+            "nb_frames": "554"
+          },
+          "quality": {
+            "decoded_yuv_sha256": "208fb28f3a8c8227e13503a2bc9ce28ca6aab62b2cd757ae30e92ec36559bef9",
+            "frames": 554,
+            "psnr_dB": {
+              "Y": 50.71293,
+              "U": 59.91368,
+              "V": 57.78168
+            },
+            "psnr_y_p05_frame_dB": 47.6866,
+            "ssim_mean": {
+              "Y": 0.9978562,
+              "U": 0.9990723,
+              "V": 0.9986826,
+              "All": 0.9981966
+            },
+            "ssim_y_p05_frame": 0.9969038,
+            "text_UI_edge": {
+              "samples": 4646339,
+              "MAE_luma_255": 1.60894,
+              "p95_absolute_luma_error": 4,
+              "gradient_contrast_ratio": 0.994178
+            }
+          },
+          "encoder_submit_and_mux_ms": [
+            12804.862,
+            4345.559,
+            5349.995,
+            5635.28
+          ],
+          "wall_vs_default": 1.95738,
+          "bytes_vs_default": 1.14581
+        }
+      }
+    },
+    "app": {
+      "cli": {
+        "ultrafast": {
+          "wall_s": [
+            0.840201,
+            1.497784,
+            1.007869,
+            1.989367
+          ],
+          "cpu_s": [
+            3.175678,
+            4.700217,
+            3.236774,
+            5.337568
+          ],
+          "peak_rss_MiB": [
+            129.215,
+            137.672,
+            137.766,
+            139.559
+          ],
+          "wall_median_s": 1.25283,
+          "size_bytes": 6439103,
+          "mp4_sha256": "d43501b7849a4ec3bbb67fa623087fce74fd1071ac3a1852e9bbfed229068eec",
+          "stream": {
+            "profile": "Constrained Baseline",
+            "width": 960,
+            "height": 1200,
+            "has_b_frames": 0,
+            "pix_fmt": "yuv420p",
+            "level": 32,
+            "chroma_location": "left",
+            "r_frame_rate": "24/1",
+            "nb_frames": "506"
+          },
+          "quality": {
+            "decoded_yuv_sha256": "275f89a1fe30cdabf2bb2201ab6283427b91dd9c848cbf9e918e98e8a6e50b29",
+            "frames": 506,
+            "psnr_dB": {
+              "Y": 56.80503,
+              "U": 59.28518,
+              "V": 59.3077
+            },
+            "psnr_y_p05_frame_dB": 51.79816,
+            "ssim_mean": {
+              "Y": 0.9990598,
+              "U": 0.9990434,
+              "V": 0.9990813,
+              "All": 0.9990607
+            },
+            "ssim_y_p05_frame": 0.9964272,
+            "text_UI_edge": {
+              "samples": 5903312,
+              "MAE_luma_255": 0.521277,
+              "p95_absolute_luma_error": 2,
+              "gradient_contrast_ratio": 0.998339
+            }
+          },
+          "wall_vs_default": 0.41502,
+          "bytes_vs_default": 3.28219
+        },
+        "veryfast": {
+          "wall_s": [
+            3.361801,
+            3.608693,
+            2.62847,
+            2.675625
+          ],
+          "cpu_s": [
+            9.651789,
+            11.073181,
+            7.569081,
+            7.759072
+          ],
+          "peak_rss_MiB": [
+            237.617,
+            239.176,
+            242.145,
+            238.996
+          ],
+          "wall_median_s": 3.01871,
+          "size_bytes": 1961832,
+          "mp4_sha256": "d5950cf673bd2aac42c87273edaa23ec555de529ce065cf6896e223e323855bc",
+          "stream": {
+            "profile": "High",
+            "width": 960,
+            "height": 1200,
+            "has_b_frames": 2,
+            "pix_fmt": "yuv420p",
+            "level": 32,
+            "chroma_location": "left",
+            "r_frame_rate": "24/1",
+            "nb_frames": "506"
+          },
+          "quality": {
+            "decoded_yuv_sha256": "b51abdf9ad5ee63539e0970e5ef54d9ea016024dfa2d77a7ea1aa40d4ecd06f2",
+            "frames": 506,
+            "psnr_dB": {
+              "Y": 48.79077,
+              "U": 54.11468,
+              "V": 52.16029
+            },
+            "psnr_y_p05_frame_dB": 46.79403,
+            "ssim_mean": {
+              "Y": 0.9975117,
+              "U": 0.9976759,
+              "V": 0.9961625,
+              "All": 0.9973142
+            },
+            "ssim_y_p05_frame": 0.9951838,
+            "text_UI_edge": {
+              "samples": 5903312,
+              "MAE_luma_255": 2.49533,
+              "p95_absolute_luma_error": 7,
+              "gradient_contrast_ratio": 0.982437
+            }
+          },
+          "wall_vs_default": 1.0,
+          "bytes_vs_default": 1.0
+        },
+        "faster": {
+          "wall_s": [
+            3.867386,
+            4.456368,
+            3.905694,
+            4.710215
+          ],
+          "cpu_s": [
+            14.500274,
+            15.937535,
+            12.800376,
+            14.278465
+          ],
+          "peak_rss_MiB": [
+            278.141,
+            276.332,
+            282.617,
+            277.812
+          ],
+          "wall_median_s": 4.18103,
+          "size_bytes": 1971655,
+          "mp4_sha256": "5b0d3b2c3fe1179b1f5f46cfbe8e86361ba0abf2dcf90aa35fe7362563fab7fe",
+          "stream": {
+            "profile": "High",
+            "width": 960,
+            "height": 1200,
+            "has_b_frames": 2,
+            "pix_fmt": "yuv420p",
+            "level": 32,
+            "chroma_location": "left",
+            "r_frame_rate": "24/1",
+            "nb_frames": "506"
+          },
+          "quality": {
+            "decoded_yuv_sha256": "839fc7607b994ff567fc68a4b5f6cd8d27d838071ae97a31e09b482ef5ae8c52",
+            "frames": 506,
+            "psnr_dB": {
+              "Y": 50.78246,
+              "U": 55.3517,
+              "V": 53.61542
+            },
+            "psnr_y_p05_frame_dB": 48.51979,
+            "ssim_mean": {
+              "Y": 0.9981924,
+              "U": 0.998098,
+              "V": 0.9971104,
+              "All": 0.9979964
+            },
+            "ssim_y_p05_frame": 0.996155,
+            "text_UI_edge": {
+              "samples": 5903312,
+              "MAE_luma_255": 1.844621,
+              "p95_absolute_luma_error": 5,
+              "gradient_contrast_ratio": 0.992146
+            }
+          },
+          "wall_vs_default": 1.38504,
+          "bytes_vs_default": 1.00501
+        },
+        "medium": {
+          "wall_s": [
+            4.540017,
+            5.717169,
+            5.171986,
+            5.095484
+          ],
+          "cpu_s": [
+            15.922074,
+            18.814145,
+            15.393086,
+            14.913349
+          ],
+          "peak_rss_MiB": [
+            368.012,
+            370.953,
+            371.082,
+            366.375
+          ],
+          "wall_median_s": 5.13373,
+          "size_bytes": 1981620,
+          "mp4_sha256": "a23179a298cd48846531c378b850592f6e7eacabb49bcc03ead8171e384bfad6",
+          "stream": {
+            "profile": "High",
+            "width": 960,
+            "height": 1200,
+            "has_b_frames": 2,
+            "pix_fmt": "yuv420p",
+            "level": 32,
+            "chroma_location": "left",
+            "r_frame_rate": "24/1",
+            "nb_frames": "506"
+          },
+          "quality": {
+            "decoded_yuv_sha256": "12423183884eac2ceaf9b5bfce00122777c7ebe4e6b804982e582ce22606533e",
+            "frames": 506,
+            "psnr_dB": {
+              "Y": 51.74584,
+              "U": 57.39917,
+              "V": 55.92296
+            },
+            "psnr_y_p05_frame_dB": 49.18519,
+            "ssim_mean": {
+              "Y": 0.9985814,
+              "U": 0.998709,
+              "V": 0.9982395,
+              "All": 0.9985457
+            },
+            "ssim_y_p05_frame": 0.9968455,
+            "text_UI_edge": {
+              "samples": 5903312,
+              "MAE_luma_255": 1.613386,
+              "p95_absolute_luma_error": 5,
+              "gradient_contrast_ratio": 0.993195
+            }
+          },
+          "wall_vs_default": 1.70064,
+          "bytes_vs_default": 1.01009
+        }
+      },
+      "native": {
+        "ultrafast": {
+          "wall_s": [
+            3.867347,
+            3.674614,
+            4.232553,
+            4.653863
+          ],
+          "cpu_s": [
+            7.48657,
+            7.156517,
+            7.780372,
+            8.543744
+          ],
+          "peak_rss_MiB": [
+            114.809,
+            114.328,
+            114.168,
+            114.812
+          ],
+          "wall_median_s": 4.04995,
+          "size_bytes": 6439103,
+          "mp4_sha256": "0c44f0ea4730d39090c763bee87f1ae936bb69e7daedd7dc32c9588b190eecc1",
+          "stream": {
+            "profile": "Constrained Baseline",
+            "width": 960,
+            "height": 1200,
+            "has_b_frames": 0,
+            "pix_fmt": "yuv420p",
+            "level": 32,
+            "chroma_location": "left",
+            "r_frame_rate": "24/1",
+            "nb_frames": "506"
+          },
+          "quality": {
+            "decoded_yuv_sha256": "275f89a1fe30cdabf2bb2201ab6283427b91dd9c848cbf9e918e98e8a6e50b29",
+            "frames": 506,
+            "psnr_dB": {
+              "Y": 56.80503,
+              "U": 59.28518,
+              "V": 59.3077
+            },
+            "psnr_y_p05_frame_dB": 51.79816,
+            "ssim_mean": {
+              "Y": 0.9990598,
+              "U": 0.9990434,
+              "V": 0.9990813,
+              "All": 0.9990607
+            },
+            "ssim_y_p05_frame": 0.9964272,
+            "text_UI_edge": {
+              "samples": 5903312,
+              "MAE_luma_255": 0.521277,
+              "p95_absolute_luma_error": 2,
+              "gradient_contrast_ratio": 0.998339
+            }
+          },
+          "encoder_submit_and_mux_ms": [
+            687.869,
+            453.268,
+            506.165,
+            644.261
+          ],
+          "wall_vs_default": 0.73522,
+          "bytes_vs_default": 3.28219
+        },
+        "veryfast": {
+          "wall_s": [
+            5.184548,
+            6.645745,
+            5.832372,
+            4.105079
+          ],
+          "cpu_s": [
+            13.350638,
+            17.106912,
+            14.185849,
+            10.974419
+          ],
+          "peak_rss_MiB": [
+            220.734,
+            221.418,
+            220.609,
+            221.996
+          ],
+          "wall_median_s": 5.50846,
+          "size_bytes": 1961832,
+          "mp4_sha256": "9be23f8642b1f7cc7848b69461f4ea3fde801159b195c31b4703931c64f0a560",
+          "stream": {
+            "profile": "High",
+            "width": 960,
+            "height": 1200,
+            "has_b_frames": 2,
+            "pix_fmt": "yuv420p",
+            "level": 32,
+            "chroma_location": "left",
+            "r_frame_rate": "24/1",
+            "nb_frames": "506"
+          },
+          "quality": {
+            "decoded_yuv_sha256": "b51abdf9ad5ee63539e0970e5ef54d9ea016024dfa2d77a7ea1aa40d4ecd06f2",
+            "frames": 506,
+            "psnr_dB": {
+              "Y": 48.79077,
+              "U": 54.11468,
+              "V": 52.16029
+            },
+            "psnr_y_p05_frame_dB": 46.79403,
+            "ssim_mean": {
+              "Y": 0.9975117,
+              "U": 0.9976759,
+              "V": 0.9961625,
+              "All": 0.9973142
+            },
+            "ssim_y_p05_frame": 0.9951838,
+            "text_UI_edge": {
+              "samples": 5903312,
+              "MAE_luma_255": 2.49533,
+              "p95_absolute_luma_error": 7,
+              "gradient_contrast_ratio": 0.982437
+            }
+          },
+          "encoder_submit_and_mux_ms": [
+            889.832,
+            1408.749,
+            1051.175,
+            738.345
+          ],
+          "wall_vs_default": 1.0,
+          "bytes_vs_default": 1.0
+        },
+        "faster": {
+          "wall_s": [
+            7.451502,
+            6.281807,
+            6.284924,
+            5.016401
+          ],
+          "cpu_s": [
+            22.152595,
+            19.803526,
+            18.214059,
+            16.189858
+          ],
+          "peak_rss_MiB": [
+            262.492,
+            262.297,
+            262.469,
+            261.727
+          ],
+          "wall_median_s": 6.28337,
+          "size_bytes": 1971655,
+          "mp4_sha256": "1a59989f652d5e447161be9b15263c590a1491695f40af9619a321ee40f6d7d4",
+          "stream": {
+            "profile": "High",
+            "width": 960,
+            "height": 1200,
+            "has_b_frames": 2,
+            "pix_fmt": "yuv420p",
+            "level": 32,
+            "chroma_location": "left",
+            "r_frame_rate": "24/1",
+            "nb_frames": "506"
+          },
+          "quality": {
+            "decoded_yuv_sha256": "839fc7607b994ff567fc68a4b5f6cd8d27d838071ae97a31e09b482ef5ae8c52",
+            "frames": 506,
+            "psnr_dB": {
+              "Y": 50.78246,
+              "U": 55.3517,
+              "V": 53.61542
+            },
+            "psnr_y_p05_frame_dB": 48.51979,
+            "ssim_mean": {
+              "Y": 0.9981924,
+              "U": 0.998098,
+              "V": 0.9971104,
+              "All": 0.9979964
+            },
+            "ssim_y_p05_frame": 0.996155,
+            "text_UI_edge": {
+              "samples": 5903312,
+              "MAE_luma_255": 1.844621,
+              "p95_absolute_luma_error": 5,
+              "gradient_contrast_ratio": 0.992146
+            }
+          },
+          "encoder_submit_and_mux_ms": [
+            2014.601,
+            1714.287,
+            1879.786,
+            1363.839
+          ],
+          "wall_vs_default": 1.14068,
+          "bytes_vs_default": 1.00501
+        },
+        "medium": {
+          "wall_s": [
+            8.13232,
+            5.58812,
+            6.516001,
+            7.355517
+          ],
+          "cpu_s": [
+            24.516071,
+            18.312331,
+            18.736552,
+            21.004651
+          ],
+          "peak_rss_MiB": [
+            347.547,
+            347.445,
+            347.738,
+            347.324
+          ],
+          "wall_median_s": 6.93576,
+          "size_bytes": 1981620,
+          "mp4_sha256": "249c3f08cb88de96914b724948409701d81d2cb3a865b69db4f877884636126e",
+          "stream": {
+            "profile": "High",
+            "width": 960,
+            "height": 1200,
+            "has_b_frames": 2,
+            "pix_fmt": "yuv420p",
+            "level": 32,
+            "chroma_location": "left",
+            "r_frame_rate": "24/1",
+            "nb_frames": "506"
+          },
+          "quality": {
+            "decoded_yuv_sha256": "12423183884eac2ceaf9b5bfce00122777c7ebe4e6b804982e582ce22606533e",
+            "frames": 506,
+            "psnr_dB": {
+              "Y": 51.74584,
+              "U": 57.39917,
+              "V": 55.92296
+            },
+            "psnr_y_p05_frame_dB": 49.18519,
+            "ssim_mean": {
+              "Y": 0.9985814,
+              "U": 0.998709,
+              "V": 0.9982395,
+              "All": 0.9985457
+            },
+            "ssim_y_p05_frame": 0.9968455,
+            "text_UI_edge": {
+              "samples": 5903312,
+              "MAE_luma_255": 1.613386,
+              "p95_absolute_luma_error": 5,
+              "gradient_contrast_ratio": 0.993195
+            }
+          },
+          "encoder_submit_and_mux_ms": [
+            2549.608,
+            1840.208,
+            2450.16,
+            2664.571
+          ],
+          "wall_vs_default": 1.25911,
+          "bytes_vs_default": 1.01009
+        }
+      }
+    },
+    "motion": {
+      "cli": {
+        "ultrafast": {
+          "wall_s": [
+            0.738119,
+            0.91871,
+            0.619157,
+            0.604217
+          ],
+          "cpu_s": [
+            2.416148,
+            2.623246,
+            2.051319,
+            1.780309
+          ],
+          "peak_rss_MiB": [
+            119.445,
+            114.809,
+            119.074,
+            115.457
+          ],
+          "wall_median_s": 0.67864,
+          "size_bytes": 13315062,
+          "mp4_sha256": "a67408441678745ba24e05688ca8424aa1e66393d35929c51e4a25ef6ef8ba5f",
+          "stream": {
+            "profile": "Constrained Baseline",
+            "width": 1280,
+            "height": 720,
+            "has_b_frames": 0,
+            "pix_fmt": "yuv420p",
+            "level": 31,
+            "chroma_location": "left",
+            "r_frame_rate": "24/1",
+            "nb_frames": "272"
+          },
+          "quality": {
+            "decoded_yuv_sha256": "d7b5a885e7bf2769576f42677eed44f6facab71804c271e0e06b150746c56c97",
+            "frames": 272,
+            "psnr_dB": {
+              "Y": 54.78728,
+              "U": 53.07977,
+              "V": 53.07559
+            },
+            "psnr_y_p05_frame_dB": 53.05685,
+            "ssim_mean": {
+              "Y": 0.9986139,
+              "U": 0.9989525,
+              "V": 0.9987797,
+              "All": 0.998698
+            },
+            "ssim_y_p05_frame": 0.9975635,
+            "text_UI_edge": null
+          },
+          "wall_vs_default": 0.28055,
+          "bytes_vs_default": 2.35824
+        },
+        "veryfast": {
+          "wall_s": [
+            2.397861,
+            2.333527,
+            2.440131,
+            2.746964
+          ],
+          "cpu_s": [
+            7.075881,
+            7.28475,
+            7.270556,
+            8.532595
+          ],
+          "peak_rss_MiB": [
+            199.074,
+            196.5,
+            197.656,
+            195.07
+          ],
+          "wall_median_s": 2.419,
+          "size_bytes": 5646176,
+          "mp4_sha256": "7757944fb14bd183b0133a349606ec9fb26582b098e2d6a31a7b3cba802dcfde",
+          "stream": {
+            "profile": "High",
+            "width": 1280,
+            "height": 720,
+            "has_b_frames": 2,
+            "pix_fmt": "yuv420p",
+            "level": 31,
+            "chroma_location": "left",
+            "r_frame_rate": "24/1",
+            "nb_frames": "272"
+          },
+          "quality": {
+            "decoded_yuv_sha256": "bc379059c8d2d49647defbe3e40eb6160b2068000914355981c2cda250b544ca",
+            "frames": 272,
+            "psnr_dB": {
+              "Y": 48.09606,
+              "U": 46.00038,
+              "V": 46.19699
+            },
+            "psnr_y_p05_frame_dB": 46.26644,
+            "ssim_mean": {
+              "Y": 0.9962807,
+              "U": 0.9973718,
+              "V": 0.9968641,
+              "All": 0.9965598
+            },
+            "ssim_y_p05_frame": 0.9919484,
+            "text_UI_edge": null
+          },
+          "wall_vs_default": 1.0,
+          "bytes_vs_default": 1.0
+        },
+        "faster": {
+          "wall_s": [
+            8.737789,
+            4.422073,
+            2.876086,
+            3.689052
+          ],
+          "cpu_s": [
+            32.526558,
+            15.802832,
+            10.757292,
+            13.311723
+          ],
+          "peak_rss_MiB": [
+            229.766,
+            230.715,
+            226.711,
+            228.473
+          ],
+          "wall_median_s": 4.05556,
+          "size_bytes": 5992489,
+          "mp4_sha256": "2fdfe90627c9157eb46f6d2e712ac780df5b787a4fe79c61186c50055acf2cbb",
+          "stream": {
+            "profile": "High",
+            "width": 1280,
+            "height": 720,
+            "has_b_frames": 2,
+            "pix_fmt": "yuv420p",
+            "level": 31,
+            "chroma_location": "left",
+            "r_frame_rate": "24/1",
+            "nb_frames": "272"
+          },
+          "quality": {
+            "decoded_yuv_sha256": "e46fe87d480c1f1401a5ad1a313297bbcce41f980f22a234773de4260ff7ec30",
+            "frames": 272,
+            "psnr_dB": {
+              "Y": 49.64611,
+              "U": 47.17725,
+              "V": 47.18005
+            },
+            "psnr_y_p05_frame_dB": 47.36234,
+            "ssim_mean": {
+              "Y": 0.9970047,
+              "U": 0.9976969,
+              "V": 0.997166,
+              "All": 0.997147
+            },
+            "ssim_y_p05_frame": 0.9933768,
+            "text_UI_edge": null
+          },
+          "wall_vs_default": 1.67654,
+          "bytes_vs_default": 1.06134
+        },
+        "medium": {
+          "wall_s": [
+            8.21155,
+            5.853964,
+            6.413478,
+            5.540015
+          ],
+          "cpu_s": [
+            26.295982,
+            19.781722,
+            22.532695,
+            18.937235
+          ],
+          "peak_rss_MiB": [
+            305.379,
+            303.629,
+            293.988,
+            298.48
+          ],
+          "wall_median_s": 6.13372,
+          "size_bytes": 6182295,
+          "mp4_sha256": "9e688c40da4add17623e819d3de27985ba8f58aa9ce8d4be1aea03b8d3beb3b1",
+          "stream": {
+            "profile": "High",
+            "width": 1280,
+            "height": 720,
+            "has_b_frames": 2,
+            "pix_fmt": "yuv420p",
+            "level": 31,
+            "chroma_location": "left",
+            "r_frame_rate": "24/1",
+            "nb_frames": "272"
+          },
+          "quality": {
+            "decoded_yuv_sha256": "a63aa00744dae7231130185c055c228dc9b49bd70e5aaa2900c7d9485303066b",
+            "frames": 272,
+            "psnr_dB": {
+              "Y": 49.61357,
+              "U": 48.85264,
+              "V": 48.87353
+            },
+            "psnr_y_p05_frame_dB": 47.49324,
+            "ssim_mean": {
+              "Y": 0.9968859,
+              "U": 0.9983907,
+              "V": 0.9980166,
+              "All": 0.9973252
+            },
+            "ssim_y_p05_frame": 0.9933934,
+            "text_UI_edge": null
+          },
+          "wall_vs_default": 2.53564,
+          "bytes_vs_default": 1.09495
+        }
+      },
+      "native": {
+        "ultrafast": {
+          "wall_s": [
+            0.882685,
+            1.859766,
+            1.106546,
+            1.434811
+          ],
+          "cpu_s": [
+            3.769018,
+            6.003376,
+            4.311728,
+            5.080742
+          ],
+          "peak_rss_MiB": [
+            114.809,
+            115.219,
+            115.062,
+            114.66
+          ],
+          "wall_median_s": 1.27068,
+          "size_bytes": 13315062,
+          "mp4_sha256": "fa4a99628a62145a134fb1d1918f13237783a89acf25843378b1276cc13101b4",
+          "stream": {
+            "profile": "Constrained Baseline",
+            "width": 1280,
+            "height": 720,
+            "has_b_frames": 0,
+            "pix_fmt": "yuv420p",
+            "level": 31,
+            "chroma_location": "left",
+            "r_frame_rate": "24/1",
+            "nb_frames": "272"
+          },
+          "quality": {
+            "decoded_yuv_sha256": "d7b5a885e7bf2769576f42677eed44f6facab71804c271e0e06b150746c56c97",
+            "frames": 272,
+            "psnr_dB": {
+              "Y": 54.78728,
+              "U": 53.07977,
+              "V": 53.07559
+            },
+            "psnr_y_p05_frame_dB": 53.05685,
+            "ssim_mean": {
+              "Y": 0.9986139,
+              "U": 0.9989525,
+              "V": 0.9987797,
+              "All": 0.998698
+            },
+            "ssim_y_p05_frame": 0.9975635,
+            "text_UI_edge": null
+          },
+          "encoder_submit_and_mux_ms": [
+            441.583,
+            939.048,
+            503.807,
+            643.891
+          ],
+          "wall_vs_default": 0.44155,
+          "bytes_vs_default": 2.35824
+        },
+        "veryfast": {
+          "wall_s": [
+            3.187743,
+            2.443142,
+            2.741553,
+            3.014008
+          ],
+          "cpu_s": [
+            12.136517,
+            9.13222,
+            10.066835,
+            10.935548
+          ],
+          "peak_rss_MiB": [
+            196.191,
+            196.195,
+            196.445,
+            196.504
+          ],
+          "wall_median_s": 2.87778,
+          "size_bytes": 5646176,
+          "mp4_sha256": "31a35c99d9a462621e29987f424e051a592dca10d1e156c08dc1630bf334df53",
+          "stream": {
+            "profile": "High",
+            "width": 1280,
+            "height": 720,
+            "has_b_frames": 2,
+            "pix_fmt": "yuv420p",
+            "level": 31,
+            "chroma_location": "left",
+            "r_frame_rate": "24/1",
+            "nb_frames": "272"
+          },
+          "quality": {
+            "decoded_yuv_sha256": "bc379059c8d2d49647defbe3e40eb6160b2068000914355981c2cda250b544ca",
+            "frames": 272,
+            "psnr_dB": {
+              "Y": 48.09606,
+              "U": 46.00038,
+              "V": 46.19699
+            },
+            "psnr_y_p05_frame_dB": 46.26644,
+            "ssim_mean": {
+              "Y": 0.9962807,
+              "U": 0.9973718,
+              "V": 0.9968641,
+              "All": 0.9965598
+            },
+            "ssim_y_p05_frame": 0.9919484,
+            "text_UI_edge": null
+          },
+          "encoder_submit_and_mux_ms": [
+            2445.856,
+            1936.57,
+            2169.008,
+            2145.445
+          ],
+          "wall_vs_default": 1.0,
+          "bytes_vs_default": 1.0
+        },
+        "faster": {
+          "wall_s": [
+            4.543214,
+            3.705098,
+            2.824413,
+            3.982231
+          ],
+          "cpu_s": [
+            18.745797,
+            15.526893,
+            12.816973,
+            15.238563
+          ],
+          "peak_rss_MiB": [
+            227.016,
+            225.184,
+            226.918,
+            227.168
+          ],
+          "wall_median_s": 3.84366,
+          "size_bytes": 5992489,
+          "mp4_sha256": "2867ff19fefa719c793f50b7522cc818883b6b053e3fd88c2a9c6ff241dfd213",
+          "stream": {
+            "profile": "High",
+            "width": 1280,
+            "height": 720,
+            "has_b_frames": 2,
+            "pix_fmt": "yuv420p",
+            "level": 31,
+            "chroma_location": "left",
+            "r_frame_rate": "24/1",
+            "nb_frames": "272"
+          },
+          "quality": {
+            "decoded_yuv_sha256": "e46fe87d480c1f1401a5ad1a313297bbcce41f980f22a234773de4260ff7ec30",
+            "frames": 272,
+            "psnr_dB": {
+              "Y": 49.64611,
+              "U": 47.17725,
+              "V": 47.18005
+            },
+            "psnr_y_p05_frame_dB": 47.36234,
+            "ssim_mean": {
+              "Y": 0.9970047,
+              "U": 0.9976969,
+              "V": 0.997166,
+              "All": 0.997147
+            },
+            "ssim_y_p05_frame": 0.9933768,
+            "text_UI_edge": null
+          },
+          "encoder_submit_and_mux_ms": [
+            3666.957,
+            2962.015,
+            2306.565,
+            3117.44
+          ],
+          "wall_vs_default": 1.33563,
+          "bytes_vs_default": 1.06134
+        },
+        "medium": {
+          "wall_s": [
+            6.041194,
+            8.147902,
+            10.132514,
+            5.790566
+          ],
+          "cpu_s": [
+            20.943271,
+            26.571666,
+            35.587522,
+            21.769009
+          ],
+          "peak_rss_MiB": [
+            294.891,
+            294.914,
+            291.898,
+            294.785
+          ],
+          "wall_median_s": 7.09455,
+          "size_bytes": 6182295,
+          "mp4_sha256": "e05487e1f2bf5327a14d5088cd02967d7b92944251814a2c29cd2e11ac8aed43",
+          "stream": {
+            "profile": "High",
+            "width": 1280,
+            "height": 720,
+            "has_b_frames": 2,
+            "pix_fmt": "yuv420p",
+            "level": 31,
+            "chroma_location": "left",
+            "r_frame_rate": "24/1",
+            "nb_frames": "272"
+          },
+          "quality": {
+            "decoded_yuv_sha256": "a63aa00744dae7231130185c055c228dc9b49bd70e5aaa2900c7d9485303066b",
+            "frames": 272,
+            "psnr_dB": {
+              "Y": 49.61357,
+              "U": 48.85264,
+              "V": 48.87353
+            },
+            "psnr_y_p05_frame_dB": 47.49324,
+            "ssim_mean": {
+              "Y": 0.9968859,
+              "U": 0.9983907,
+              "V": 0.9980166,
+              "All": 0.9973252
+            },
+            "ssim_y_p05_frame": 0.9933934,
+            "text_UI_edge": null
+          },
+          "encoder_submit_and_mux_ms": [
+            5299.805,
+            7389.868,
+            8589.337,
+            4973.266
+          ],
+          "wall_vs_default": 2.46529,
+          "bytes_vs_default": 1.09495
+        }
+      }
+    }
+  },
+  "all_compared_raster_outputs_match_by_route": true
+}

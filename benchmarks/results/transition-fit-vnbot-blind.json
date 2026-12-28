@@ -1,0 +1,1126 @@
+{
+  "schema": "raven.blind-reference-to-new-vnbot-plates/v1",
+  "source": "original independent VNBot reference-05; different target UI screenshots + separately authored float RGB oracle. No audio, no new VNBot source or assets committed.",
+  "reference_sha256": "18b1ad4273fa0fe719aece9b67f6485041a1acefe965daf1be985625bcb08d89",
+  "frozen_fitter_sha256": "fe60d0685e4dcfb3807c1051eea7486ec9d81d111aaa3fe9100ded5509d031c8",
+  "protocol": "Independent editor provided reference and three coarse brackets only. Submitted predictions before editor unsealed timings or curve or authored third effect. Separate editor generated new target artwork and independent oracle after signature unseal. Native plan took frozen receipts, not manual timings. Different research/workers used same machine; independent authorship, not independent real-world organization.",
+  "original_fit_reports": [
+    {
+      "schema": "raven.transition-fit/v1",
+      "source_sha256": "18b1ad4273fa0fe719aece9b67f6485041a1acefe965daf1be985625bcb08d89",
+      "window_inclusive": [
+        26,
+        55
+      ],
+      "source_geometry": [
+        768,
+        432
+      ],
+      "cadence": "24",
+      "time_base": "1/12288",
+      "pts": [
+        13312,
+        13824,
+        14336,
+        14848,
+        15360,
+        15872,
+        16384,
+        16896,
+        17408,
+        17920,
+        18432,
+        18944,
+        19456,
+        19968,
+        20480,
+        20992,
+        21504,
+        22016,
+        22528,
+        23040,
+        23552,
+        24064,
+        24576,
+        25088,
+        25600,
+        26112,
+        26624,
+        27136,
+        27648,
+        28160
+      ],
+      "samples_yuv444": [
+        48,
+        28
+      ],
+      "method": "two-static-endplate-gamma-yuv/v1",
+      "endplate_contrast_rms_8bit": 13.61224,
+      "shoulder_peak_relative_rmse": 0.00231,
+      "status": "fitted",
+      "reasons": [],
+      "ranked_models": [
+        {
+          "type": "wipe-rtl",
+          "ease": "linear",
+          "start_in_window": 11,
+          "frames": 13,
+          "window_relative_rmse": 0.016885
+        },
+        {
+          "type": "wipe-rtl",
+          "ease": "smoothstep",
+          "start_in_window": 8,
+          "frames": 19,
+          "window_relative_rmse": 0.073702
+        },
+        {
+          "type": "wipe-btt",
+          "ease": "linear",
+          "start_in_window": 11,
+          "frames": 16,
+          "window_relative_rmse": 0.275028
+        },
+        {
+          "type": "dissolve",
+          "ease": "linear",
+          "start_in_window": 11,
+          "frames": 14,
+          "window_relative_rmse": 0.28441
+        },
+        {
+          "type": "dissolve",
+          "ease": "smoothstep",
+          "start_in_window": 9,
+          "frames": 18,
+          "window_relative_rmse": 0.286093
+        },
+        {
+          "type": "wipe-btt",
+          "ease": "smoothstep",
+          "start_in_window": 10,
+          "frames": 17,
+          "window_relative_rmse": 0.289785
+        },
+        {
+          "type": "wipe-ttb",
+          "ease": "linear",
+          "start_in_window": 19,
+          "frames": 1,
+          "window_relative_rmse": 0.371142
+        },
+        {
+          "type": "wipe-ttb",
+          "ease": "smoothstep",
+          "start_in_window": 19,
+          "frames": 1,
+          "window_relative_rmse": 0.371142
+        },
+        {
+          "type": "wipe-ltr",
+          "ease": "linear",
+          "start_in_window": 20,
+          "frames": 1,
+          "window_relative_rmse": 0.383216
+        },
+        {
+          "type": "wipe-ltr",
+          "ease": "smoothstep",
+          "start_in_window": 20,
+          "frames": 1,
+          "window_relative_rmse": 0.383216
+        }
+      ],
+      "best_first_mixed_in_window": 11,
+      "best_last_mixed_exclusive_in_window": 24,
+      "active_relative_rmse": 0.025558,
+      "max_frame_relative_rmse": 0.039847,
+      "hard_cut_window_relative_rmse": 0.361769,
+      "alternative_timing_same_model": {
+        "start_in_window": 12,
+        "frames": 12,
+        "window_relative_rmse": 0.110414
+      },
+      "frame_relative_rmse": [
+        0.0,
+        0.0,
+        0.001157,
+        0.001157,
+        0.001157,
+        0.001157,
+        0.002587,
+        0.002587,
+        0.002587,
+        0.002587,
+        0.002587,
+        0.014691,
+        0.013207,
+        0.039514,
+        0.01658,
+        0.039047,
+        0.011925,
+        0.004908,
+        0.006067,
+        0.019155,
+        0.025938,
+        0.028386,
+        0.033228,
+        0.039847,
+        0.002314,
+        0.002314,
+        0.002314,
+        0.002314,
+        0.0,
+        0.001157
+      ],
+      "incoming_clip_transition": {
+        "type": "wipe-rtl",
+        "frames": 13,
+        "ease": "linear"
+      },
+      "best_mixed_source_range": [
+        37,
+        50
+      ],
+      "best_mixed_pts_range": [
+        18944,
+        25600
+      ]
+    },
+    {
+      "schema": "raven.transition-fit/v1",
+      "source_sha256": "18b1ad4273fa0fe719aece9b67f6485041a1acefe965daf1be985625bcb08d89",
+      "window_inclusive": [
+        91,
+        123
+      ],
+      "source_geometry": [
+        768,
+        432
+      ],
+      "cadence": "24",
+      "time_base": "1/12288",
+      "pts": [
+        46592,
+        47104,
+        47616,
+        48128,
+        48640,
+        49152,
+        49664,
+        50176,
+        50688,
+        51200,
+        51712,
+        52224,
+        52736,
+        53248,
+        53760,
+        54272,
+        54784,
+        55296,
+        55808,
+        56320,
+        56832,
+        57344,
+        57856,
+        58368,
+        58880,
+        59392,
+        59904,
+        60416,
+        60928,
+        61440,
+        61952,
+        62464,
+        62976
+      ],
+      "samples_yuv444": [
+        48,
+        28
+      ],
+      "method": "two-static-endplate-gamma-yuv/v1",
+      "endplate_contrast_rms_8bit": 37.06579,
+      "shoulder_peak_relative_rmse": 0.00285,
+      "status": "fitted",
+      "reasons": [],
+      "ranked_models": [
+        {
+          "type": "dissolve",
+          "ease": "smoothstep",
+          "start_in_window": 10,
+          "frames": 17,
+          "window_relative_rmse": 0.009517
+        },
+        {
+          "type": "dissolve",
+          "ease": "linear",
+          "start_in_window": 12,
+          "frames": 13,
+          "window_relative_rmse": 0.016546
+        },
+        {
+          "type": "wipe-ttb",
+          "ease": "linear",
+          "start_in_window": 18,
+          "frames": 2,
+          "window_relative_rmse": 0.182057
+        },
+        {
+          "type": "wipe-btt",
+          "ease": "linear",
+          "start_in_window": 18,
+          "frames": 1,
+          "window_relative_rmse": 0.182164
+        },
+        {
+          "type": "wipe-btt",
+          "ease": "smoothstep",
+          "start_in_window": 18,
+          "frames": 1,
+          "window_relative_rmse": 0.182164
+        },
+        {
+          "type": "wipe-rtl",
+          "ease": "linear",
+          "start_in_window": 18,
+          "frames": 1,
+          "window_relative_rmse": 0.182175
+        },
+        {
+          "type": "wipe-rtl",
+          "ease": "smoothstep",
+          "start_in_window": 18,
+          "frames": 1,
+          "window_relative_rmse": 0.182175
+        },
+        {
+          "type": "wipe-ltr",
+          "ease": "linear",
+          "start_in_window": 18,
+          "frames": 1,
+          "window_relative_rmse": 0.182176
+        },
+        {
+          "type": "wipe-ltr",
+          "ease": "smoothstep",
+          "start_in_window": 18,
+          "frames": 1,
+          "window_relative_rmse": 0.182176
+        },
+        {
+          "type": "wipe-ttb",
+          "ease": "smoothstep",
+          "start_in_window": 18,
+          "frames": 1,
+          "window_relative_rmse": 0.182187
+        }
+      ],
+      "best_first_mixed_in_window": 10,
+      "best_last_mixed_exclusive_in_window": 27,
+      "active_relative_rmse": 0.01316,
+      "max_frame_relative_rmse": 0.015791,
+      "hard_cut_window_relative_rmse": 0.182138,
+      "alternative_timing_same_model": {
+        "start_in_window": 9,
+        "frames": 19,
+        "window_relative_rmse": 0.017666
+      },
+      "frame_relative_rmse": [
+        0.0,
+        0.0,
+        0.000601,
+        0.000425,
+        0.000425,
+        0.000425,
+        0.000601,
+        0.00095,
+        0.001202,
+        0.001202,
+        0.007813,
+        0.011373,
+        0.013864,
+        0.013123,
+        0.012428,
+        0.014263,
+        0.013069,
+        0.014324,
+        0.011927,
+        0.015791,
+        0.013856,
+        0.015509,
+        0.011935,
+        0.014601,
+        0.013695,
+        0.013102,
+        0.010799,
+        0.003605,
+        0.002549,
+        0.002754,
+        0.00285,
+        0.000425,
+        0.002038
+      ],
+      "incoming_clip_transition": {
+        "type": "dissolve",
+        "frames": 17,
+        "ease": "smoothstep"
+      },
+      "best_mixed_source_range": [
+        101,
+        118
+      ],
+      "best_mixed_pts_range": [
+        51712,
+        60416
+      ]
+    },
+    {
+      "schema": "raven.transition-fit/v1",
+      "source_sha256": "18b1ad4273fa0fe719aece9b67f6485041a1acefe965daf1be985625bcb08d89",
+      "window_inclusive": [
+        148,
+        184
+      ],
+      "source_geometry": [
+        768,
+        432
+      ],
+      "cadence": "24",
+      "time_base": "1/12288",
+      "pts": [
+        75776,
+        76288,
+        76800,
+        77312,
+        77824,
+        78336,
+        78848,
+        79360,
+        79872,
+        80384,
+        80896,
+        81408,
+        81920,
+        82432,
+        82944,
+        83456,
+        83968,
+        84480,
+        84992,
+        85504,
+        86016,
+        86528,
+        87040,
+        87552,
+        88064,
+        88576,
+        89088,
+        89600,
+        90112,
+        90624,
+        91136,
+        91648,
+        92160,
+        92672,
+        93184,
+        93696,
+        94208
+      ],
+      "samples_yuv444": [
+        48,
+        28
+      ],
+      "method": "two-static-endplate-gamma-yuv/v1",
+      "endplate_contrast_rms_8bit": 36.85123,
+      "shoulder_peak_relative_rmse": 0.00113,
+      "status": "abstained",
+      "reasons": [
+        "ambiguous_transition_family",
+        "ambiguous_easing_or_family",
+        "ambiguous_transition_timing",
+        "unsupported_or_moving_content_residual"
+      ],
+      "ranked_models": [
+        {
+          "type": "wipe-ltr",
+          "ease": "smoothstep",
+          "start_in_window": 10,
+          "frames": 19,
+          "window_relative_rmse": 0.388043
+        },
+        {
+          "type": "wipe-ltr",
+          "ease": "linear",
+          "start_in_window": 13,
+          "frames": 13,
+          "window_relative_rmse": 0.389594
+        },
+        {
+          "type": "dissolve",
+          "ease": "smoothstep",
+          "start_in_window": 10,
+          "frames": 16,
+          "window_relative_rmse": 0.407542
+        },
+        {
+          "type": "dissolve",
+          "ease": "linear",
+          "start_in_window": 12,
+          "frames": 12,
+          "window_relative_rmse": 0.408093
+        },
+        {
+          "type": "wipe-btt",
+          "ease": "linear",
+          "start_in_window": 18,
+          "frames": 1,
+          "window_relative_rmse": 0.435458
+        },
+        {
+          "type": "wipe-btt",
+          "ease": "smoothstep",
+          "start_in_window": 18,
+          "frames": 1,
+          "window_relative_rmse": 0.435458
+        },
+        {
+          "type": "wipe-ttb",
+          "ease": "smoothstep",
+          "start_in_window": 17,
+          "frames": 2,
+          "window_relative_rmse": 0.436504
+        },
+        {
+          "type": "wipe-ttb",
+          "ease": "linear",
+          "start_in_window": 17,
+          "frames": 2,
+          "window_relative_rmse": 0.436899
+        },
+        {
+          "type": "wipe-rtl",
+          "ease": "linear",
+          "start_in_window": 17,
+          "frames": 1,
+          "window_relative_rmse": 0.442817
+        },
+        {
+          "type": "wipe-rtl",
+          "ease": "smoothstep",
+          "start_in_window": 17,
+          "frames": 1,
+          "window_relative_rmse": 0.442817
+        }
+      ],
+      "best_first_mixed_in_window": 10,
+      "best_last_mixed_exclusive_in_window": 29,
+      "active_relative_rmse": 0.541506,
+      "max_frame_relative_rmse": 0.761535,
+      "hard_cut_window_relative_rmse": 0.435769,
+      "alternative_timing_same_model": {
+        "start_in_window": 9,
+        "frames": 21,
+        "window_relative_rmse": 0.388966
+      },
+      "frame_relative_rmse": [
+        0.001131,
+        0.000855,
+        0.000604,
+        0.000855,
+        0.000604,
+        0.001047,
+        0.000956,
+        0.001131,
+        0.000956,
+        0.001655,
+        0.020749,
+        0.17194,
+        0.412621,
+        0.456283,
+        0.541731,
+        0.601405,
+        0.688257,
+        0.759259,
+        0.761535,
+        0.757093,
+        0.74262,
+        0.721786,
+        0.633453,
+        0.562265,
+        0.472845,
+        0.401017,
+        0.299052,
+        0.187704,
+        0.074337,
+        0.001351,
+        0.001351,
+        0.001209,
+        0.00074,
+        0.000604,
+        0.000604,
+        0.0,
+        0.000855
+      ],
+      "incoming_clip_transition": null,
+      "best_mixed_source_range": [
+        158,
+        177
+      ],
+      "best_mixed_pts_range": [
+        80896,
+        90624
+      ]
+    }
+  ],
+  "author_unsealed_truth": {
+    "recipes": [
+      [
+        37,
+        13,
+        "wipe-rtl",
+        "linear"
+      ],
+      [
+        101,
+        17,
+        "dissolve",
+        "smoothstep"
+      ],
+      [
+        159,
+        18,
+        "push-ltr",
+        "cosine"
+      ]
+    ],
+    "exclusive_end": "start+duration",
+    "weights": "(k+1)/(duration+1); linear, smoothstep, cosine respectively. First 1-px antialias; third moves actual source pixels instead of cropping two stationary plates.",
+    "source": "pinned VNBot 9d274e3, 4 unmarked real UI/editorial shots. Native Raven not used for transition rendering here."
+  },
+  "provenance": {
+    "source": "Original public VNBot demo UI and independently authored editorial stills. 9d274e386b3db39f7b5e1714c4ed78283c10cdc2, upstream terms retained. No real conversation or transmission. No new music; clip silent.",
+    "fixtures": {
+      "target-0.png": "412191630e38904204dcc82bbb724f759d3a0d3e7418ffbcdda6e32683052425",
+      "target-1.png": "a989b39a7396c8e73fe71bf7c9ebd3a9692fa7d7ebd00288e313efb3f902b632",
+      "target-2.png": "40f38b44af7d52259d9a73293424a1d268bad9639b51df04cad220f960e8bdaf",
+      "target-oracle.mkv": "3299798a6db610aa49d2fcd3c2458e2a27a65ca62c6a5323155cdd696e48ad25"
+    }
+  },
+  "plan": {
+    "schema": "raven.edit/v1",
+    "fps": 24.0,
+    "audio": "mute",
+    "clips": [
+      {
+        "source": "plate-0.mp4",
+        "in": 0,
+        "out": 50
+      },
+      {
+        "source": "plate-1.mp4",
+        "in": 0,
+        "out": 81,
+        "transition": {
+          "type": "wipe-rtl",
+          "frames": 13,
+          "ease": "linear"
+        }
+      },
+      {
+        "source": "plate-2.mp4",
+        "in": 0,
+        "out": 47,
+        "transition": {
+          "type": "dissolve",
+          "frames": 17,
+          "ease": "smoothstep"
+        }
+      }
+    ],
+    "layers": []
+  },
+  "plan_receipt": {
+    "schema": "raven.transition-transfer/v1",
+    "reference_sha256": "18b1ad4273fa0fe719aece9b67f6485041a1acefe965daf1be985625bcb08d89",
+    "selected_reference_range": [
+      0,
+      148
+    ],
+    "targets_spec_sha256": "57e573da66e2518c97f7889540bfb14bacfd1fe610bde50c0b56552b32c0d82d",
+    "all_supplied_fit_sha256": [
+      "21d548484c73bc67fe6d0b527526fbebacb6c3338cf543ea453363a1a443d514",
+      "b84a6de42b4611413795f19c3772eaa91280ebefdaa885cae1ba737fc449730b",
+      "a9d8167e0b4e31c126b2548ce328d798311400cfad5af74014d1e9119b65be9c"
+    ],
+    "admitted_effects": [
+      {
+        "report_sha256": "21d548484c73bc67fe6d0b527526fbebacb6c3338cf543ea453363a1a443d514",
+        "mixed_reference_range": [
+          37,
+          50
+        ],
+        "incoming": {
+          "type": "wipe-rtl",
+          "frames": 13,
+          "ease": "linear"
+        }
+      },
+      {
+        "report_sha256": "b84a6de42b4611413795f19c3772eaa91280ebefdaa885cae1ba737fc449730b",
+        "mixed_reference_range": [
+          101,
+          118
+        ],
+        "incoming": {
+          "type": "dissolve",
+          "frames": 17,
+          "ease": "smoothstep"
+        }
+      }
+    ],
+    "excluded_outside_selection": [
+      {
+        "report_sha256": "a9d8167e0b4e31c126b2548ce328d798311400cfad5af74014d1e9119b65be9c",
+        "window_inclusive": [
+          148,
+          184
+        ],
+        "status": "abstained",
+        "reasons": [
+          "ambiguous_transition_family",
+          "ambiguous_easing_or_family",
+          "ambiguous_transition_timing",
+          "unsupported_or_moving_content_residual"
+        ]
+      }
+    ],
+    "targets": {
+      "plate-0.mp4": {
+        "sha256": "94d756215c78957295675d23e184afa18606d329afeefa6eaf80a6b2ce4cbe6a",
+        "verified_frames_through": 50,
+        "audio_stream_present": false
+      },
+      "plate-1.mp4": {
+        "sha256": "99f0d59da603f61144e76b41c0746a473cd8ed525f20046fa67c86311d606b3c",
+        "verified_frames_through": 81,
+        "audio_stream_present": false
+      },
+      "plate-2.mp4": {
+        "sha256": "ca62826919bb4c078e7b6a890addf61d5c8b7c5b351d2c1f2d5006999d7620d1",
+        "verified_frames_through": 47,
+        "audio_stream_present": false
+      }
+    },
+    "output_frames": 148,
+    "native_binary_sha256": "a3ee37bb812b05703e6d1b6c60bc3a712aef6ba1b811870e073e5105b979883b",
+    "plan_sha256": "d05fa27fbc77011e517a9b610cbb86a42bca87127eacd5dff9666cdeb680fe53",
+    "scope": "Supplied measurement brackets only. No automatic discovery, no transfer of original pixels/audio, no assertion about unsupplied events."
+  },
+  "render_backend": {
+    "name": "rav 0.2.0 (Blood kernels); portable build generated identical MP4 SHA",
+    "binary_sha256": "a3ee37bb812b05703e6d1b6c60bc3a712aef6ba1b811870e073e5105b979883b",
+    "libravkernel_sha256": "b7031d8feea31293ed06ce79603b51627ce4598dbd0f735ff6045ba5f2d348a5",
+    "output_sha256": "eb2da5de5baa0a7c8c878efa1cb7a609190037923266be899b694f5c822f40b0"
+  },
+  "full_216_frame_selection": "refused: abstained bracket [148,184] intersects [0,216). Explicit partial transfer only.",
+  "comparison": {
+    "schema": "raven.full-frame-transfer-comparison/v1",
+    "oracle_sha256": "3299798a6db610aa49d2fcd3c2458e2a27a65ca62c6a5323155cdd696e48ad25",
+    "metric": "all decoded gamma-coded yuv420p samples equally weighted (4Y:1U:1V); no registration, per-frame fitting, crop or filtering",
+    "fitted_edit": {
+      "actual_sha256": "eb2da5de5baa0a7c8c878efa1cb7a609190037923266be899b694f5c822f40b0",
+      "dims": [
+        768,
+        432
+      ],
+      "frames": 148,
+      "maximum_relative_timestamp_error_seconds": 0.0003333333333333333,
+      "all": {
+        "frames": 148,
+        "reference_range": [
+          0,
+          148
+        ],
+        "mean_abs_yuv_8bit": 0.266147,
+        "worst_frame_mean_abs_yuv_8bit": 0.89933,
+        "peak_single_sample_error": 172,
+        "psnr_db": 48.0006,
+        "identical": false
+      },
+      "selected_overlaps": [
+        {
+          "frames": 13,
+          "reference_range": [
+            37,
+            50
+          ],
+          "mean_abs_yuv_8bit": 0.236582,
+          "worst_frame_mean_abs_yuv_8bit": 0.298424,
+          "peak_single_sample_error": 172,
+          "psnr_db": 41.8041,
+          "identical": false
+        },
+        {
+          "frames": 17,
+          "reference_range": [
+            101,
+            118
+          ],
+          "mean_abs_yuv_8bit": 0.559821,
+          "worst_frame_mean_abs_yuv_8bit": 0.89933,
+          "peak_single_sample_error": 38,
+          "psnr_db": 47.052,
+          "identical": false
+        }
+      ],
+      "per_frame_mae": [
+        0.2105,
+        0.1609,
+        0.1738,
+        0.1619,
+        0.1895,
+        0.1651,
+        0.1649,
+        0.1649,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.2796,
+        0.2152,
+        0.2253,
+        0.175,
+        0.183,
+        0.2096,
+        0.2217,
+        0.2492,
+        0.2671,
+        0.2984,
+        0.2405,
+        0.2432,
+        0.2675,
+        0.2118,
+        0.2118,
+        0.2117,
+        0.2117,
+        0.2116,
+        0.2116,
+        0.2115,
+        0.2114,
+        0.2114,
+        0.2115,
+        0.2114,
+        0.2114,
+        0.2114,
+        0.2115,
+        0.2114,
+        0.2114,
+        0.2114,
+        0.2115,
+        0.2114,
+        0.2114,
+        0.2114,
+        0.2115,
+        0.2114,
+        0.2114,
+        0.2114,
+        0.2115,
+        0.2114,
+        0.2114,
+        0.2114,
+        0.2115,
+        0.2114,
+        0.2114,
+        0.2114,
+        0.2115,
+        0.2114,
+        0.2114,
+        0.2114,
+        0.2115,
+        0.2114,
+        0.2114,
+        0.2114,
+        0.2115,
+        0.2114,
+        0.2114,
+        0.2113,
+        0.2112,
+        0.2112,
+        0.2111,
+        0.211,
+        0.211,
+        0.2111,
+        0.3983,
+        0.551,
+        0.5312,
+        0.8993,
+        0.5013,
+        0.4285,
+        0.4674,
+        0.7956,
+        0.5008,
+        0.6841,
+        0.5951,
+        0.5753,
+        0.4847,
+        0.6144,
+        0.5074,
+        0.51,
+        0.4724,
+        0.3461,
+        0.3404,
+        0.337,
+        0.335,
+        0.3307,
+        0.3303,
+        0.3303,
+        0.3313,
+        0.3307,
+        0.3297,
+        0.3299,
+        0.3295,
+        0.3261,
+        0.3265,
+        0.3253,
+        0.3234,
+        0.3234,
+        0.3234,
+        0.3234,
+        0.3234,
+        0.3234,
+        0.3234,
+        0.3234,
+        0.3234,
+        0.3234,
+        0.3234,
+        0.3234,
+        0.3234,
+        0.3234,
+        0.3234
+      ]
+    },
+    "deliberately_wrong_edit": {
+      "actual_sha256": "72e20fc0aa5934caaed985cdecb0283c36362d2103a9826a702fd6ed286448e0",
+      "dims": [
+        768,
+        432
+      ],
+      "frames": 148,
+      "maximum_relative_timestamp_error_seconds": 0.0003333333333333333,
+      "all": {
+        "frames": 148,
+        "reference_range": [
+          0,
+          148
+        ],
+        "mean_abs_yuv_8bit": 3.987176,
+        "worst_frame_mean_abs_yuv_8bit": 66.790246,
+        "peak_single_sample_error": 219,
+        "psnr_db": 20.8926,
+        "identical": false
+      },
+      "selected_overlaps": [
+        {
+          "frames": 13,
+          "reference_range": [
+            37,
+            50
+          ],
+          "mean_abs_yuv_8bit": 40.432766,
+          "worst_frame_mean_abs_yuv_8bit": 66.790246,
+          "peak_single_sample_error": 219,
+          "psnr_db": 10.3455,
+          "identical": false
+        },
+        {
+          "frames": 17,
+          "reference_range": [
+            101,
+            118
+          ],
+          "mean_abs_yuv_8bit": 2.186272,
+          "worst_frame_mean_abs_yuv_8bit": 3.13616,
+          "peak_single_sample_error": 38,
+          "psnr_db": 37.0854,
+          "identical": false
+        }
+      ],
+      "per_frame_mae": [
+        0.2105,
+        0.1609,
+        0.1738,
+        0.1619,
+        0.1895,
+        0.1651,
+        0.1649,
+        0.1649,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1652,
+        0.1649,
+        0.1648,
+        0.1648,
+        0.1648,
+        0.1647,
+        0.1647,
+        0.1646,
+        0.1646,
+        16.1848,
+        27.8472,
+        34.8765,
+        41.6284,
+        50.0816,
+        58.3837,
+        66.7902,
+        58.4804,
+        50.1998,
+        41.7736,
+        35.0309,
+        27.9847,
+        16.3638,
+        0.2132,
+        0.2132,
+        0.2132,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2131,
+        0.2129,
+        0.2128,
+        0.2127,
+        0.2122,
+        0.2122,
+        0.2122,
+        0.2122,
+        1.5936,
+        2.2171,
+        2.9671,
+        3.1362,
+        2.7047,
+        2.1341,
+        1.7764,
+        1.3648,
+        0.5014,
+        1.2636,
+        2.024,
+        2.3498,
+        2.9056,
+        3.1281,
+        2.9543,
+        2.4402,
+        1.7057,
+        0.3656,
+        0.3546,
+        0.3577,
+        0.35,
+        0.3542,
+        0.3447,
+        0.348,
+        0.3407,
+        0.3424,
+        0.3376,
+        0.3413,
+        0.3401,
+        0.3388,
+        0.3382,
+        0.3382,
+        0.3382,
+        0.3382,
+        0.3382,
+        0.3382,
+        0.3382,
+        0.3382,
+        0.3382,
+        0.3382,
+        0.3382,
+        0.3382,
+        0.3382,
+        0.3382,
+        0.3382,
+        0.3382,
+        0.3382
+      ]
+    }
+  }
+}

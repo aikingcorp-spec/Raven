@@ -1,0 +1,228 @@
+{
+  "fixture_sha256": "3a5c6606a42c36f1834b8a0cbed4213ee8c7d500f82d6504b897e7d81538db22",
+  "process": "Editor saw 12 preselected windows with six actual frames each, no detector labels or truth. This is not whole-film discovery; 4 true hard cuts, 8 non-cuts.",
+  "agent": "Sol 6.2 low",
+  "elapsed_seconds_approx": 9,
+  "elapsed_scope": "From reading the brief to classifying the last row; excludes environment setup and JSON formatting.",
+  "uncertainty": "No rows required an uncertain verdict. Findings are limited to the provided stills.",
+  "bound_decisions": {
+    "schema": "rav.editor-decisions.v1",
+    "index_sha256": "0a1a61330138dc457191a115da3fa1aa34b9de56d02b760469242e16453c84ad",
+    "rows": [
+      {
+        "row_id": "R01",
+        "center_frame": 179,
+        "verdict": "no_cut",
+        "observation": "The approval headline, stacked cards, and pink mascot persist as the frame brightens."
+      },
+      {
+        "row_id": "R02",
+        "center_frame": 143,
+        "verdict": "no_cut",
+        "observation": "The approval layout is already present at 142 and persists at 143 with the same headline, cards, and mascot."
+      },
+      {
+        "row_id": "R03",
+        "center_frame": 172,
+        "verdict": "no_cut",
+        "observation": "The frame dims at 172, but the approval headline, cards, and pink mascot remain in place."
+      },
+      {
+        "row_id": "R04",
+        "center_frame": 75,
+        "verdict": "no_cut",
+        "observation": "The pale handoff layout with its file card and hat-wearing mascot persists from 74 to 75."
+      },
+      {
+        "row_id": "R05",
+        "center_frame": 97,
+        "verdict": "hard_cut",
+        "observation": "The handoff headline and hat-wearing mascot are replaced by the morning headline and square green mascot."
+      },
+      {
+        "row_id": "R06",
+        "center_frame": 41,
+        "verdict": "hard_cut",
+        "observation": "The morning headline and schedule card switch to the handoff headline and stacked file cards."
+      },
+      {
+        "row_id": "R07",
+        "center_frame": 139,
+        "verdict": "hard_cut",
+        "observation": "The pale morning layout switches to the approval headline, stacked cards, and pink mascot at 139 despite the initially light exposure."
+      },
+      {
+        "row_id": "R08",
+        "center_frame": 194,
+        "verdict": "hard_cut",
+        "observation": "The dark approval layout and pink mascot are replaced by the pale handoff layout and hat-wearing mascot."
+      },
+      {
+        "row_id": "R09",
+        "center_frame": 210,
+        "verdict": "no_cut",
+        "observation": "The handoff headline, file cards, and hat-wearing mascot remain visible in the darkened center frame."
+      },
+      {
+        "row_id": "R10",
+        "center_frame": 178,
+        "verdict": "no_cut",
+        "observation": "The approval headline, stacked cards, and pink mascot stay in place from 177 to 178 as brightness changes."
+      },
+      {
+        "row_id": "R11",
+        "center_frame": 140,
+        "verdict": "no_cut",
+        "observation": "The approval headline and pink mascot are already visible at 139; the same layout grows darker at 140."
+      },
+      {
+        "row_id": "R12",
+        "center_frame": 141,
+        "verdict": "no_cut",
+        "observation": "The approval headline, overlapping cards, and pink mascot are present at both 140 and 141."
+      }
+    ]
+  },
+  "indices_sha256": "0a1a61330138dc457191a115da3fa1aa34b9de56d02b760469242e16453c84ad",
+  "png_sha256": [
+    "6ea1e93478bb5fb06d61dc5339714b9439c2005e7c6f2612fa5632e249d9594d",
+    "b583388c562fd54639cebe855ebb96aa2906f7e8cb93fb97e702654863b9bf4c",
+    "ceef6f39153600adc6ad13a505983d22de61b17df75f05e6ff42cc81079a0f0e"
+  ],
+  "concrete_native_render": {
+    "plan": "order shots 5,1,4 with reviewed cuts (instead of trusting native false cuts)",
+    "source_ranges_half_open": [
+      [
+        194,
+        242
+      ],
+      [
+        0,
+        41
+      ],
+      [
+        139,
+        194
+      ]
+    ],
+    "frames": 144,
+    "dimensions": [
+      640,
+      360
+    ],
+    "fps": 24,
+    "audio": "none",
+    "compare": "All 144 rendered vs expected source frames after area-downsampling to 160x90 RGB, 0-255 channel units; recompression is lossy. Not a full-resolution equivalence claim.",
+    "output_sha256": "aa661eefa3ce49450e092021b70a523e5fe93dba6e130cd45c4b551cc191ef89",
+    "raven_binary_sha256": "6fe103d6844893a891cdcefd923fe7226fbf7a8325a63ff35d948c6fc0934efd",
+    "mean_mae": 0.3070545792579651,
+    "worst_frame_mae": 0.616944432258606,
+    "psnr_average_mse_db": 49.84284011566401,
+    "wrong_chronological_mae": 60.694522857666016,
+    "expected_evidence_receipt": {
+      "schema": "rav.review-receipt.v1",
+      "source_sha256": "3a5c6606a42c36f1834b8a0cbed4213ee8c7d500f82d6504b897e7d81538db22",
+      "index_sha256": "0a1a61330138dc457191a115da3fa1aa34b9de56d02b760469242e16453c84ad",
+      "decisions_sha256": "474168b8f5370e15f6746a8879372d01f00724a64d16571c071c698cd8a420af",
+      "native_inspect_report_sha256": "c8bbb78235e32b210dc6ec4b5303e65069364d2e5e89c272a60b4b05cef63df3",
+      "native_binary_sha256": "6fe103d6844893a891cdcefd923fe7226fbf7a8325a63ff35d948c6fc0934efd",
+      "original_native_hard_candidates": [
+        139,
+        140,
+        141,
+        172,
+        194
+      ],
+      "accepted_cut_frames": [
+        41,
+        97,
+        139,
+        194
+      ],
+      "selected_shots_one_based": [
+        5,
+        1,
+        4
+      ],
+      "source_frames": 242,
+      "audio_stream_present": false,
+      "output_audio": "mute",
+      "decisions": [
+        {
+          "row_id": "R01",
+          "center_frame": 179,
+          "verdict": "no_cut",
+          "observation": "The approval headline, stacked cards, and pink mascot persist as the frame brightens."
+        },
+        {
+          "row_id": "R02",
+          "center_frame": 143,
+          "verdict": "no_cut",
+          "observation": "The approval layout is already present at 142 and persists at 143 with the same headline, cards, and mascot."
+        },
+        {
+          "row_id": "R03",
+          "center_frame": 172,
+          "verdict": "no_cut",
+          "observation": "The frame dims at 172, but the approval headline, cards, and pink mascot remain in place."
+        },
+        {
+          "row_id": "R04",
+          "center_frame": 75,
+          "verdict": "no_cut",
+          "observation": "The pale handoff layout with its file card and hat-wearing mascot persists from 74 to 75."
+        },
+        {
+          "row_id": "R05",
+          "center_frame": 97,
+          "verdict": "hard_cut",
+          "observation": "The handoff headline and hat-wearing mascot are replaced by the morning headline and square green mascot."
+        },
+        {
+          "row_id": "R06",
+          "center_frame": 41,
+          "verdict": "hard_cut",
+          "observation": "The morning headline and schedule card switch to the handoff headline and stacked file cards."
+        },
+        {
+          "row_id": "R07",
+          "center_frame": 139,
+          "verdict": "hard_cut",
+          "observation": "The pale morning layout switches to the approval headline, stacked cards, and pink mascot at 139 despite the initially light exposure."
+        },
+        {
+          "row_id": "R08",
+          "center_frame": 194,
+          "verdict": "hard_cut",
+          "observation": "The dark approval layout and pink mascot are replaced by the pale handoff layout and hat-wearing mascot."
+        },
+        {
+          "row_id": "R09",
+          "center_frame": 210,
+          "verdict": "no_cut",
+          "observation": "The handoff headline, file cards, and hat-wearing mascot remain visible in the darkened center frame."
+        },
+        {
+          "row_id": "R10",
+          "center_frame": 178,
+          "verdict": "no_cut",
+          "observation": "The approval headline, stacked cards, and pink mascot stay in place from 177 to 178 as brightness changes."
+        },
+        {
+          "row_id": "R11",
+          "center_frame": 140,
+          "verdict": "no_cut",
+          "observation": "The approval headline and pink mascot are already visible at 139; the same layout grows darker at 140."
+        },
+        {
+          "row_id": "R12",
+          "center_frame": 141,
+          "verdict": "no_cut",
+          "observation": "The approval headline, overlapping cards, and pink mascot are present at both 140 and 141."
+        }
+      ],
+      "plan_sha256": "eb7c5f0b8f464135e16d0623deaf5452ad38243285dc8c81c8582871e6fc062c",
+      "scope": "Only the reviewed windows were adjudicated. Source files and original detector evidence were not modified."
+    }
+  }
+}

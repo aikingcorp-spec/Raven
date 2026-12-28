@@ -1,0 +1,31 @@
+{
+  "method": "same edited 90 frames, 2 opaque PPM layers, 960x540 at 30fps, H.264; one warmup plus 5 alternating fresh processes each; times exclude frame hash",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "ffmpeg": "ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+  "source_sha256": "9509e6e7990c70953744c301080a7fea77c9bc2201425141623be98284a5ac58",
+  "plan_sha256": "38812382d04ffbd5a836174d4cb17f53806de9e0431fdc7fbaba8f25d0505535",
+  "decoded_pixel_hash": "SHA256=c498d2fea2bf9a6464c4b747bf4da4c8e384be8e2f1c52c71853ec44f2af7f82",
+  "encoded_file_identical": true,
+  "baseline": {
+    "exe_sha256": "5956b903968f30bd2df48ea0fb7006fe4029ac5f6159a7d47c9332154bd66a81",
+    "times_s": [
+      1.235465,
+      1.11391,
+      1.206606,
+      1.284362,
+      1.44576
+    ],
+    "median_s": 1.235465
+  },
+  "candidate": {
+    "exe_sha256": "a00e0328b3c096b0490fc2906585e4ed0ee7c77ecd771af112edcb238d20cdd6",
+    "times_s": [
+      0.637898,
+      0.575396,
+      0.617791,
+      0.773891,
+      0.821176
+    ],
+    "median_s": 0.637898
+  }
+}

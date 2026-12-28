@@ -1,0 +1,473 @@
+{
+  "source_sha256": {
+    "a.mp4": "0c9770ed18604c90ff550cd4ca9ece2350ced271ea9b1fd76510920b9f5c28c0",
+    "b.mp4": "758aa3ed08bbcd8ef783a7ebab3e89439eec11e5796621fab546c149d6b8e37f",
+    "ntsc-a.mp4": "b20ca1f41c08fa402b607077c9a7cda6d8cc737f38f96b01741de3702ba209b6",
+    "ntsc-b.mp4": "36c46100e67b91ba7f48943a7134a0d87c513e7db9ca91991a83f474cc5694c6",
+    "ntsc-picture.mp4": "6d1691ed87f12dcc9129648b458e425eb4e093f05856addcf3433bf4b760209c",
+    "video.mp4": "e1d61ec1ec527ebfb0906c741caed96b32b8f89b99eafea8e5701d7387b7d37e"
+  },
+  "renderer_sha256": {
+    "cached": "c21549ffb024d4196ead2cce8dba93893d925744fe72eee92c50b522dbdd34fb",
+    "linear": "c21549ffb024d4196ead2cce8dba93893d925744fe72eee92c50b522dbdd34fb"
+  },
+  "os": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "linear_audio_labels": [
+    "linear"
+  ],
+  "method": "Compiler link wrapper counts libav successful AAC receive_frame and nb_samples, separately from video; Linux VmHWM read inside each isolated render process before exit; wall from individual processes. Source PCM-window bytes count excludes interleaved overlaps already seen on the same source. Source contains isolated deterministic noise pulses only.",
+  "unmodified_raven_sha256": "7d630cac58ccefe74e9248c3a365022b7c5b9d9c49566ca51ce518bcffc445ac",
+  "main.o_sha256": "29f268dd662e8564e67f1d24ebc195a8894f60cc0e9d40e5fec9b71a199aba69",
+  "libravkernel.so_sha256": "b7031d8feea31293ed06ce79603b51627ce4598dbd0f735ff6045ba5f2d348a5",
+  "timing": "Each native process includes ingest/decoder/composition/filterbank/AAC and H264 encoding/muxing. Wall time on shared machine; no speed claim for other material. Unreported libav internal allocations are not included in cached PCM bytes; peak_RSS is total Linux VmHWM at render exit.",
+  "cases": {
+    "early-control": {
+      "fps": "30",
+      "sample_rate": 48000,
+      "frames": 60,
+      "nominal_output_samples_per_channel": 96000,
+      "union_needed_samples_per_channel": 96000,
+      "union_float_stereo_MiB": 0.7324,
+      "mp4_sha256": "06410a26b0d985437f1083bad95bc646aad7b51ba5d2e7bc6d278447af96a99a",
+      "pcm_sha256": "a30d856c14d46035ee7b7d0df4d2a7f5f5df96293f83ac2b5b5425ba3fe79171",
+      "video_yuv_sha256": "9df28db4cfaca7ef787a9b3d965d3fc32b3b523858df3492e0b1cf8431ed8236",
+      "legacy_build_whole_file_pixel_pcm_independent_match": true,
+      "cached": {
+        "actual_decoded_aac_blocks": 108,
+        "actual_decoded_aac_samples_per_channel": 110592,
+        "actual_decoded_video_frames": 70,
+        "cached_pcm_bytes": 0,
+        "cached_sources": 0,
+        "window_cache_hits": 0,
+        "over_budget_streamed_sources": 0,
+        "wall_s": [
+          0.72557,
+          0.221308,
+          0.236948
+        ],
+        "median_wall_s": 0.236948,
+        "cpu_s": [
+          0.728781,
+          0.281955,
+          0.282596
+        ],
+        "peak_rss_MiB": [
+          41.164,
+          41.258,
+          41.113
+        ]
+      },
+      "linear": {
+        "actual_decoded_aac_blocks": 108,
+        "actual_decoded_aac_samples_per_channel": 110592,
+        "actual_decoded_video_frames": 70,
+        "cached_pcm_bytes": 0,
+        "cached_sources": 0,
+        "window_cache_hits": 0,
+        "over_budget_streamed_sources": 0,
+        "wall_s": [
+          0.435955,
+          0.180424,
+          0.2412
+        ],
+        "median_wall_s": 0.2412,
+        "cpu_s": [
+          0.470928,
+          0.22943,
+          0.29064
+        ],
+        "peak_rss_MiB": [
+          41.383,
+          41.004,
+          41.23
+        ]
+      },
+      "aac_blocks_reduction_factor": 1.0,
+      "wall_median_ratio_linear_over_cached": 1.01794
+    },
+    "single-tail": {
+      "fps": "30",
+      "sample_rate": 48000,
+      "frames": 24,
+      "nominal_output_samples_per_channel": 38400,
+      "union_needed_samples_per_channel": 38400,
+      "union_float_stereo_MiB": 0.293,
+      "mp4_sha256": "c46e0c0fd75fffac133ac8243fa956d297653de4de9823e93129118769875060",
+      "pcm_sha256": "3ea496ffd476d9d6dd3fb8bd84e5e944fd5adae02465d0c537c71ef780b928d1",
+      "video_yuv_sha256": "0f04586eed1fa7750d49008198c5f4d3db682672a95e96ad9c343817911d4679",
+      "legacy_build_whole_file_pixel_pcm_independent_match": true,
+      "cached": {
+        "actual_decoded_aac_blocks": 5491,
+        "actual_decoded_aac_samples_per_channel": 5622784,
+        "actual_decoded_video_frames": 35,
+        "cached_pcm_bytes": 0,
+        "cached_sources": 0,
+        "window_cache_hits": 0,
+        "over_budget_streamed_sources": 0,
+        "wall_s": [
+          0.372224,
+          0.389571,
+          0.247948
+        ],
+        "median_wall_s": 0.372224,
+        "cpu_s": [
+          0.379939,
+          0.404473,
+          0.258393
+        ],
+        "peak_rss_MiB": [
+          41.172,
+          40.738,
+          40.922
+        ]
+      },
+      "linear": {
+        "actual_decoded_aac_blocks": 5491,
+        "actual_decoded_aac_samples_per_channel": 5622784,
+        "actual_decoded_video_frames": 35,
+        "cached_pcm_bytes": 0,
+        "cached_sources": 0,
+        "window_cache_hits": 0,
+        "over_budget_streamed_sources": 0,
+        "wall_s": [
+          0.550696,
+          0.363342,
+          0.441877
+        ],
+        "median_wall_s": 0.441877,
+        "cpu_s": [
+          0.517515,
+          0.389779,
+          0.463159
+        ],
+        "peak_rss_MiB": [
+          40.891,
+          41.07,
+          41.023
+        ]
+      },
+      "aac_blocks_reduction_factor": 1.0,
+      "wall_median_ratio_linear_over_cached": 1.18713
+    },
+    "same-eight-tail": {
+      "fps": "30",
+      "sample_rate": 48000,
+      "frames": 96,
+      "nominal_output_samples_per_channel": 153600,
+      "union_needed_samples_per_channel": 76800,
+      "union_float_stereo_MiB": 0.5859,
+      "mp4_sha256": "a96e2df480a69a44968f6f14a0393f61e03fa211fc60e5f29eb3962d74384178",
+      "pcm_sha256": "45b49abee3c64f8c9fb1cf6b99c09849160d0ac8400e49811c873d8ca9ce8803",
+      "video_yuv_sha256": "d4f2b12dc499c28d298239242f7a4ecbf7a623213be6b4adb3b9a2220e394eee",
+      "legacy_build_whole_file_pixel_pcm_independent_match": true,
+      "cached": {
+        "actual_decoded_aac_blocks": 5519,
+        "actual_decoded_aac_samples_per_channel": 5651456,
+        "actual_decoded_video_frames": 311,
+        "cached_pcm_bytes": 614400,
+        "cached_sources": 1,
+        "window_cache_hits": 7,
+        "over_budget_streamed_sources": 0,
+        "wall_s": [
+          1.185614,
+          1.275536,
+          0.306499
+        ],
+        "median_wall_s": 1.185614,
+        "cpu_s": [
+          1.042272,
+          1.408143,
+          0.407025
+        ],
+        "peak_rss_MiB": [
+          47.887,
+          48.09,
+          47.82
+        ]
+      },
+      "linear": {
+        "actual_decoded_aac_blocks": 43108,
+        "actual_decoded_aac_samples_per_channel": 44142592,
+        "actual_decoded_video_frames": 318,
+        "cached_pcm_bytes": 0,
+        "cached_sources": 0,
+        "window_cache_hits": 0,
+        "over_budget_streamed_sources": 0,
+        "wall_s": [
+          1.382417,
+          1.458821,
+          1.162744
+        ],
+        "median_wall_s": 1.382417,
+        "cpu_s": [
+          1.597395,
+          1.487977,
+          1.358834
+        ],
+        "peak_rss_MiB": [
+          52.43,
+          51.473,
+          51.887
+        ]
+      },
+      "aac_blocks_reduction_factor": 7.81084,
+      "wall_median_ratio_linear_over_cached": 1.16599
+    },
+    "intercut-overlap": {
+      "fps": "30",
+      "sample_rate": 48000,
+      "frames": 177,
+      "nominal_output_samples_per_channel": 283200,
+      "union_needed_samples_per_channel": 112000,
+      "union_float_stereo_MiB": 0.8545,
+      "mp4_sha256": "3b414230e98e3da2a5ac89390f3398ac10b7134a65693dac9be6297510a0cd9e",
+      "pcm_sha256": "f9d411773d61bd23340aa3f07f3544de5e6a40f43c1b0c07888c2a15b5542234",
+      "video_yuv_sha256": "c8c3aede994ac0820385b52a97f0dc84fcae72558943f9942fea49525c77031b",
+      "legacy_build_whole_file_pixel_pcm_independent_match": true,
+      "cached": {
+        "actual_decoded_aac_blocks": 10829,
+        "actual_decoded_aac_samples_per_channel": 11088896,
+        "actual_decoded_video_frames": 304,
+        "cached_pcm_bytes": 896000,
+        "cached_sources": 2,
+        "window_cache_hits": 6,
+        "over_budget_streamed_sources": 0,
+        "wall_s": [
+          0.813368,
+          0.874297,
+          0.587769
+        ],
+        "median_wall_s": 0.813368,
+        "cpu_s": [
+          0.972391,
+          1.140923,
+          0.728831
+        ],
+        "peak_rss_MiB": [
+          54.02,
+          53.918,
+          53.656
+        ]
+      },
+      "linear": {
+        "actual_decoded_aac_blocks": 43130,
+        "actual_decoded_aac_samples_per_channel": 44165120,
+        "actual_decoded_video_frames": 310,
+        "cached_pcm_bytes": 0,
+        "cached_sources": 0,
+        "window_cache_hits": 0,
+        "over_budget_streamed_sources": 0,
+        "wall_s": [
+          1.647685,
+          1.709154,
+          1.029561
+        ],
+        "median_wall_s": 1.647685,
+        "cpu_s": [
+          1.911718,
+          1.833306,
+          1.190678
+        ],
+        "peak_rss_MiB": [
+          61.371,
+          60.645,
+          60.898
+        ]
+      },
+      "aac_blocks_reduction_factor": 3.98282,
+      "wall_median_ratio_linear_over_cached": 2.02576
+    },
+    "overbudget": {
+      "fps": "30",
+      "sample_rate": 48000,
+      "frames": 3435,
+      "nominal_output_samples_per_channel": 5496000,
+      "union_needed_samples_per_channel": 5496000,
+      "union_float_stereo_MiB": 41.9312,
+      "mp4_sha256": "1fdc0c02d6c6ecd8aecd97228e5d8a404cce9bd0b5b0edebcf04c0830a059abc",
+      "pcm_sha256": "3688f7dbba949ed2b16a7c95318785a372efbd448155e243a6145d07754f4a44",
+      "video_yuv_sha256": "77dbca1242a42238fe1162761dcb2d74db841ed3fa687c719341c13b8ad45d79",
+      "legacy_build_whole_file_pixel_pcm_independent_match": true,
+      "cached": {
+        "actual_decoded_aac_blocks": 7689,
+        "actual_decoded_aac_samples_per_channel": 7873536,
+        "actual_decoded_video_frames": 3452,
+        "cached_pcm_bytes": 0,
+        "cached_sources": 0,
+        "window_cache_hits": 0,
+        "over_budget_streamed_sources": 1,
+        "wall_s": [
+          9.370254,
+          7.788391,
+          6.428979
+        ],
+        "median_wall_s": 7.788391,
+        "cpu_s": [
+          12.099446,
+          11.016699,
+          9.458863
+        ],
+        "peak_rss_MiB": [
+          51.609,
+          51.199,
+          51.328
+        ]
+      },
+      "linear": {
+        "actual_decoded_aac_blocks": 7689,
+        "actual_decoded_aac_samples_per_channel": 7873536,
+        "actual_decoded_video_frames": 3452,
+        "cached_pcm_bytes": 0,
+        "cached_sources": 0,
+        "window_cache_hits": 0,
+        "over_budget_streamed_sources": 0,
+        "wall_s": [
+          8.42273,
+          8.959086,
+          6.050981
+        ],
+        "median_wall_s": 8.42273,
+        "cpu_s": [
+          11.058495,
+          12.130786,
+          8.849336
+        ],
+        "peak_rss_MiB": [
+          52.34,
+          51.965,
+          51.336
+        ]
+      },
+      "aac_blocks_reduction_factor": 1.0,
+      "wall_median_ratio_linear_over_cached": 1.08145
+    },
+    "shared-budget": {
+      "fps": "30",
+      "sample_rate": 48000,
+      "frames": 2764,
+      "nominal_output_samples_per_channel": 4422400,
+      "union_needed_samples_per_channel": 4400000,
+      "union_float_stereo_MiB": 33.5693,
+      "mp4_sha256": "52a15124f77dc217a85d03372556fac694194248c85e39fbea3e55c67077c70c",
+      "pcm_sha256": "56a732c341737ac7b02f368825ca4de02c5a15492fc1f750e20cbbf0c3335cbc",
+      "video_yuv_sha256": "ab098bb31eaf2823805383d972698fe6ac6dbd8f7687a1d68bf27df111eb49da",
+      "legacy_build_whole_file_pixel_pcm_independent_match": true,
+      "cached": {
+        "actual_decoded_aac_blocks": 9679,
+        "actual_decoded_aac_samples_per_channel": 9911296,
+        "actual_decoded_video_frames": 2832,
+        "cached_pcm_bytes": 17536000,
+        "cached_sources": 1,
+        "window_cache_hits": 1,
+        "over_budget_streamed_sources": 1,
+        "wall_s": [
+          8.151388,
+          6.778755,
+          5.558803
+        ],
+        "median_wall_s": 6.778755,
+        "cpu_s": [
+          10.407041,
+          10.117189,
+          7.799948
+        ],
+        "peak_rss_MiB": [
+          70.117,
+          67.953,
+          69.215
+        ]
+      },
+      "linear": {
+        "actual_decoded_aac_blocks": 11406,
+        "actual_decoded_aac_samples_per_channel": 11679744,
+        "actual_decoded_video_frames": 2833,
+        "cached_pcm_bytes": 0,
+        "cached_sources": 0,
+        "window_cache_hits": 0,
+        "over_budget_streamed_sources": 0,
+        "wall_s": [
+          7.239115,
+          8.584798,
+          4.940972
+        ],
+        "median_wall_s": 7.239115,
+        "cpu_s": [
+          8.994047,
+          11.941365,
+          7.089849
+        ],
+        "peak_rss_MiB": [
+          51.426,
+          52.59,
+          52.211
+        ]
+      },
+      "aac_blocks_reduction_factor": 1.17843,
+      "wall_median_ratio_linear_over_cached": 1.06791
+    },
+    "fractional-offset": {
+      "fps": "30000/1001",
+      "sample_rate": 44100,
+      "frames": 130,
+      "nominal_output_samples_per_channel": 191291,
+      "union_needed_samples_per_channel": 125075,
+      "union_float_stereo_MiB": 0.9542,
+      "mp4_sha256": "ee7bffc8aabf34102ad5880293b8bd2b4f215ada1d4968aca6b0d07aee404098",
+      "pcm_sha256": "637662b9de95dff7d0f89464c6ea1eec4764a635aaae9356ed127deda3f06092",
+      "video_yuv_sha256": "15aa1da2198f330069fcbfaf868f79cf08bb995e07d160bc013c5946ce747e34",
+      "legacy_build_whole_file_pixel_pcm_independent_match": true,
+      "cached": {
+        "actual_decoded_aac_blocks": 7946,
+        "actual_decoded_aac_samples_per_channel": 8136704,
+        "actual_decoded_video_frames": 11041,
+        "cached_pcm_bytes": 1000592,
+        "cached_sources": 2,
+        "window_cache_hits": 6,
+        "over_budget_streamed_sources": 0,
+        "wall_s": [
+          3.392544,
+          2.39986,
+          2.105983
+        ],
+        "median_wall_s": 2.39986,
+        "cpu_s": [
+          4.234008,
+          3.902335,
+          3.52641
+        ],
+        "peak_rss_MiB": [
+          53.508,
+          53.383,
+          52.945
+        ]
+      },
+      "linear": {
+        "actual_decoded_aac_blocks": 31312,
+        "actual_decoded_aac_samples_per_channel": 32063488,
+        "actual_decoded_video_frames": 11047,
+        "cached_pcm_bytes": 0,
+        "cached_sources": 0,
+        "window_cache_hits": 0,
+        "over_budget_streamed_sources": 0,
+        "wall_s": [
+          4.564909,
+          2.188136,
+          2.447703
+        ],
+        "median_wall_s": 2.447703,
+        "cpu_s": [
+          5.687172,
+          3.68301,
+          3.804249
+        ],
+        "peak_rss_MiB": [
+          61.598,
+          59.965,
+          60.797
+        ]
+      },
+      "aac_blocks_reduction_factor": 3.9406,
+      "wall_median_ratio_linear_over_cached": 1.01994
+    }
+  }
+}

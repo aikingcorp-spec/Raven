@@ -1,0 +1,153 @@
+[
+  {
+    "id": "high-key-flash",
+    "fixture_sha256": "e54a6785c3b60263d0c551b6e6a2fe7c1abc866f01bc58f9f63cc3c435a6bdd5",
+    "expected_cuts": [],
+    "detected_cuts": [],
+    "expected_flashes": [
+      30
+    ],
+    "detected_flashes": [
+      30
+    ],
+    "pass": true,
+    "hyperframes_cuts": [],
+    "hyperframes_non_cuts": [
+      {
+        "t": 1.25,
+        "kind": "flash"
+      }
+    ]
+  },
+  {
+    "id": "chroma-two-cuts",
+    "fixture_sha256": "1e7a1bb698775486a37dc80982c8ea2db04f5cf40d7a67b51326ef199376206f",
+    "expected_cuts": [
+      13,
+      58
+    ],
+    "detected_cuts": [
+      13,
+      58
+    ],
+    "expected_flashes": [],
+    "detected_flashes": [],
+    "pass": true,
+    "hyperframes_cuts": [],
+    "hyperframes_non_cuts": []
+  },
+  {
+    "id": "continuous-pan",
+    "fixture_sha256": "db49f0eb20b29816941cde076645237c0316ce80efe04e88e0adb8dc4777ca9f",
+    "expected_cuts": [],
+    "detected_cuts": [],
+    "expected_flashes": [],
+    "detected_flashes": [],
+    "pass": true,
+    "hyperframes_cuts": [],
+    "hyperframes_non_cuts": []
+  },
+  {
+    "id": "slow-fade",
+    "fixture_sha256": "9d89632634b12ccb5d3f4202c3117a15637ff0d7858b743688144a41d3077824",
+    "expected_cuts": [],
+    "detected_cuts": [],
+    "expected_flashes": [],
+    "detected_flashes": [],
+    "pass": true,
+    "hyperframes_cuts": [],
+    "hyperframes_non_cuts": []
+  },
+  {
+    "id": "camera-cut-in-motion",
+    "fixture_sha256": "44ee05ada9a8dc2325b6e573e926ef8df1f30388a328e30d91087fd6a54be7b8",
+    "expected_cuts": [
+      77
+    ],
+    "detected_cuts": [
+      77
+    ],
+    "expected_flashes": [],
+    "detected_flashes": [],
+    "pass": true,
+    "hyperframes_cuts": [
+      77
+    ],
+    "hyperframes_non_cuts": []
+  },
+  {
+    "id": "small-ui-popup",
+    "fixture_sha256": "350baf58e09deec93da4ad9548651bffd3fdba1e4c0dd5b7bbdd493f7044b318",
+    "expected_cuts": [],
+    "detected_cuts": [],
+    "expected_flashes": [],
+    "detected_flashes": [],
+    "pass": true,
+    "hyperframes_cuts": [],
+    "hyperframes_non_cuts": []
+  },
+  {
+    "id": "short-black-cutaway",
+    "fixture_sha256": "496e12fcc6b34546ab4484c8cc47010450c04866a9e880676ed333784dcd2115",
+    "expected_cuts": [
+      25,
+      30
+    ],
+    "detected_cuts": [
+      25,
+      30
+    ],
+    "expected_flashes": [],
+    "detected_flashes": [],
+    "pass": true,
+    "hyperframes_cuts": [
+      25,
+      30
+    ],
+    "hyperframes_non_cuts": []
+  },
+  {
+    "id": "first-and-final-cut",
+    "fixture_sha256": "13c5b2c0a4c30b6ae2eaacb201f2a8ffcf7982ee3f888537e3dbc72bb05cebb3",
+    "expected_cuts": [
+      1,
+      38
+    ],
+    "detected_cuts": [
+      1,
+      38
+    ],
+    "expected_flashes": [],
+    "detected_flashes": [],
+    "pass": true,
+    "hyperframes_cuts": [
+      1,
+      38
+    ],
+    "hyperframes_non_cuts": []
+  },
+  {
+    "id": "two-frame-flash",
+    "fixture_sha256": "5bbe34b7e31fb0da2fed9035444e88a77fe6f260af2668c8fdd47a36a51b96e0",
+    "expected_cuts": [],
+    "detected_cuts": [],
+    "expected_flashes": [
+      35
+    ],
+    "detected_flashes": [
+      35
+    ],
+    "pass": true,
+    "hyperframes_cuts": [],
+    "hyperframes_non_cuts": [
+      {
+        "t": 1.167,
+        "kind": "flash"
+      },
+      {
+        "t": 1.233,
+        "kind": "flash"
+      }
+    ]
+  }
+]

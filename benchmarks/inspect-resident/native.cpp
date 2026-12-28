@@ -1,0 +1,2 @@
+#include "inspect.hpp"
+int main(){std::string path;while(std::getline(std::cin,path)){try{auto now=std::chrono::steady_clock::now();auto j=ravinspect::inspect_file(path);std::vector<int> cuts;for(auto& k:j["cuts"])cuts.push_back(k.at("frame"));std::cout<<Json{{"secs",std::chrono::duration<double>(std::chrono::steady_clock::now()-now).count()},{"cuts",cuts}}.dump()<<std::endl;}catch(const std::exception&e){std::cout<<Json{{"error",e.what()}}.dump()<<std::endl;}}}
