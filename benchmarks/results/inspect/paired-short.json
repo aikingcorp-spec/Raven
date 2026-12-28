@@ -1,0 +1,266 @@
+{
+  "method": "paired-local-cut-cli/v1",
+  "source_sha256": "b1fc4666a9407e0fdb5412ae8dc04981edbaf10e7d905ef1ab3265ff6f7c591b",
+  "raven_sha256": "07fc53405fefd096d39bd55970e287ce182c9c65bbd63a3092688a515e0733c7",
+  "hyperframes": {
+    "version": "0.10.80",
+    "updateAvailable": false
+  },
+  "cpus": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "system": {
+    "system": "Linux",
+    "release": "6.18.64",
+    "version": "#1 SMP Fri Nov 20 00:21:14 UTC 2026",
+    "machine": "x86_64",
+    "processor": ""
+  },
+  "pairs": 9,
+  "results": [
+    {
+      "pair": 1,
+      "tool": "raven",
+      "wall_s": 0.098633041,
+      "peak_rss_kib": 29772,
+      "cuts": [
+        60,
+        123
+      ],
+      "user_s": 0.097008,
+      "sys_s": 0.039660999999999995
+    },
+    {
+      "pair": 1,
+      "tool": "hyperframes",
+      "wall_s": 0.868970522,
+      "peak_rss_kib": 96132,
+      "cuts": [
+        60,
+        123
+      ],
+      "user_s": 0.7727299999999999,
+      "sys_s": 0.26764299999999996
+    },
+    {
+      "pair": 2,
+      "tool": "hyperframes",
+      "wall_s": 0.957768572,
+      "peak_rss_kib": 95584,
+      "cuts": [
+        60,
+        123
+      ],
+      "user_s": 0.8301149999999999,
+      "sys_s": 0.304973
+    },
+    {
+      "pair": 2,
+      "tool": "raven",
+      "wall_s": 0.096291372,
+      "peak_rss_kib": 29908,
+      "cuts": [
+        60,
+        123
+      ],
+      "user_s": 0.09522399999999999,
+      "sys_s": 0.033188999999999996
+    },
+    {
+      "pair": 3,
+      "tool": "raven",
+      "wall_s": 0.081044031,
+      "peak_rss_kib": 29800,
+      "cuts": [
+        60,
+        123
+      ],
+      "user_s": 0.09593399999999999,
+      "sys_s": 0.022133999999999997
+    },
+    {
+      "pair": 3,
+      "tool": "hyperframes",
+      "wall_s": 1.003941933,
+      "peak_rss_kib": 95156,
+      "cuts": [
+        60,
+        123
+      ],
+      "user_s": 0.824631,
+      "sys_s": 0.380394
+    },
+    {
+      "pair": 4,
+      "tool": "hyperframes",
+      "wall_s": 0.987591302,
+      "peak_rss_kib": 96372,
+      "cuts": [
+        60,
+        123
+      ],
+      "user_s": 0.7958339999999999,
+      "sys_s": 0.33152
+    },
+    {
+      "pair": 4,
+      "tool": "raven",
+      "wall_s": 0.147453456,
+      "peak_rss_kib": 29892,
+      "cuts": [
+        60,
+        123
+      ],
+      "user_s": 0.091234,
+      "sys_s": 0.05037
+    },
+    {
+      "pair": 5,
+      "tool": "raven",
+      "wall_s": 0.127154625,
+      "peak_rss_kib": 29800,
+      "cuts": [
+        60,
+        123
+      ],
+      "user_s": 0.128691,
+      "sys_s": 0.02751
+    },
+    {
+      "pair": 5,
+      "tool": "hyperframes",
+      "wall_s": 0.936498153,
+      "peak_rss_kib": 96140,
+      "cuts": [
+        60,
+        123
+      ],
+      "user_s": 0.844752,
+      "sys_s": 0.247715
+    },
+    {
+      "pair": 6,
+      "tool": "hyperframes",
+      "wall_s": 1.025054981,
+      "peak_rss_kib": 96124,
+      "cuts": [
+        60,
+        123
+      ],
+      "user_s": 0.9350339999999999,
+      "sys_s": 0.257612
+    },
+    {
+      "pair": 6,
+      "tool": "raven",
+      "wall_s": 0.124780157,
+      "peak_rss_kib": 30024,
+      "cuts": [
+        60,
+        123
+      ],
+      "user_s": 0.12247599999999999,
+      "sys_s": 0.034839999999999996
+    },
+    {
+      "pair": 7,
+      "tool": "raven",
+      "wall_s": 0.116791399,
+      "peak_rss_kib": 29928,
+      "cuts": [
+        60,
+        123
+      ],
+      "user_s": 0.11337399999999999,
+      "sys_s": 0.041148
+    },
+    {
+      "pair": 7,
+      "tool": "hyperframes",
+      "wall_s": 0.947631329,
+      "peak_rss_kib": 93912,
+      "cuts": [
+        60,
+        123
+      ],
+      "user_s": 0.893021,
+      "sys_s": 0.276532
+    },
+    {
+      "pair": 8,
+      "tool": "hyperframes",
+      "wall_s": 0.993345035,
+      "peak_rss_kib": 95820,
+      "cuts": [
+        60,
+        123
+      ],
+      "user_s": 0.940098,
+      "sys_s": 0.24858799999999998
+    },
+    {
+      "pair": 8,
+      "tool": "raven",
+      "wall_s": 0.09067949,
+      "peak_rss_kib": 29768,
+      "cuts": [
+        60,
+        123
+      ],
+      "user_s": 0.108305,
+      "sys_s": 0.019252
+    },
+    {
+      "pair": 9,
+      "tool": "raven",
+      "wall_s": 0.090925292,
+      "peak_rss_kib": 29648,
+      "cuts": [
+        60,
+        123
+      ],
+      "user_s": 0.093619,
+      "sys_s": 0.038022
+    },
+    {
+      "pair": 9,
+      "tool": "hyperframes",
+      "wall_s": 1.056281737,
+      "peak_rss_kib": 95616,
+      "cuts": [
+        60,
+        123
+      ],
+      "user_s": 0.9795349999999999,
+      "sys_s": 0.305341
+    }
+  ],
+  "summary": {
+    "raven": {
+      "median_wall_s": 0.098633041,
+      "p95_wall_s": 0.147453456,
+      "median_peak_rss_kib": 29800,
+      "max_peak_rss_kib": 30024,
+      "cuts": [
+        60,
+        123
+      ]
+    },
+    "hyperframes": {
+      "median_wall_s": 0.987591302,
+      "p95_wall_s": 1.056281737,
+      "median_peak_rss_kib": 95820,
+      "max_peak_rss_kib": 96372,
+      "cuts": [
+        60,
+        123
+      ]
+    }
+  },
+  "caveat": "End-to-end cut command only; default decoder threading and duties differ. No contact sheets rendered. SSIM, reconstruction, and agent quality not measured.",
+  "host_cpu_model": "AMD EPYC 7763",
+  "native_revision": "v1 pre-VFR, individual file SHA and binary digest recorded; not current VFR build"
+}

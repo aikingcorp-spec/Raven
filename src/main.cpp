@@ -2,6 +2,7 @@
 
 #include "compose.hpp"
 #include "edit_schema.hpp"
+#include "follow.hpp"
 #include "inspect.hpp"
 #include "track.hpp"
 
@@ -12,6 +13,7 @@ static constexpr const char *help_text =
     "  rav transfer TIMELINE.json NEW.json INDEX FRAME [INDEX FRAME ...]\n"
     "  rav render TARGET TIMELINE.json OUT.mp4\n"
     "  rav track REF TRACK.json Y U V [TOLERANCE] [--dense]\n"
+    "  rav follow REF TRACK.json FRAME X Y W H\n"
     "  rav validate TRACK.json | EDIT.json\n"
     "  rav compose EDIT.json OUT.mp4\n"
     "  rav stamp TARGET TRACK.json ASSET.ppm OUT.mp4\n"
@@ -19,10 +21,12 @@ static constexpr const char *help_text =
 
 static void write_new_json(const char *path, const Json &j) {
   require(!filesystem::exists(path), "output exists, choose a new filename");
-  ofstream out(path);
+  NewOutput result(path);
+  ofstream out(result.path());
   out << j.dump(2) << '\n';
   out.close();
   require(bool(out), "cannot write JSON");
+  result.publish();
 }
 static int motion_command(int argc, char **argv) {
   const string cmd = argc > 1 ? argv[1] : "";
@@ -48,6 +52,23 @@ static int motion_command(int argc, char **argv) {
     require(!filesystem::exists(argv[3]), "output exists");
     write_new_json(argv[3],
                    ravinspect::inspect_file(argv[2], argc == 5 ? argv[4] : ""));
+    return 0;
+  }
+  if (cmd == "follow") {
+    require(argc == 9, "rav follow REF TRACK.json FRAME X Y W H");
+    require(!filesystem::exists(argv[3]), "output exists");
+    int seed = ravtrack::bounded(argv[4], 0, 999999);
+    std::array<double, 4> b{};
+    for (int i = 0; i < 4; i++) {
+      std::string arg(argv[i + 5]);
+      size_t consumed = 0;
+      b[i] = std::stod(arg, &consumed);
+      require(consumed == arg.size() && std::isfinite(b[i]),
+              "invalid seed coordinate");
+    }
+    auto track = ravfollow::follow_file(argv[2], seed, b);
+    write_new_json(argv[3], track);
+    cout << track.at("summary").dump() << std::endl;
     return 0;
   }
   if (cmd == "track") {
@@ -101,27 +122,13 @@ static int motion_command(int argc, char **argv) {
     require(argc == 6, "rav stamp TARGET TRACK.json ASSET.ppm OUT.mp4");
     require(!filesystem::exists(argv[5]), "output exists");
     auto p = ravtrack::parse(Json::parse(ifstream(argv[3])));
-    // Stage output in the destination directory, publishing only after the
-    // entire target is checked.
-    auto tmp = filesystem::path(string(argv[5]) + ".raven-part");
-    require(!filesystem::exists(tmp), "staging file already exists");
-    struct Staging {
-      filesystem::path path;
-      bool owned = false;
-      ~Staging() {
-        if (owned) {
-          error_code ec;
-          filesystem::remove(path, ec);
-        }
-      }
-    } staging{tmp};
+    NewOutput result(argv[5]);
     {
       Media m;
       m.open(argv[2]);
       require(abs(av_q2d(m.fps) - p.fps) < .0001, "track/target fps mismatch");
       auto asset = ravtrack::read_ppm(argv[4], m.dec);
-      m.output(tmp.string().c_str());
-      staging.owned = true;
+      m.output(result.path().string().c_str());
       m.run([&](AVFrame *f, int n) {
         require(n < p.frames, "target longer than track");
         ravtrack::Bounds b;
@@ -132,10 +139,9 @@ static int motion_command(int argc, char **argv) {
         }
       });
       require(m.count == p.frames, "target shorter than track");
+      m.close_output();
     }
-    require(!filesystem::exists(argv[5]), "output appeared during render");
-    filesystem::rename(tmp, argv[5]);
-    staging.owned = false;
+    result.publish();
     cout << "frames=" << p.frames << " segments=" << p.seg.size() << '\n';
     return 0;
   }
@@ -263,9 +269,7 @@ int main(int argc, char **argv) try {
       shift(wipe.at("full_last"));
       result["wipes"].push_back(wipe);
     }
-    ofstream file(argv[3]);
-    file << result.dump(2) << endl;
-    require(bool(file), "cannot write project");
+    write_new_json(argv[3], result);
     return 0;
   }
   Media m;
@@ -316,9 +320,7 @@ int main(int argc, char **argv) try {
 #endif
     });
     auto j = d.result(fps);
-    ofstream file(argv[3]);
-    file << j.dump(2) << endl;
-    require(bool(file), "cannot write project");
+    write_new_json(argv[3], j);
     cout << "wipes=" << j["wipes"].size()
          << " cuts=" << j["cut_candidates"].size() << " ";
   } else if (string(argv[1]) == "render" && argc == 5) {
@@ -326,8 +328,11 @@ int main(int argc, char **argv) try {
     require(j.at("version") == 1 &&
                 abs(j.at("fps").get<double>() - fps) < .0001,
             "project/fps mismatch");
-    m.output(argv[4]);
+    NewOutput result(argv[4]);
+    m.output(result.path().string().c_str());
     m.run([&](AVFrame *f, int n) { composite(j, f, n); });
+    m.close_output();
+    result.publish();
   } else
     throw runtime_error("invalid arguments");
   cout << "frames=" << m.count << " elapsed_s="

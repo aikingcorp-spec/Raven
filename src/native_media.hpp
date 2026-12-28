@@ -1,5 +1,6 @@
 #pragma once
 #include "detect.hpp"
+#include "new_output.hpp"
 #include <chrono>
 #include <cstring>
 #include <filesystem>
@@ -50,7 +51,13 @@ struct Media {
   }
   void open(const char *path) {
     require(filesystem::is_regular_file(path), "input must be a local file");
-    check(avformat_open_input(&in, path, nullptr, nullptr));
+    AVDictionary *opts = nullptr;
+    av_dict_set(&opts, "protocol_whitelist", "file", 0);
+    av_dict_set(&opts, "format_whitelist",
+                "mov,matroska,webm,avi,mpegts,yuv4mpegpipe", 0);
+    int err = avformat_open_input(&in, path, nullptr, &opts);
+    av_dict_free(&opts);
+    check(err);
     check(avformat_find_stream_info(in, nullptr));
     int vi = av_find_best_stream(in, AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
     check(vi);
@@ -65,10 +72,42 @@ struct Media {
     dec = avcodec_alloc_context3(codec);
     require(dec && packet && coded && frame, "allocation failed");
     check(avcodec_parameters_to_context(dec, v->codecpar));
+    if (v->codecpar->width <= 0 || v->codecpar->height <= 0 ||
+        v->codecpar->width > 8192 || v->codecpar->height > 8192 ||
+        int64_t(v->codecpar->width) * v->codecpar->height > 33554432)
+      throw runtime_error("input exceeds supported coded geometry");
+    dec->max_pixels = 33554432;
     dec->thread_count = 4;
     check(avcodec_open2(dec, codec, nullptr));
   }
+  AVRational sample_aspect() const {
+    auto r = av_guess_sample_aspect_ratio(in, v, nullptr);
+    return (r.num > 0 && r.den > 0) ? r : AVRational{1, 1};
+  }
+  bool identity_display() const {
+    const uint8_t *data = nullptr;
+    size_t size = 0;
+#if LIBAVCODEC_VERSION_MAJOR >= 61
+    const auto *side = av_packet_side_data_get(v->codecpar->coded_side_data,
+                                               v->codecpar->nb_coded_side_data,
+                                               AV_PKT_DATA_DISPLAYMATRIX);
+    if (side) {
+      data = side->data;
+      size = side->size;
+    }
+#else
+    data = av_stream_get_side_data(v, AV_PKT_DATA_DISPLAYMATRIX, &size);
+#endif
+    if (!data)
+      return true;
+    static constexpr int32_t identity[9] = {65536, 0, 0, 0,         65536,
+                                            0,     0, 0, 1073741824};
+    return size >= sizeof(identity) &&
+           std::memcmp(data, identity, sizeof(identity)) == 0;
+  }
   void output(const char *path) {
+    require(identity_display(),
+            "rotated or mirrored input: normalize orientation first");
     require(!filesystem::exists(path), "output exists, choose a new filename");
     require(!audio || audio->codecpar->codec_id == AV_CODEC_ID_AAC,
             "only AAC passthrough supported");
@@ -88,7 +127,8 @@ struct Media {
     enc->color_range = dec->color_range;
     enc->color_trc = dec->color_trc;
     enc->color_primaries = dec->color_primaries;
-    enc->sample_aspect_ratio = dec->sample_aspect_ratio;
+    enc->sample_aspect_ratio = sample_aspect();
+    ov->sample_aspect_ratio = enc->sample_aspect_ratio;
     enc->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
     check(av_opt_set(enc->priv_data, "preset", "veryfast", 0));
     check(av_opt_set(enc->priv_data, "crf", "18", 0));
@@ -104,6 +144,10 @@ struct Media {
     }
     check(avio_open(&out->pb, path, AVIO_FLAG_WRITE));
     check(avformat_write_header(out, nullptr));
+  }
+  void close_output() {
+    if (out && out->pb)
+      check(avio_closep(&out->pb));
   }
   void encode(AVFrame *f) {
     check(avcodec_send_frame(enc, f));
@@ -122,6 +166,9 @@ struct Media {
   template <class F>
   void run(F visit, int max_frames = std::numeric_limits<int>::max(),
            bool strict_render_frames = true) {
+    if (strict_render_frames)
+      require(identity_display(),
+              "rotated or mirrored input: normalize orientation first");
     auto feed = [&](AVPacket *p) {
       check(avcodec_send_packet(dec, p));
       for (;;) {
@@ -129,6 +176,7 @@ struct Media {
         if (r == AVERROR(EAGAIN) || r == AVERROR_EOF)
           break;
         check(r);
+        require(count < 1000000, "input exceeds one million decoded frames");
         require(frame->width > 0 && frame->height > 0,
                 "invalid frame geometry");
         if (strict_render_frames)

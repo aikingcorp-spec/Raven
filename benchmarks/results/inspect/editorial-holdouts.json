@@ -1,0 +1,100 @@
+{
+  "protocol": "manually-authored timed transitions; predictions recorded before ground truth where specified",
+  "default_hyperframes": "0.10.80 public local measure cuts",
+  "promo_A": {
+    "status": "development/tuned, not blind",
+    "ground_truth": [
+      68,
+      176,
+      298,
+      408,
+      500
+    ],
+    "raven_before": [
+      68,
+      298,
+      299,
+      300,
+      408,
+      500,
+      501
+    ],
+    "raven_after": [
+      68,
+      176,
+      298,
+      408,
+      500
+    ],
+    "hf": [
+      68,
+      176,
+      298,
+      408,
+      500
+    ]
+  },
+  "montage_B": {
+    "status": "v1 and v2 blind; v4 tuned after reveal",
+    "reference_sha256": "1fb63dd1ff8f882727372b8948162b475cff02b2ec2ef8853ae41640479599d8",
+    "ground_truth": [
+      37,
+      87,
+      126,
+      181
+    ],
+    "raven_v1_blind": [
+      37,
+      87,
+      126,
+      127,
+      128,
+      181
+    ],
+    "raven_v2_blind": [
+      37,
+      63,
+      87,
+      126,
+      181
+    ],
+    "raven_v4_after_reveal": [
+      37,
+      87,
+      126,
+      181
+    ],
+    "hf": [
+      37,
+      87,
+      126,
+      181
+    ]
+  },
+  "montage_C": {
+    "status": "v4 frozen blind; do not present post-reveal changes as blind",
+    "reference_sha256": "3a5c6606a42c36f1834b8a0cbed4213ee8c7d500f82d6504b897e7d81538db22",
+    "ground_truth": [
+      41,
+      97,
+      139,
+      194
+    ],
+    "raven_v4_blind": [
+      139,
+      140,
+      141,
+      172,
+      194
+    ],
+    "raven_blind_header_blob": "ec3ad3cd5c5ef5355f7bac316a9b8dfa4d2cf7de",
+    "hf": [
+      41,
+      97,
+      139,
+      172,
+      178,
+      194
+    ]
+  }
+}

@@ -81,6 +81,18 @@ def test(bin,folder):
     assert near(rgb(frame(edit,0,w,h),5,5,w),rgb(frame(ref,45,w,h),5,5,w),7)
     assert near(rgb(frame(edit,7,w,h),5,5,w),rgb(frame(plate,5,w,h),5,5,w),7)
     assert near(rgb(frame(edit,7,w,h),int(.56*w),int(.31*h),w),(240,96,30),16)
+    # The asset extends outside the canvas. Only the right (mint) half is visible; no squeeze.
+    edge=dict(plan,clips=[{"source":"plate.mp4","in":0,"out":4}])
+    edge["layers"]=[{"asset":"asset.ppm","segments":[{"keys":[{"frame":0,"box":[-.20,.25,.40,.40],"ease":"hold"},{"frame":1,"box":[-.20,.25,.40,.40]}]}]}]
+    rgba=folder/"mask.pam"; rgba.write_bytes(b"P7\nWIDTH 4\nHEIGHT 2\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n"+(bytes([255,0,0,0])+bytes([175,230,55,255])+bytes([255,24,60,128])+bytes([0,0,0,0]))*2)
+    edge["layers"].append({"asset":"mask.pam","segments":[{"keys":[{"frame":2,"box":[.25,.25,.50,.50]}]}]})
+    dump(q,edge);outedge=folder/"edge.mp4";run(bin,"compose",q,outedge)
+    px=frame(outedge,0,w,h);assert near(rgb(px,6,h//2,w),(40,238,190),12)
+    pm=frame(outedge,2,w,h);base=rgb(frame(plate,2,w,h),w//2,h//2,w)
+    assert near(rgb(pm,int(.30*w),h//2,w),base,8)
+    assert near(rgb(pm,int(.44*w),h//2,w),(175,230,55),13)
+    half=tuple(round((a+b)/2) for a,b in zip(base,(255,24,60)))
+    assert near(rgb(pm,int(.54*w),h//2,w),half,13),(rgb(pm,int(.54*w),h//2,w),half)
     # Refuse wrong duration, repeat output, frame index overflow, malformed/interpolated order, unknown colors and path escapes.
     run(bin,"stamp",plate,track,asset,out,ok=False)
     s=json.loads(track.read_text());s["frames"]+=1;bad=folder/"bad.json";dump(bad,s)

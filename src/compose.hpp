@@ -35,6 +35,7 @@ inline std::filesystem::path asset_path(const std::filesystem::path &root,
 inline Plan plan(const std::string &file) {
   namespace fs = std::filesystem;
   auto j = Json::parse(std::ifstream(file));
+  ravtrack::fields(j, {"schema", "fps", "audio", "clips", "layers"}, "plan");
   auto root = fs::canonical(file).parent_path();
   insist(j.at("schema") == "raven.edit/v1", "expected raven.edit/v1");
   auto fps = j.at("fps").get<double>();
@@ -46,6 +47,7 @@ inline Plan plan(const std::string &file) {
   insist(clips.is_array() && !clips.empty() && clips.size() <= 512,
          "plan requires 1..512 clips");
   for (const auto &c : clips) {
+    ravtrack::fields(c, {"source", "in", "out"}, "clip");
     auto start = ravtrack::integer(c.at("in"), 0, 1000000),
          end = ravtrack::integer(c.at("out"), 1, 1000000);
     insist(end > start && int64_t(p.frames) + end - start <= 1000000,
@@ -56,6 +58,7 @@ inline Plan plan(const std::string &file) {
   const auto &layers = j.value("layers", Json::array());
   insist(layers.is_array() && layers.size() <= 64, "invalid layers");
   for (const auto &l : layers) {
+    ravtrack::fields(l, {"track", "asset", "segments"}, "layer");
     insist(l.contains("track") != l.contains("segments"),
            "layer needs track or inline segments, not both");
     Json tj = l.contains("track")
@@ -73,19 +76,7 @@ inline Plan plan(const std::string &file) {
 }
 inline void render(const Plan &p, const std::string &output) {
   namespace fs = std::filesystem;
-  insist(!fs::exists(output), "output exists");
-  auto tmp = fs::path(output + ".raven-part");
-  insist(!fs::exists(tmp), "staging output exists");
-  struct Remove {
-    fs::path path;
-    bool owned = false;
-    ~Remove() {
-      if (owned) {
-        std::error_code ec;
-        fs::remove(path, ec);
-      }
-    }
-  } cleanup{tmp};
+  NewOutput result(output);
   int at = 0;
   {
     Media dest;
@@ -96,11 +87,12 @@ inline void render(const Plan &p, const std::string &output) {
     std::vector<ravtrack::Image> images;
     for (auto &l : p.layers)
       images.push_back(ravtrack::read_ppm(l.asset.string(), dest.dec));
-    dest.output(tmp.string().c_str());
-    cleanup.owned = true;
+    dest.output(result.path().string().c_str());
     for (const auto &clip : p.clips) {
       Media src;
       src.open(clip.file.string().c_str());
+      insist(av_cmp_q(src.sample_aspect(), dest.sample_aspect()) == 0,
+             "clip pixel aspect ratio mismatch; normalize first");
       insist(av_cmp_q(src.fps, dest.fps) == 0 &&
                  src.dec->width == dest.dec->width &&
                  src.dec->height == dest.dec->height,
@@ -137,9 +129,8 @@ inline void render(const Plan &p, const std::string &output) {
     insist(at == p.frames, "output length mismatch");
     dest.encode(nullptr);
     check(av_write_trailer(dest.out));
+    dest.close_output();
   }
-  insist(!fs::exists(output), "output appeared");
-  fs::rename(tmp, output);
-  cleanup.owned = false;
+  result.publish();
 }
 } // namespace ravcompose

@@ -118,11 +118,29 @@ constexpr const char* raven_edit_schema=R"RAVEN({
                   "type": "array",
                   "minItems": 4,
                   "maxItems": 4,
-                  "items": {
-                    "type": "number",
-                    "minimum": 0,
-                    "maximum": 1
-                  }
+                  "prefixItems": [
+                    {
+                      "type": "number",
+                      "minimum": -4,
+                      "maximum": 4
+                    },
+                    {
+                      "type": "number",
+                      "minimum": -4,
+                      "maximum": 4
+                    },
+                    {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 4
+                    },
+                    {
+                      "type": "number",
+                      "exclusiveMinimum": 0,
+                      "maximum": 4
+                    }
+                  ],
+                  "items": false
                 },
                 "opacity": {
                   "type": "number",
@@ -141,10 +159,12 @@ constexpr const char* raven_edit_schema=R"RAVEN({
                   "minimum": 0,
                   "maximum": 1
                 }
-              }
+              },
+              "additionalProperties": false
             }
           }
-        }
+        },
+        "additionalProperties": false
       }
     }
   }

@@ -30,10 +30,10 @@ jobs:
             mingw-w64-ucrt-x86_64-python mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-ffmpeg
             mingw-w64-ucrt-x86_64-nlohmann-json
       - if: runner.os != 'Windows'
-        run: bash tests/smoke.sh && bash tests/inspect.sh build/rav && python3 tests/motion.py build/rav
+        run: bash tests/smoke.sh && bash tests/inspect.sh build/rav && python3 tests/motion.py build/rav && python3 tests/robustness.py build/rav
       - if: runner.os == 'Windows'
         shell: msys2 {0}
-        run: bash tests/smoke.sh && bash tests/inspect.sh build/rav && python3 tests/motion.py build/rav
+        run: bash tests/smoke.sh && bash tests/inspect.sh build/rav && python3 tests/motion.py build/rav && python3 tests/robustness.py build/rav
 
   blood-linux:
     runs-on: ubuntu-24.04
@@ -55,5 +55,8 @@ jobs:
           cmake --install build-blood
           /tmp/raven-install/bin/rav --version
           bash tests/inspect.sh /tmp/raven-install/bin/rav
-          python3 tests/inspect_matrix.py /tmp/raven-install/bin/rav
+          python3 tests/inspect_matrix.py --rav /tmp/raven-install/bin/rav --out /tmp/raven-inspect-ci
           python3 tests/motion.py /tmp/raven-install/bin/rav
+          python3 tests/robustness.py /tmp/raven-install/bin/rav
+          python3 scripts/raven_agent.py doctor --binary /tmp/raven-install/bin/rav --smoke
+          python3 scripts/test_raven_agent.py -v

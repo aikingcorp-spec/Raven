@@ -11,8 +11,11 @@
 #include <filesystem>
 #include <fstream>
 #include <limits>
+#include <map>
 #include <memory>
+#include <sstream>
 #include <stdexcept>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -41,6 +44,17 @@ inline int integer(const Json &j, int low, int high) {
   insist(v >= low && v <= high, "integer out of range");
   return static_cast<int>(v);
 }
+inline void fields(const Json &j,
+                   std::initializer_list<std::string_view> allowed,
+                   const std::string &where) {
+  if (!j.is_object())
+    throw std::runtime_error(where + " must be an object");
+  for (auto it = j.begin(); it != j.end(); ++it) {
+    if (std::find(allowed.begin(), allowed.end(), std::string_view(it.key())) ==
+        allowed.end())
+      throw std::runtime_error("unsupported field " + where + "." + it.key());
+  }
+}
 inline Project parse(const Json &j) {
   insist(j.at("schema") == "raven.track/v1", "expected raven.track/v1");
   Project p{integer(j.at("frames"), 1, 1000000), j.at("fps").get<double>(), {}};
@@ -50,10 +64,14 @@ inline Project parse(const Json &j) {
   insist(s.is_array() && s.size() <= 1000000, "invalid segments");
   int last = -1;
   for (const auto &seg : s) {
+    fields(seg, {"keys"}, "segment");
     const auto &ks = seg.at("keys");
     insist(ks.is_array() && !ks.empty(), "each segment needs keys");
     Segment out;
     for (const auto &k : ks) {
+      fields(k, {"frame", "box", "opacity", "ease", "confidence"}, "key");
+      if (k.contains("confidence"))
+        insist(unit(k.at("confidence").get<double>()), "invalid confidence");
       const auto &b = k.at("box");
       insist(b.is_array() && b.size() == 4, "box must be [x,y,w,h]");
       Key key{integer(k.at("frame"), 0, p.frames - 1), b.get<Bounds>(),
@@ -61,12 +79,14 @@ inline Project parse(const Json &j) {
       insist(key.frame > last,
              "keys/segments must be strictly ordered and disjoint");
       last = key.frame;
+      // A canvas-edge crop is not a resize. Limit scene extents for safe
+      // integer rasterization.
       for (auto v : key.box)
-        insist(unit(v), "box components must be finite in [0,1]");
-      insist(key.box[2] > 0 && key.box[3] > 0 &&
-                 key.box[0] + key.box[2] <= 1.000001 &&
-                 key.box[1] + key.box[3] <= 1.000001,
-             "box must fit canvas");
+        insist(std::isfinite(v), "non-finite box");
+      insist(key.box[0] >= -4 && key.box[0] <= 4 && key.box[1] >= -4 &&
+                 key.box[1] <= 4 && key.box[2] > 0 && key.box[2] <= 4 &&
+                 key.box[3] > 0 && key.box[3] <= 4,
+             "box origins must be in [-4,4], width/height in (0,4]");
       insist(unit(key.opacity), "opacity must be in [0,1]");
       insist(key.ease == "linear" || key.ease == "smoothstep" ||
                  key.ease == "hold",
@@ -257,7 +277,8 @@ public:
 
 struct Image {
   int w, h;
-  std::vector<std::array<uint8_t, 3>> pixels;
+  std::vector<std::array<uint8_t, 4>> pixels;
+  bool has_alpha = false;
 };
 inline std::string ppmtoken(std::istream &in) {
   for (;;) {
@@ -293,16 +314,55 @@ inline int bounded(const std::string &s, int low, int high) {
 inline Image read_ppm(const std::string &path, const AVCodecContext *d) {
   std::ifstream in(path, std::ios::binary);
   insist(bool(in), "cannot open PPM asset");
-  insist(ppmtoken(in) == "P6", "asset must be binary P6 PPM");
-  int w = bounded(ppmtoken(in), 1, 8192), h = bounded(ppmtoken(in), 1, 8192);
-  insist(size_t(w) * h <= 16777216, "PPM exceeds 16 megapixels");
-  insist(ppmtoken(in) == "255", "PPM must use 8-bit channels");
-  int sep = in.get();
-  insist(sep != EOF && std::isspace(static_cast<unsigned char>(sep)),
-         "invalid PPM raster separator");
-  if (sep == '\r' && in.peek() == '\n')
-    in.get();
-  Image out{w, h, {}};
+  auto magic = ppmtoken(in);
+  int w = 0, h = 0, channels = 3;
+  if (magic == "P6") {
+    w = bounded(ppmtoken(in), 1, 8192);
+    h = bounded(ppmtoken(in), 1, 8192);
+    insist(ppmtoken(in) == "255", "PPM must use 8-bit channels");
+    int sep = in.get();
+    insist(sep != EOF && std::isspace(static_cast<unsigned char>(sep)),
+           "invalid raster separator");
+    if (sep == '\r' && in.peek() == '\n')
+      in.get();
+  } else if (magic == "P7") {
+    std::map<std::string, std::string> props;
+    std::string line;
+    size_t total = 0;
+    bool end = false;
+    while (std::getline(in, line)) {
+      total += line.size() + 1;
+      insist(total <= 8192, "PAM header too long");
+      if (!line.empty() && line.back() == '\r')
+        line.pop_back();
+      auto comment = line.find('#');
+      if (comment != std::string::npos)
+        line.resize(comment);
+      std::istringstream words(line);
+      std::string key, value, extra;
+      if (!(words >> key))
+        continue;
+      if (key == "ENDHDR") {
+        insist(!(words >> extra), "invalid PAM terminator");
+        end = true;
+        break;
+      }
+      insist(bool(words >> value) && !(words >> extra) &&
+                 props.emplace(key, value).second,
+             "invalid PAM header field");
+    }
+    insist(end, "incomplete PAM header");
+    w = bounded(props["WIDTH"], 1, 8192);
+    h = bounded(props["HEIGHT"], 1, 8192);
+    channels = bounded(props["DEPTH"], 3, 4);
+    insist(props["MAXVAL"] == "255" &&
+               props["TUPLTYPE"] == (channels == 4 ? "RGB_ALPHA" : "RGB"),
+           "PAM must be RGB or RGB_ALPHA, 8 bits/channel");
+  } else {
+    throw std::runtime_error("asset must be binary P6 PPM or P7 PAM");
+  }
+  insist(size_t(w) * h <= 16777216, "asset exceeds 16 megapixels");
+  Image out{w, h, {}, false};
   out.pixels.resize(size_t(w) * h);
   bool rec709 = d->colorspace == AVCOL_SPC_BT709;
   bool full = d->color_range == AVCOL_RANGE_JPEG;
@@ -318,56 +378,88 @@ inline Image read_ppm(const std::string &path, const AVCodecContext *d) {
   auto byte = [](double v) {
     return uint8_t(std::clamp(std::lround(v), 0L, 255L));
   };
-  for (auto &px : out.pixels) {
-    unsigned char rgb[3];
-    in.read(reinterpret_cast<char *>(rgb), 3);
-    insist(bool(in), "truncated PPM raster");
-    double y = kr * rgb[0] + kg * rgb[1] + kb * rgb[2],
-           cb = (rgb[2] - y) / (2 * (1 - kb)),
-           cr = (rgb[0] - y) / (2 * (1 - kr));
-    px = {byte(full ? y : 16 + y * (219. / 255)),
-          byte(128 + cb * (full ? 1 : 224. / 255)),
-          byte(128 + cr * (full ? 1 : 224. / 255))};
+  std::vector<uint8_t> row(size_t(w) * channels);
+  for (int sy = 0; sy < h; sy++) {
+    in.read(reinterpret_cast<char *>(row.data()), std::streamsize(row.size()));
+    insist(bool(in), "truncated asset raster");
+    for (int sx = 0; sx < w; sx++) {
+      const auto *rgb = row.data() + size_t(sx) * channels;
+      auto &px = out.pixels[size_t(sy) * w + sx];
+      double y = kr * rgb[0] + kg * rgb[1] + kb * rgb[2],
+             cb = (rgb[2] - y) / (2 * (1 - kb)),
+             cr = (rgb[0] - y) / (2 * (1 - kr));
+      px = {byte(full ? y : 16 + y * (219. / 255)),
+            byte(128 + cb * (full ? 1 : 224. / 255)),
+            byte(128 + cr * (full ? 1 : 224. / 255)),
+            static_cast<uint8_t>(channels == 4 ? rgb[3] : 255)};
+      out.has_alpha |= px[3] < 255;
+    }
   }
   return out;
 }
 inline void stamp(AVFrame *f, const Image &image, Bounds box, double opacity) {
   if (opacity == 0)
     return;
-  auto pos = [](double n, int size) {
-    return int(std::clamp(std::lround(n * size), 0L, long(size)));
-  };
-  int x0 = pos(box[0], f->width), x1 = pos(box[0] + box[2], f->width);
-  int y0 = pos(box[1], f->height), y1 = pos(box[1] + box[3], f->height);
+  auto pos = [](double n, int size) { return int64_t(std::llround(n * size)); };
+  auto rx = pos(box[0], f->width), ry = pos(box[1], f->height);
+  auto rw = pos(box[0] + box[2], f->width) - rx,
+       rh = pos(box[1] + box[3], f->height) - ry;
+  if (rw <= 0 || rh <= 0)
+    return;
+  int x0 = int(std::clamp<int64_t>(rx, 0, f->width)),
+      x1 = int(std::clamp<int64_t>(rx + rw, 0, f->width));
+  int y0 = int(std::clamp<int64_t>(ry, 0, f->height)),
+      y1 = int(std::clamp<int64_t>(ry + rh, 0, f->height));
   if (x0 == x1 || y0 == y1)
     return;
-  int dw = x1 - x0, dh = y1 - y0;
-  auto at = [&](int x, int y) -> const auto & {
-    int ax = int((int64_t(2 * (x - x0) + 1) * image.w) / (2 * dw)),
-        ay = int((int64_t(2 * (y - y0) + 1) * image.h) / (2 * dh));
-    return image.pixels[size_t(ay) * image.w + ax];
+  // Cache horizontal nearest-neighbor coordinates. Evaluate the original
+  // unclipped destination rect.
+  std::vector<int> xs(x1 - x0);
+  for (int x = x0; x < x1; x++)
+    xs[x - x0] = int(((2 * (x - rx) + 1) * image.w) / (2 * rw));
+  auto blend = [](uint8_t d, double v, double a) {
+    return uint8_t(std::lround(d + (v - d) * a));
   };
-  auto blend = [](uint8_t old, double v, double a) {
-    return uint8_t(std::lround(old + (v - old) * a));
-  };
+  bool opaque = opacity == 1 && !image.has_alpha;
   for (int gy = y0 / 2; gy <= (y1 - 1) / 2; gy++) {
     auto *u = f->data[1] + gy * f->linesize[1];
     auto *v = f->data[2] + gy * f->linesize[2];
+    int yy0 = std::max(y0, gy * 2), yy1 = std::min(y1, gy * 2 + 2);
+    std::array<const std::array<uint8_t, 4> *, 2> rows{};
+    for (int y = yy0; y < yy1; y++) {
+      int sy = int(((2 * (y - ry) + 1) * image.h) / (2 * rh));
+      rows[y - yy0] = image.pixels.data() + size_t(sy) * image.w;
+    }
     for (int gx = x0 / 2; gx <= (x1 - 1) / 2; gx++) {
-      int n = 0, su = 0, sv = 0;
-      for (int y = std::max(y0, gy * 2); y < std::min(y1, gy * 2 + 2); y++) {
+      int n = 0, su = 0, sv = 0, sa = 0;
+      for (int y = yy0; y < yy1; y++) {
         auto *yy = f->data[0] + y * f->linesize[0];
+        const auto *row = rows[y - yy0];
         for (int x = std::max(x0, gx * 2); x < std::min(x1, gx * 2 + 2); x++) {
-          const auto &c = at(x, y);
-          yy[x] = blend(yy[x], c[0], opacity);
-          su += c[1];
-          sv += c[2];
-          ++n;
+          const auto &c = row[xs[x - x0]];
+          if (opaque) {
+            yy[x] = c[0];
+            su += c[1];
+            sv += c[2];
+            ++n;
+          } else if (c[3]) {
+            const int a = c[3];
+            yy[x] = blend(yy[x], c[0], (a / 255.) * opacity);
+            su += a * c[1];
+            sv += a * c[2];
+            sa += a;
+          }
         }
       }
-      if (n) {
-        u[gx] = blend(u[gx], double(su) / n, opacity * n / 4);
-        v[gx] = blend(v[gx], double(sv) / n, opacity * n / 4);
+      if (opaque && n == 4) {
+        u[gx] = uint8_t((su + 2) / 4);
+        v[gx] = uint8_t((sv + 2) / 4);
+      } else if (opaque && n) {
+        u[gx] = blend(u[gx], double(su) / n, n / 4.);
+        v[gx] = blend(v[gx], double(sv) / n, n / 4.);
+      } else if (sa) {
+        u[gx] = blend(u[gx], double(su) / sa, opacity * sa / 1020.);
+        v[gx] = blend(v[gx], double(sv) / sa, opacity * sa / 1020.);
       }
     }
   }

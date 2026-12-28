@@ -1,47 +1,26 @@
 ---
 name: raven
-description: Inspect a finished local video for cuts and recoverable motion, then use the Raven native CLI to reproduce or edit the observed timing with replacement assets. Use for authorized reference-video editing and deterministic render checks, not for inventing unseen layers or proprietary music.
+description: Use the local Raven CLI to measure cuts and simple motion in reference video, edit an authorized replacement scene, and verify the resulting MP4.
 ---
 
-# Raven
+# Directed edit, not a copy of the reference
 
-Use the compiled Raven executable from this checkout (commonly `build/rav`) or an explicit `RAVEN_BIN`. If it is unavailable, read the repository's build instructions and choose the supported build for the local OS. Linux is the primary verified target; do not assume a Windows/macOS binary exists before checking the release or CI.
+Use the explicit executable supplied by the caller (e.g. `RAVEN_BIN`) or `rav` on PATH. Run `rav --version` and `rav --help` in the **same environment where you will render**. If the expected commands are absent, report the actual binary/version; do not silently call a cloud video API. No CLI/tool access means you can design a plan but cannot render or verify one.
 
-## Work from evidence
+1. **Inspect the reference.** `rav inspect ref.mp4 inspect.json contacts` gives frame-indexed candidate cuts, shots, rejected flashes and contact-sheet indices. Inspect `contacts/contact.ppm` and compare ambiguous boundaries with the footage. Keep inputs intact; each output needs a fresh path.
+2. **Measure only what is observable.** For a distinctive flat-color patch, run `rav track ref.mp4 motion.json Y U V TOLERANCE` using **decoded 8-bit YUV**, not RGB/hex. Review `summary` and `segments`: success with zero measured frames is not a successful track. Similar patches, occlusion and gradients cause gaps; don't invent keyframes to conceal them.
+3. **Choose the right edit.**
+   - One measured overlay on a single matching target: `rav validate motion.json`, then `rav stamp target.mp4 motion.json brand.ppm stamped.mp4`. The target's first AAC track, if present, can be preserved.
+   - Reorder shots or change visible layers: read `rav schema`, author a `raven.edit/v1` plan and use `rav validate edit.json` followed by `rav compose edit.json final.mp4`. This is a **silent** render. Put the plan, target clips, optional track files and assets in the same project tree. Paths in the plan are relative to **the plan**, not your shell's working directory.
+   - For the legacy horizontal wipe timeline use `rav analyze` → `rav transfer` → `rav render`; it is not an edit plan or a motion track.
+4. **Check the output**, not only the command exit status. Run `rav inspect final.mp4 final-inspect.json final-contacts`. Verify decoded frame count/dimensions/rate, first and last overlay appearances and cut times. View the new component at intermediate frames. Deliver the editable plan/track, output and evidence, noting any unsupported effects. Flattened footage does not yield hidden pixels, original fonts/layers, assets or music.
 
-1. Probe the reference and target for dimensions, frame rate, duration and codec. The native engine expects constant-rate, even-size, 8-bit YUV420P input; normalize a **copy** if necessary and keep its original file.
-2. Run Raven's analysis/inspection commands. Use its frame-indexed JSON and sampled images to establish shot boundaries. Review the worst or ambiguous moments visually. Keep hard cuts separate from flashes, transitions and camera motion.
-3. Decide which effects can be transferred by editable parameters (position, scale, masks, opacity, ease), which need a supplied asset, and which are unobservable. Never claim flattened reference footage gives you original text, fonts, layers, occluded backgrounds or source project files.
-4. Author an edit plan using the available command/schema listed by this build, or transfer measured wipe data. Import only local, authorized replacement assets. Use a new output path; avoid overwriting the source.
-5. Validate or dry-run the plan where supported. Render, probe the resulting video, then sample frames at cuts and animated key moments. Re-run inspection on the result and compare timings to the plan. If visual output is wrong, correct the plan and render again.
+**A minimal edit:** a 10 fps target, first 8 frames and an authorized P6 RGB bitmap replacing the measured patch. The track must cover an 8-frame timeline at 10 fps (it may have observation gaps).
 
-## Native 0.2 commands
-
-```sh
-rav --version
-rav inspect reference.mp4 inspect.json contacts
-rav schema > edit-schema.json
-rav track reference.mp4 motion.json 150 70 218 14 # use a measured Y,U,V swatch, not this example blindly
-rav validate edit.json
-rav compose edit.json final.mp4
-rav inspect final.mp4 final-inspect.json final-contacts
+```json
+{"schema":"raven.edit/v1","fps":10,"audio":"mute","clips":[{"source":"target.mp4","in":0,"out":8}],"layers":[{"asset":"brand.ppm","track":"motion.json"}]}
 ```
 
-Consult `docs/EDITING.md` for concrete cut lists, inclusive layer keys, opacity, and editable easing. Treat ambiguous frames as unknown, not inferred movement. Use `rav stamp` for a single asset placed on an existing clip; `compose` intentionally excludes audio.
+Clip `in` is inclusive, `out` exclusive. Inline layer keys use **output** frame numbers; key segments are inclusive, strictly ordered and disjoint. A gap hides the layer. `box` is normalized left/top/width/height; `opacity` is 0–1. Later layers cover earlier ones. Current builds accept P6 PPM (RGB) or P7 PAM (straight RGB_ALPHA); off-canvas positions clip without squeezing the artwork. When ref and target timelines differ, retime the keys; never pass original source frame numbers through after a cut.
 
-## Stable v1 commands
-
-```sh
-build/rav analyze reference.mp4 measured.json
-build/rav transfer measured.json adjusted.json 0 120
-build/rav render target.mp4 adjusted.json result.mp4
-build/rav analyze result.mp4 result-measured.json
-```
-
-These commands transfer wipe coverage, direction and color, and draw supported animated rectangles. They do not recreate arbitrary layers or audio. Check the README for the current version's additional commands and schemas before using them.
-
-Use a reference with its own authorized sound or a silent render. Do not identify or copy a protected soundtrack to make a new project. If the requested edit needs music, ask the caller for authorized source music or create original music using available approved tools.
-
-## Deliver
-
-Return the editable JSON plan, output MP4 and a short verification record (input/output resolution, fps, duration, cut/frame error or other scoped measurements, and unresolved differences). If an effect cannot be reproduced by this engine, say which one and why; do not silently fall back to copying the reference as the final output.
+Use compatible, constant-rate, even-sized 8-bit YUV420P source clips with matching size/rate/color metadata. Keep authorized inputs local and use fresh outputs; do not reconstruct missing portions of a protected soundtrack. If unsure which commands this edition supports, consult its help/schema; do not infer features from a newer guide.
