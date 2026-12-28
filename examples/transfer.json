@@ -1,0 +1,173 @@
+{
+  "cut_candidates": [],
+  "fps": 30.0,
+  "frames": 360,
+  "rects": [
+    {
+      "start": 0,
+      "end": 359,
+      "from": [
+        0,
+        0.993,
+        0,
+        0.007
+      ],
+      "to": [
+        0,
+        0.993,
+        1,
+        0.007
+      ],
+      "color_yuv": [
+        170,
+        121,
+        42
+      ]
+    }
+  ],
+  "version": 1,
+  "wipes": [
+    {
+      "color_yuv": [
+        170,
+        121,
+        42
+      ],
+      "full_first": 120,
+      "full_last": 120,
+      "keys": [
+        {
+          "coverage": 0.25,
+          "frame": 114,
+          "left": false
+        },
+        {
+          "coverage": 0.5666666666666667,
+          "frame": 115,
+          "left": false
+        },
+        {
+          "coverage": 0.7791666666666667,
+          "frame": 116,
+          "left": false
+        },
+        {
+          "coverage": 0.9041666666666667,
+          "frame": 117,
+          "left": false
+        },
+        {
+          "coverage": 0.9708333333333333,
+          "frame": 118,
+          "left": false
+        },
+        {
+          "coverage": 0.9958333333333333,
+          "frame": 119,
+          "left": false
+        },
+        {
+          "coverage": 1.0,
+          "frame": 120,
+          "left": false
+        },
+        {
+          "coverage": 0.625,
+          "frame": 121,
+          "left": true
+        },
+        {
+          "coverage": 0.35833333333333334,
+          "frame": 122,
+          "left": true
+        },
+        {
+          "coverage": 0.17916666666666667,
+          "frame": 123,
+          "left": true
+        },
+        {
+          "coverage": 0.075,
+          "frame": 124,
+          "left": true
+        },
+        {
+          "coverage": 0.020833333333333332,
+          "frame": 125,
+          "left": true
+        }
+      ]
+    },
+    {
+      "color_yuv": [
+        170,
+        121,
+        42
+      ],
+      "full_first": 255,
+      "full_last": 255,
+      "keys": [
+        {
+          "coverage": 0.25,
+          "frame": 249,
+          "left": false
+        },
+        {
+          "coverage": 0.5666666666666667,
+          "frame": 250,
+          "left": false
+        },
+        {
+          "coverage": 0.7791666666666667,
+          "frame": 251,
+          "left": false
+        },
+        {
+          "coverage": 0.9041666666666667,
+          "frame": 252,
+          "left": false
+        },
+        {
+          "coverage": 0.9708333333333333,
+          "frame": 253,
+          "left": false
+        },
+        {
+          "coverage": 0.9958333333333333,
+          "frame": 254,
+          "left": false
+        },
+        {
+          "coverage": 1.0,
+          "frame": 255,
+          "left": false
+        },
+        {
+          "coverage": 0.625,
+          "frame": 256,
+          "left": true
+        },
+        {
+          "coverage": 0.35833333333333334,
+          "frame": 257,
+          "left": true
+        },
+        {
+          "coverage": 0.17916666666666667,
+          "frame": 258,
+          "left": true
+        },
+        {
+          "coverage": 0.075,
+          "frame": 259,
+          "left": true
+        },
+        {
+          "coverage": 0.020833333333333332,
+          "frame": 260,
+          "left": true
+        }
+      ]
+    }
+  ]
+}
