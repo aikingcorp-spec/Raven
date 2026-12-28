@@ -174,6 +174,40 @@ struct Media {
       check(av_interleaved_write_frame(out, coded));
     }
   }
+  void verify_frame(bool strict_render_frames,
+                    const FrameOrigin *origin = nullptr) {
+    require(count < 1000000, "input exceeds one million decoded frames");
+    require(frame->width > 0 && frame->height > 0, "invalid frame geometry");
+    if (strict_render_frames)
+      require(frame->format == AV_PIX_FMT_YUV420P &&
+                  frame->width == v->codecpar->width &&
+                  frame->height == v->codecpar->height &&
+                  frame->width % 2 == 0 && frame->height % 2 == 0,
+              "requires fixed even-size yuv420p");
+    if (strict_render_frames) {
+      if (const AVFrameSideData *display =
+              av_frame_get_side_data(frame, AV_FRAME_DATA_DISPLAYMATRIX)) {
+        static constexpr int32_t identity[9] = {65536, 0, 0, 0,         65536,
+                                                0,     0, 0, 1073741824};
+        require(
+            display->size >= sizeof(identity) &&
+                std::memcmp(display->data, identity, sizeof(identity)) == 0,
+            "frame-level rotation or mirroring: normalize orientation first");
+      }
+    }
+    auto pts = frame->best_effort_timestamp;
+    require(pts != AV_NOPTS_VALUE, "missing timestamp");
+    if (!count && !origin)
+      first = pts;
+    if (origin &&
+        (size_t(count) >= origin->pts.size() || pts != origin->pts[count]))
+      throw UncertainSeek(
+          "decoded PTS does not match the verified sample index");
+    if (strict_render_frames)
+      require(abs(double(pts - first) * av_q2d(v->time_base) * av_q2d(fps) -
+                  count) < .45,
+              "variable fps not supported");
+  }
   template <class F>
   void run(F visit, int max_frames = std::numeric_limits<int>::max(),
            bool strict_render_frames = true,
@@ -193,27 +227,7 @@ struct Media {
         if (r == AVERROR(EAGAIN) || r == AVERROR_EOF)
           break;
         check(r);
-        require(count < 1000000, "input exceeds one million decoded frames");
-        require(frame->width > 0 && frame->height > 0,
-                "invalid frame geometry");
-        if (strict_render_frames)
-          require(frame->format == AV_PIX_FMT_YUV420P &&
-                      frame->width == v->codecpar->width &&
-                      frame->height == v->codecpar->height &&
-                      frame->width % 2 == 0 && frame->height % 2 == 0,
-                  "requires fixed even-size yuv420p");
-        auto pts = frame->best_effort_timestamp;
-        require(pts != AV_NOPTS_VALUE, "missing timestamp");
-        if (!count && !origin)
-          first = pts;
-        if (origin &&
-            (size_t(count) >= origin->pts.size() || pts != origin->pts[count]))
-          throw UncertainSeek(
-              "decoded PTS does not match the verified sample index");
-        if (strict_render_frames)
-          require(abs(double(pts - first) * av_q2d(v->time_base) * av_q2d(fps) -
-                      count) < .45,
-                  "variable fps not supported");
+        verify_frame(strict_render_frames, origin);
         visit(frame, count);
         if (enc) {
           frame->pts =

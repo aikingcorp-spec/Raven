@@ -5,6 +5,8 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import struct
+import zlib
 import unittest
 
 HERE = Path(__file__).resolve().parent
@@ -136,6 +138,38 @@ class AgentIntegrationTests(unittest.TestCase):
         out = self.install(build=self.root / "not here" / "build")
         self.assertIn("not here", out["error"])
         self.assert_no_installer_side_effects()
+
+    def test_png_exact_rgb_and_binary_whitespace(self):
+        raw = bytes([10, 32, 35, 255, 0, 1, 10, 35, 32, 17, 33, 249])
+        src = self.root / "test contact.ppm"
+        src.write_bytes(b"P6\n# native-like header\n2 2\n255\n" + raw)
+        dest = self.root / "view.png"
+        out = self.call("png", src, dest, ok=True)
+        self.assertEqual((out["width"],out["height"]),(2,2))
+        buf = dest.read_bytes()
+        self.assertTrue(buf.startswith(b"\x89PNG\r\n\x1a\n"))
+        b=8; idat=bytearray()
+        while b<len(buf):
+            n=struct.unpack(">I",buf[b:b+4])[0]; kind=buf[b+4:b+8]; payload=buf[b+8:b+8+n]
+            self.assertEqual(zlib.crc32(kind+payload)&0xffffffff,struct.unpack(">I",buf[b+8+n:b+12+n])[0])
+            if kind==b"IDAT":idat.extend(payload)
+            b+=12+n
+        self.assertEqual(zlib.decompress(idat),b"\0"+raw[:6]+b"\0"+raw[6:])
+        self.call("png", src, dest, ok=False)
+        self.assertEqual(dest.read_bytes(),buf)
+
+    def test_png_refuses_corrupt_headers_and_truncated_data(self):
+        for i,b in enumerate([b"P6\n2 2\n255\nshort",
+                              b"P6\n999999999 999999999\n255\nx",
+                              b"P7\n1 1\n255\nxyz",
+                              b"P6\n1 1\n65535\nxyz",
+                              b"P6\n1 1\n255#xyz",
+                              b"P6\n1 1\n255\nxyztrailing",
+                              b"P6\n#"+b"x"*8193+b"\n1 1\n255\nxyz"]):
+            src=self.root/f"bad-{i}.ppm"; dest=self.root/f"bad-{i}.png"
+            src.write_bytes(b)
+            self.call("png",src,dest,ok=False)
+            self.assertFalse(dest.exists())
 
 
 if __name__ == "__main__":

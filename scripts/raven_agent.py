@@ -9,6 +9,8 @@ import re
 from pathlib import Path
 import shutil
 import subprocess
+import struct
+import zlib
 import sys
 import tempfile
 
@@ -82,6 +84,34 @@ def smoke(binary, commands):
         require(baseline.get("frames") == 8 and baseline.get("width") == 96
                 and baseline.get("height") == 64 and (work / "contacts/contact.ppm").is_file(),
                 "Input inspect/contact result did not match fixture.")
+        preview_status = "not_advertised"
+        if "frame" in commands:
+            preview = json.loads(cmd("frame", "reference.y4m", 3, "preview.ppm"))
+            require(preview["frame"] == 3 and abs(preview["time_s"] - .3) <= 1e-6
+                    and preview["preview_size"] == [96, 64], "Frame preview did not select the known ordinal/time.")
+            w,h,rgb,_ = ppm_rgb(work / "preview.ppm")
+            require((w,h)==(96,64), "Frame PPM dimensions differ from reported dimensions.")
+            sample = lambda x,y: list(rgb[(y*w+x)*3:(y*w+x)*3+3])
+            fg,bg = sample(29,20), sample(0,0)
+            require(fg[0] > fg[2] + 70 and max(bg)-min(bg) <= 3 and sum(fg)>sum(bg)+100,
+                    "Preview lost the original colored patch or background.")
+            preview_status = {"frame":3,"time_s":preview["time_s"],"ppm_rgb_checked":True}
+            try:
+                meta = json.loads(cmd("frame", "reference.y4m", 3, "preview.png"))
+            except ValueError as exc:
+                if "lacks the PNG encoder" not in str(exc):
+                    raise
+                preview_status["native_png"] = "encoder_unavailable"
+                converted = to_png(argparse.Namespace(input=work/"preview.ppm",output=work/"portable.png"))
+                preview_status["fallback_png_bytes"] = (work/"portable.png").stat().st_size
+                require((converted["width"],converted["height"])==(w,h), "Portable PNG conversion lost dimensions.")
+            else:
+                data = (work/"preview.png").read_bytes()
+                require(data[:8]==b"\x89PNG\r\n\x1a\n" and data[12:16]==b"IHDR"
+                        and tuple(struct.unpack(">II",data[16:24]))==(w,h)
+                        and meta["pts"]==preview["pts"], "Native PNG did not match expected frame metadata.")
+                preview_status["native_png"] = "header_and_frame_metadata_verified"
+                preview_status["native_png_bytes"] = len(data)
         swatch = "not_advertised"
         if "swatch" in commands:
             color = json.loads(cmd("swatch", "reference.y4m", 3, 24/96, 16/64, 8/96, 8/64))
@@ -147,7 +177,7 @@ def smoke(binary, commands):
         sizes["alpha"] = (work / "alpha.mp4").stat().st_size
         return {"frames_per_output": 8, "canvas": [96, 64], "fps": 10, "outputs_decoded": 3,
                 "moving_overlay_checks": 16, "clipped_alpha_box_checks": 16,
-                "offscreen_color_absence_checks": 8, "tolerance_px": 2, "swatch": swatch, "output_bytes": sizes}
+                "offscreen_color_absence_checks": 8, "tolerance_px": 2, "swatch": swatch, "frame_preview": preview_status, "output_bytes": sizes}
 
 
 def diagnose(args):
@@ -194,6 +224,68 @@ def connect(args):
         state = "connected"
     return {"state": state, "file": str(dest), "sha256": digest}
 
+
+def ppm_rgb(path):
+    # Raven emits P6 binary RGB. Cap the buffer, distinguish exactly one
+    # header/raster separator so pixels 0x20, 0x0a or 0x23 stay intact.
+    max_pixels = 4194304
+    max_bytes = max_pixels * 3 + 8192
+    with path.open("rb") as f:
+        data = f.read(max_bytes + 1)
+    require(len(data) <= max_bytes, "PPM preview exceeds the 4-megapixel/8KiB-header limit.")
+    p = 0
+    ws = b" \t\r\n\v\f"
+    def token():
+        nonlocal p
+        while p < min(len(data), 8192):
+            if data[p] in ws:
+                p += 1
+            elif data[p] == 35:  # comment before header token
+                newline = data.find(b"\n", p, 8192)
+                require(newline >= 0, "Unterminated PPM header comment.")
+                p = newline + 1
+            else:
+                break
+        start = p
+        while p < min(len(data), 8192) and data[p] not in ws and data[p] != 35:
+            p += 1
+        require(0 < p-start <= 20 and p < min(len(data), 8192), "Invalid P6 header token.")
+        return data[start:p]
+    kind, width, height, depth = [token() for _ in range(4)]
+    require(kind == b"P6" and depth == b"255" and width.isdigit() and height.isdigit(),
+            "Expected P6 RGB / MAXVAL 255.")
+    w, h = int(width), int(height)
+    require(1 <= w <= 4096 and 1 <= h <= 4096 and w*h <= max_pixels, "Preview exceeds dimensions/pixel limit.")
+    require(p < len(data) and data[p] in ws, "Missing PPM binary raster separator.")
+    p += 2 if data[p:p+2] == b"\r\n" else 1
+    require(len(data)-p == w*h*3, "PPM raster size does not match dimensions.")
+    return w,h,memoryview(data)[p:],hashlib.sha256(data).hexdigest()
+
+
+def to_png(args):
+    src = Path(args.input).expanduser().resolve(strict=True)
+    require(src.is_file(), "Expected an ordinary native P6 PPM preview.")
+    out = new_directory(args.output, "PNG output")
+    require(out.suffix.lower() == ".png", "Choose a fresh .png output filename.")
+    w,h,rgb,source_digest = ppm_rgb(src)
+    def chunk(kind, payload):
+        return struct.pack(">I",len(payload))+kind+payload+struct.pack(">I",zlib.crc32(kind+payload)&0xffffffff)
+    comp = zlib.compressobj(5)
+    encoded = bytearray()
+    stride = w*3
+    for y in range(h):
+        encoded += comp.compress(b"\0")
+        encoded += comp.compress(rgb[y*stride:(y+1)*stride])
+    encoded += comp.flush()
+    # No transformations, no EXIF, no profile inference; repackage identical
+    # decoded RGB contact pixels in an image format common viewers support.
+    png = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB",w,h,8,2,0,0,0))
+           + chunk(b"IDAT", bytes(encoded)) + chunk(b"IEND",b""))
+    with out.open("xb") as f:
+        f.write(png)
+    return {"input":str(src),"output":str(out),"source_sha256":source_digest,
+            "png_sha256":sha_file(out),"width":w,"height":h,"pixel_format":"rgb8",
+            "color_conversion":"none; identical PPM pixels in PNG"}
 
 def new_directory(value, label):
     # Only directly selected directories. Do not make hidden parent changes or
@@ -257,6 +349,9 @@ def main():
     doctor = modes.add_parser("doctor", help="Check this installation; does not contact a model or agent.")
     doctor.add_argument("--binary", help="Explicit executable path. Else RAVEN_BIN, then rav on PATH.")
     doctor.add_argument("--smoke", action="store_true", help="Render and decode three synthetic clips, including clipped alpha.")
+    img = modes.add_parser("png", help="Repackage one bounded native P6 RGB contact/frame preview as PNG.")
+    img.add_argument("input", help="Trusted local native P6 .ppm preview.")
+    img.add_argument("output", help="New .png output; never replaces a file.")
     installer = modes.add_parser("install", help="Build/install a trusted local checkout and run its smoke check.")
     installer.add_argument("--source", required=True, help="Trusted local Raven source checkout.")
     installer.add_argument("--build-dir", required=True, help="New build directory under an existing parent.")
@@ -268,7 +363,7 @@ def main():
     att.add_argument("--skills-root", required=True, help="Existing skills parent, e.g. a project skill directory.")
     args = parser.parse_args()
     try:
-        result = {"doctor": diagnose, "connect": connect, "install": local_install}[args.mode](args)
+        result = {"doctor": diagnose, "connect": connect, "install": local_install, "png": to_png}[args.mode](args)
     except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as exc:
         print(json.dumps({"schema": REPORT, "ok": False, "mode": args.mode, "error": str(exc)}, ensure_ascii=True))
         return 1

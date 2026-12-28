@@ -58,6 +58,7 @@ def compare(rev, hf, tolerance):
     return {
         "schema":"rav.cut-crosscheck.v1", "frames":n, "fps":rev["fps"], "match_tolerance_frames":tolerance,
         "agreement":[{"raven":a,"hyperframes":b} for a,b in sorted(paired)],
+        "native_transient_endpoints":sorted({j for w in rev.get("non_cuts",[]) if w.get("kind")=="transient_return" for j in (w.get("frame"),w.get("return_frame")) if type(j) is int and 0<j<n}),
         "native_ambiguities":[{"frame":x["frame"], "kind":x.get("kind"), "window_inclusive":[max(0,x["frame"]-2),min(n-1,x["frame"]+2)]} for x in native],
         "review":sorted([review(k,"raven_only") for k in r]+[review(k,"hyperframes_only") for k in h],
                         key=lambda v:v["first_frame"]),

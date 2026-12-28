@@ -8,6 +8,8 @@ Linux-first experiment in recovering editable motion from finished videos. One C
 
 Inspect hard cuts vs flashes, recover a colored component’s motion, reorder clips and keyframe product artwork. `rav compose` performs a single final encode of the video-only edit. Existing wipe commands stay compatible. Feed a frozen reference, proposed JSON and reviewable evidence to your agent; this does **not** reconstruct arbitrary original design layers or claim HyperFrames parity. See the [worked schema](docs/EDITING.md), [inspection evidence and limitations](docs/INSPECT.md) and [clean agent install](docs/agent-integration.md). For small lettering or logos set `sampling: "quality"` per layer to area-filter downscales, or use `rav stamp ... --quality`. Default nearest sampling remains suitable for pixel art. [Rebuild the 24-second VNBot product video](examples/vnbot-launch/) from the pinned public components and a six-clip native edit.
 
+[Rebuild the alternative cut](examples/vnbot-launch/README-transition.md): two intentional overlaps across the same six real product plates, with a new 554-frame output and decoded-pixel verification. Raven supports horizontal/vertical wipes and dissolves between actual clips, then reapplies artwork on the final output clock. [Transition details](docs/EDITING.md#transitions-between-two-real-clips).
+
 ## Build and test
 
 Debian / Ubuntu

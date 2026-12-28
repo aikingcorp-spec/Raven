@@ -1,0 +1,209 @@
+{
+  "renderer_sha256": "fd992e7d1c13fddde89c65ee6d1ba3d5c709f86fdfd50221688eff52c3d8ee87",
+  "input": "2 animated 1280x720 H.264 sources at 24fps; flipped and recolored B. Constant 272 output frames for each plan. Linux wait4 in MiB (peak total process, not isolated compositor allocation).",
+  "input_sha256": {
+    "a": "827ca1f2b7f992a40a8aff033f744c13ea870f1f1f71028d9f88f608f327a293",
+    "b": "9831754c748321cdbbbb9fb4f111452595249879b5b08e31aac7be013a4e58db"
+  },
+  "rounds": 3,
+  "runs": [
+    {
+      "rep": 1,
+      "overlap": 2,
+      "output_frames": 272,
+      "rss_MiB": 192.828,
+      "wall_s": 1.9143,
+      "max_oracle_luma_MAE_8bit": 0.8843,
+      "mp4_sha256": "da478ff3e79e9dd199c34fd661dc3efabb00ad1835299920bef7e456b85aa644",
+      "stats": {
+        "clips": 2,
+        "decoded_frames": 274,
+        "frames": 272,
+        "index_cache_hits": 0,
+        "indexed_packets": 0,
+        "indexed_runs": 0,
+        "schema": "raven.compose.stats/v1",
+        "seek_fallbacks": 0,
+        "sequential_runs": 2,
+        "transition_frames": 2
+      }
+    },
+    {
+      "rep": 1,
+      "overlap": 120,
+      "output_frames": 272,
+      "rss_MiB": 196.152,
+      "wall_s": 2.6286,
+      "max_oracle_luma_MAE_8bit": 1.0611,
+      "mp4_sha256": "31a35c99d9a462621e29987f424e051a592dca10d1e156c08dc1630bf334df53",
+      "stats": {
+        "clips": 2,
+        "decoded_frames": 392,
+        "frames": 272,
+        "index_cache_hits": 0,
+        "indexed_packets": 0,
+        "indexed_runs": 0,
+        "schema": "raven.compose.stats/v1",
+        "seek_fallbacks": 0,
+        "sequential_runs": 2,
+        "transition_frames": 120
+      }
+    },
+    {
+      "rep": 1,
+      "overlap": 240,
+      "output_frames": 272,
+      "rss_MiB": 193.516,
+      "wall_s": 2.7041,
+      "max_oracle_luma_MAE_8bit": 1.024,
+      "mp4_sha256": "54bf7bbcade5fe199d31fce337a773f7ab2c1653ca1cfbe19091326abd66a2d7",
+      "stats": {
+        "clips": 2,
+        "decoded_frames": 512,
+        "frames": 272,
+        "index_cache_hits": 0,
+        "indexed_packets": 0,
+        "indexed_runs": 0,
+        "schema": "raven.compose.stats/v1",
+        "seek_fallbacks": 0,
+        "sequential_runs": 2,
+        "transition_frames": 240
+      }
+    },
+    {
+      "rep": 2,
+      "overlap": 120,
+      "output_frames": 272,
+      "rss_MiB": 195.879,
+      "wall_s": 2.5618,
+      "max_oracle_luma_MAE_8bit": 1.0611,
+      "mp4_sha256": "31a35c99d9a462621e29987f424e051a592dca10d1e156c08dc1630bf334df53",
+      "stats": {
+        "clips": 2,
+        "decoded_frames": 392,
+        "frames": 272,
+        "index_cache_hits": 0,
+        "indexed_packets": 0,
+        "indexed_runs": 0,
+        "schema": "raven.compose.stats/v1",
+        "seek_fallbacks": 0,
+        "sequential_runs": 2,
+        "transition_frames": 120
+      }
+    },
+    {
+      "rep": 2,
+      "overlap": 240,
+      "output_frames": 272,
+      "rss_MiB": 197.258,
+      "wall_s": 2.4182,
+      "max_oracle_luma_MAE_8bit": 1.024,
+      "mp4_sha256": "54bf7bbcade5fe199d31fce337a773f7ab2c1653ca1cfbe19091326abd66a2d7",
+      "stats": {
+        "clips": 2,
+        "decoded_frames": 512,
+        "frames": 272,
+        "index_cache_hits": 0,
+        "indexed_packets": 0,
+        "indexed_runs": 0,
+        "schema": "raven.compose.stats/v1",
+        "seek_fallbacks": 0,
+        "sequential_runs": 2,
+        "transition_frames": 240
+      }
+    },
+    {
+      "rep": 2,
+      "overlap": 2,
+      "output_frames": 272,
+      "rss_MiB": 192.742,
+      "wall_s": 2.1265,
+      "max_oracle_luma_MAE_8bit": 0.8843,
+      "mp4_sha256": "da478ff3e79e9dd199c34fd661dc3efabb00ad1835299920bef7e456b85aa644",
+      "stats": {
+        "clips": 2,
+        "decoded_frames": 274,
+        "frames": 272,
+        "index_cache_hits": 0,
+        "indexed_packets": 0,
+        "indexed_runs": 0,
+        "schema": "raven.compose.stats/v1",
+        "seek_fallbacks": 0,
+        "sequential_runs": 2,
+        "transition_frames": 2
+      }
+    },
+    {
+      "rep": 3,
+      "overlap": 240,
+      "output_frames": 272,
+      "rss_MiB": 197.008,
+      "wall_s": 3.7897,
+      "max_oracle_luma_MAE_8bit": 1.024,
+      "mp4_sha256": "54bf7bbcade5fe199d31fce337a773f7ab2c1653ca1cfbe19091326abd66a2d7",
+      "stats": {
+        "clips": 2,
+        "decoded_frames": 512,
+        "frames": 272,
+        "index_cache_hits": 0,
+        "indexed_packets": 0,
+        "indexed_runs": 0,
+        "schema": "raven.compose.stats/v1",
+        "seek_fallbacks": 0,
+        "sequential_runs": 2,
+        "transition_frames": 240
+      }
+    },
+    {
+      "rep": 3,
+      "overlap": 2,
+      "output_frames": 272,
+      "rss_MiB": 192.875,
+      "wall_s": 2.0064,
+      "max_oracle_luma_MAE_8bit": 0.8843,
+      "mp4_sha256": "da478ff3e79e9dd199c34fd661dc3efabb00ad1835299920bef7e456b85aa644",
+      "stats": {
+        "clips": 2,
+        "decoded_frames": 274,
+        "frames": 272,
+        "index_cache_hits": 0,
+        "indexed_packets": 0,
+        "indexed_runs": 0,
+        "schema": "raven.compose.stats/v1",
+        "seek_fallbacks": 0,
+        "sequential_runs": 2,
+        "transition_frames": 2
+      }
+    },
+    {
+      "rep": 3,
+      "overlap": 120,
+      "output_frames": 272,
+      "rss_MiB": 196.324,
+      "wall_s": 2.4655,
+      "max_oracle_luma_MAE_8bit": 1.0611,
+      "mp4_sha256": "31a35c99d9a462621e29987f424e051a592dca10d1e156c08dc1630bf334df53",
+      "stats": {
+        "clips": 2,
+        "decoded_frames": 392,
+        "frames": 272,
+        "index_cache_hits": 0,
+        "indexed_packets": 0,
+        "indexed_runs": 0,
+        "schema": "raven.compose.stats/v1",
+        "seek_fallbacks": 0,
+        "sequential_runs": 2,
+        "transition_frames": 120
+      }
+    }
+  ],
+  "median_rss_MiB": {
+    "2": 192.828,
+    "120": 196.152,
+    "240": 197.008
+  },
+  "delta_MiB_240_minus_2": 4.18,
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "ffmpeg": "ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+  "method": "Interleaved same-host repeats. Per-child maximum RSS from wait4, total decoder+compositor+encoder; raw files are regenerated, not bundled."
+}

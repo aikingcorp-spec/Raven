@@ -49,6 +49,37 @@ constexpr const char* raven_edit_schema=R"RAVEN({
             "type": "integer",
             "minimum": 1,
             "maximum": 1000000
+          },
+          "transition": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "frames"
+            ],
+            "properties": {
+              "type": {
+                "enum": [
+                  "dissolve",
+                  "wipe-ltr",
+                  "wipe-rtl",
+                  "wipe-ttb",
+                  "wipe-btt"
+                ]
+              },
+              "frames": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 240
+              },
+              "ease": {
+                "enum": [
+                  "linear",
+                  "smoothstep"
+                ]
+              }
+            },
+            "description": "Outgoing tail overlaps the first N source frames of this incoming clip, reducing output by N frames."
           }
         }
       }

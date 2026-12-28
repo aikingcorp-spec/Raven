@@ -35,3 +35,18 @@ Agent integration: copy `skills/raven` to an agent that supports skills and poin
 **Resource scope:** at most 16 megapixels per supplied artwork, 32 megapixels combined across distinct artwork. Repeated layers share the same decoded pixels. `validate` checks schema, timing and asset paths, not actual decodability; verify with a real render.
 
 **Sampling:** Use `"sampling":"quality"` on small type/logos and `rav stamp target.mp4 track.json badge.pam result.mp4 --quality`. Each axis uses area averaging for reduction or bilinear enlargement. Alpha is premultiplied during filtering; fully transparent hidden RGB is irrelevant. This is SDR working-space filtering, not HDR/linear-light compositing. Nearest remains the default for pixel art and backward-compatible outputs. The included [pixel benchmark](../benchmarks/results/raster-quality-linux.json) compares decoded results against independently prefiltered artwork, not a subjective design score.
+
+## Transitions between two real clips
+
+An optional `transition` belongs to the **incoming** clip. It overlaps the final N source frames of the preceding clip with the first N of this one, so total output length is `Σ(out−in)−Σ(N)`. For example, two 24-frame clips and a four-frame overlap give **44** output frames. Output frames 20–23 combine A[20–23] and B[0–3] at incoming weights 20%, 40%, 60%, 80% for linear ease; output 24 is B[4]. Every global-time graphic is applied **after** this mix, never twice. Timings in original source files don't change.
+
+```json
+{"schema":"raven.edit/v1","fps":24,"audio":"mute","clips":[
+  {"source":"A.mp4","in":0,"out":24},
+  {"source":"B.mp4","in":0,"out":24,"transition":{"type":"dissolve","frames":4,"ease":"linear"}}
+]}
+```
+
+Types: `dissolve`, `wipe-ltr`, `wipe-rtl`, `wipe-ttb`, `wipe-btt`; ease `linear` (default) or `smoothstep`. A wipe reveals the incoming plate in its named direction using the full-resolution luma boundary; 4:2:0 chroma cells crossing the boundary blend in proportion to coverage. The dissolve interpolates native SDR YUV sample values using fixed Q16 weights: this is a **sample-space**, not physically linear-light, crossfade. The first clip cannot have an incoming transition; successive overlaps cannot occupy the same source frame. Each overlap is 1–240 frames bounded by both clip lengths. Mixed source geometry, color metadata or frame-rate must be normalized before composing.
+
+At most two source cursors run inside a transition. They stream one presentation frame each and use the same seek checks as hard cuts. Memory for the effect does not scale with overlap duration. No intermediate video, disk spool, or hidden audio track. `--linear` forces sequential source access for QA, **not** linear color.

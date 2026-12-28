@@ -3,6 +3,7 @@
 #include "compose.hpp"
 #include "edit_schema.hpp"
 #include "follow.hpp"
+#include "frame_preview.hpp"
 #include "inspect.hpp"
 #include "simplify.hpp"
 #include "swatch.hpp"
@@ -11,6 +12,7 @@
 static constexpr const char *help_text =
     "Raven 0.2.0 | trusted, local CFR yuv420p video\n"
     "  rav inspect VIDEO REPORT.json [CONTACT_DIR]\n"
+    "  rav frame VIDEO FRAME OUT.png|.ppm\n"
     "  rav analyze VIDEO TIMELINE.json\n"
     "  rav transfer TIMELINE.json NEW.json INDEX FRAME [INDEX FRAME ...]\n"
     "  rav render TARGET TIMELINE.json OUT.mp4\n"
@@ -48,6 +50,12 @@ static int motion_command(int argc, char **argv) {
 #else
     cout << "rav 0.2.0 (portable kernels)\n";
 #endif
+    return 0;
+  }
+  if (cmd == "frame") {
+    require(argc == 5, "rav frame VIDEO FRAME OUT.png|.ppm");
+    auto n = ravtrack::bounded(argv[3], 0, 999999);
+    cout << ravpreview::preview(argv[2], n, argv[4]).dump() << '\n';
     return 0;
   }
   if (cmd == "inspect") {
@@ -164,6 +172,8 @@ static int motion_command(int argc, char **argv) {
                  {"decoded_frames", stats.decoded},
                  {"indexed_packets", stats.indexed_packets},
                  {"indexed_runs", stats.indexed_runs},
+                 {"index_cache_hits", stats.index_hits},
+                 {"transition_frames", stats.transition_frames},
                  {"sequential_runs", stats.sequential_runs},
                  {"seek_fallbacks", stats.seek_fallbacks}}
                 .dump()
@@ -329,6 +339,9 @@ int main(int argc, char **argv) try {
     write_new_json(argv[3], result);
     return 0;
   }
+  // Keep the reservation alive until FFmpeg releases every output handle on
+  // errors; Windows cannot unlink a partially-open output file.
+  std::optional<NewOutput> result;
   Media m;
   m.open(argv[2]);
   double fps = av_q2d(m.fps);
@@ -385,11 +398,11 @@ int main(int argc, char **argv) try {
     require(j.at("version") == 1 &&
                 abs(j.at("fps").get<double>() - fps) < .0001,
             "project/fps mismatch");
-    NewOutput result(argv[4]);
-    m.output(result.path().string().c_str());
+    result.emplace(argv[4]);
+    m.output(result->path().string().c_str());
     m.run([&](AVFrame *f, int n) { composite(j, f, n); });
     m.close_output();
-    result.publish();
+    result->publish();
   } else
     throw runtime_error("invalid arguments");
   cout << "frames=" << m.count << " elapsed_s="

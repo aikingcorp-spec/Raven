@@ -24,6 +24,7 @@ def main():
     how.add_argument('--report',type=Path,help='Same-source rav.cut-crosscheck.v1 JSON (SHA256 required)')
     how.add_argument('--native',metavar='RAV',help='Run an already-installed native rav inspect and use its top candidate windows; no HyperFrames needed')
     ap.add_argument('--include-hard','--also-agreement',dest='include_hard',action='store_true',help='Include all native hard boundaries, or agreements in a two-detector report')
+    ap.add_argument('--include-transients',action='store_true',help='Also inspect start AND end of short returns: can be an inserted shot or a flash')
     ap.add_argument('--shuffle',type=int,help='Deterministic shuffle for review without report order')
     ap.add_argument('--timeout',type=int,default=180);a=ap.parse_args()
     src=a.source.resolve(strict=True);out=a.new_directory.absolute()
@@ -38,6 +39,7 @@ def main():
         if r.get('source_sha256')!=stamp or r.get('schema')!='rav.cut-crosscheck.v1':raise ValueError('report is not bound to this source')
         centers=[i['first_frame'] for i in r['review']]+[i['frame'] for i in r.get('native_ambiguities',[])]
         if a.include_hard:centers.extend(i['raven'] for i in r['agreement'])
+        if a.include_transients:centers.extend(r.get('native_transient_endpoints',[]))
     elif a.native:
         rv=shutil.which(a.native)
         if not rv:raise ValueError('native inspector not installed; no package will be fetched')
@@ -47,6 +49,9 @@ def main():
         if r.get('schema')!='rav.inspect.v1' or 'review_candidates' not in r:raise ValueError('native binary lacks the v1 review-candidate signal')
         centers=[q['frame'] for q in r['review_candidates']]
         if a.include_hard:centers.extend(q['frame'] for q in r['cuts'])
+        if a.include_transients:
+            centers.extend(j for w in r.get('non_cuts',[]) if w.get('kind')=='transient_return'
+                           for j in (w.get('frame'),w.get('return_frame')) if type(j) is int)
     else:centers=[int(t) for t in a.frames.split(',') if t.strip()]
     centers=list(dict.fromkeys(centers))
     if not centers:raise ValueError("no candidate windows reported; use --include-hard or explicit --frames for spot checks")

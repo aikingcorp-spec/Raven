@@ -58,3 +58,18 @@ pub fn color_mask(y_plane: [u8], u_plane: [u8], v_plane: [u8], ys: u64, us: u64,
     }
     return 1
 }
+
+// In-place dissolve in native working YUV space; Q16 weights sum to 65536.
+@export("rav_mix_plane")
+pub fn mix_plane(mut base: [u8], stride: u64, incoming: [u8], incoming_stride: u64, width: u64, height: u64, weight: u64) -> i32 {
+    if width == 0 || height == 0 || width > stride || width > incoming_stride || weight > 65536 { return 0 }
+    if base.len() < (height - 1) * stride + width || incoming.len() < (height - 1) * incoming_stride + width { return 0 }
+    let inv = 65536 - weight
+    for y in 0..height {
+        for x in 0..width {
+            let i = y * stride + x
+            base[i] = ((base[i].to_u64() * inv + incoming[y*incoming_stride+x].to_u64() * weight + 32768) / 65536).to_u8()
+        }
+    }
+    return 1
+}

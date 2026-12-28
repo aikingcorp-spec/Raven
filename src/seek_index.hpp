@@ -91,6 +91,8 @@ inline std::optional<Index> inspect(const std::filesystem::path &source,
               idx.pts.begin());
   std::sort(idx.idrs.begin(), idx.idrs.end(),
             [](auto &a, auto &b) { return a.n < b.n; });
+  if (idx.idrs.back().n == 0)
+    return {};
   return idx;
 }
 inline const Anchor *before(const Index &idx, int want) {
