@@ -27,6 +27,17 @@ inline void check(int r) {
     throw runtime_error(b);
   }
 }
+// Frame provenance at a confirmed seek point; the PTS grid belongs to the
+// demuxed source.
+struct FrameOrigin {
+  const std::vector<int64_t> &pts;
+  int anchor;
+  int64_t packet_pos, packet_dts;
+};
+class UncertainSeek : public std::runtime_error {
+public:
+  using std::runtime_error::runtime_error;
+};
 struct Media {
   AVFormatContext *in = nullptr, *out = nullptr;
   AVCodecContext *dec = nullptr, *enc = nullptr;
@@ -165,7 +176,13 @@ struct Media {
   }
   template <class F>
   void run(F visit, int max_frames = std::numeric_limits<int>::max(),
-           bool strict_render_frames = true) {
+           bool strict_render_frames = true,
+           const FrameOrigin *origin = nullptr) {
+    bool anchored = !origin;
+    if (origin) {
+      count = origin->anchor;
+      first = origin->pts.front();
+    }
     if (strict_render_frames)
       require(identity_display(),
               "rotated or mirrored input: normalize orientation first");
@@ -187,8 +204,12 @@ struct Media {
                   "requires fixed even-size yuv420p");
         auto pts = frame->best_effort_timestamp;
         require(pts != AV_NOPTS_VALUE, "missing timestamp");
-        if (!count)
+        if (!count && !origin)
           first = pts;
+        if (origin &&
+            (size_t(count) >= origin->pts.size() || pts != origin->pts[count]))
+          throw UncertainSeek(
+              "decoded PTS does not match the verified sample index");
         if (strict_render_frames)
           require(abs(double(pts - first) * av_q2d(v->time_base) * av_q2d(fps) -
                       count) < .45,
@@ -211,17 +232,27 @@ struct Media {
       if (r == AVERROR_EOF)
         break;
       check(r);
-      if (packet->stream_index == v->index)
-        feed(packet);
-      else if (oa && packet->stream_index == audio->index) {
+      if (packet->stream_index == v->index) {
+        if (!anchored && packet->pos == origin->packet_pos &&
+            packet->dts == origin->packet_dts &&
+            packet->pts == origin->pts[origin->anchor])
+          anchored = true;
+        if (anchored)
+          feed(packet);
+      } else if (oa && packet->stream_index == audio->index) {
         packet->stream_index = oa->index;
         av_packet_rescale_ts(packet, audio->time_base, oa->time_base);
         check(av_interleaved_write_frame(out, packet));
       }
       av_packet_unref(packet);
     }
+    if (!anchored)
+      throw UncertainSeek("seek did not reach expected access unit");
     if (count < max_frames)
       feed(nullptr);
+    if (origin && count < max_frames &&
+        size_t(max_frames) <= origin->pts.size())
+      throw UncertainSeek("incomplete random-access output");
     require(count > 0, "empty video");
     if (enc) {
       encode(nullptr);

@@ -4,6 +4,7 @@
 #include "edit_schema.hpp"
 #include "follow.hpp"
 #include "inspect.hpp"
+#include "simplify.hpp"
 #include "track.hpp"
 
 static constexpr const char *help_text =
@@ -14,8 +15,9 @@ static constexpr const char *help_text =
     "  rav render TARGET TIMELINE.json OUT.mp4\n"
     "  rav track REF TRACK.json Y U V [TOLERANCE] [--dense]\n"
     "  rav follow REF TRACK.json FRAME X Y W H\n"
+    "  rav simplify TRACK.json OUT.json ERROR_PX [OPACITY_ERROR]\n"
     "  rav validate TRACK.json | EDIT.json\n"
-    "  rav compose EDIT.json OUT.mp4\n"
+    "  rav compose EDIT.json OUT.mp4 [--linear]\n"
     "  rav stamp TARGET TRACK.json ASSET.ppm OUT.mp4\n"
     "  rav schema | --version | --help | selftest\n";
 
@@ -90,12 +92,36 @@ static int motion_command(int argc, char **argv) {
     cout << j.at("summary").dump() << '\n';
     return 0;
   }
+  if (cmd == "simplify") {
+    require(argc == 5 || argc == 6,
+            "rav simplify TRACK.json OUT.json ERROR_PX [OPACITY_ERROR]");
+    auto num = [](const char *s) {
+      std::string a(s);
+      size_t consumed = 0;
+      double n = std::stod(a, &consumed);
+      require(consumed == a.size() && std::isfinite(n), "invalid tolerance");
+      return n;
+    };
+    require(!filesystem::exists(argv[3]), "output exists");
+    Json j = Json::parse(ifstream(argv[2]));
+    auto out = ravsimplify::simplify_track(j, num(argv[4]),
+                                           argc == 6 ? num(argv[5]) : .01);
+    write_new_json(argv[3], out);
+    cout << Json{{"frames", out.at("frames")},
+                 {"segments", out.at("segments").size()},
+                 {"output", argv[3]}}
+                .dump()
+         << '\n';
+    return 0;
+  }
   if (cmd == "validate") {
     require(argc == 3, "rav validate TRACK.json");
     auto spec = Json::parse(ifstream(argv[2]));
     if (spec.value("schema", std::string()) == "raven.edit/v1") {
       auto p = ravcompose::plan(argv[2]);
       cout << Json{{"valid", true},
+                   {"scope", "plan shape and project-relative asset paths; "
+                             "media compatibility is checked at compose"},
                    {"clips", p.clips.size()},
                    {"layers", p.layers.size()},
                    {"frames", p.frames}}
@@ -112,10 +138,20 @@ static int motion_command(int argc, char **argv) {
     return 0;
   }
   if (cmd == "compose") {
-    require(argc == 4, "rav compose EDIT.json OUT.mp4");
+    require(argc == 4 || (argc == 5 && string(argv[4]) == "--linear"),
+            "rav compose EDIT.json OUT.mp4 [--linear]");
     auto p = ravcompose::plan(argv[2]);
-    ravcompose::render(p, argv[3]);
-    cout << "frames=" << p.frames << " clips=" << p.clips.size() << '\n';
+    auto stats = ravcompose::render(p, argv[3], argc == 4);
+    cout << Json{{"schema", "raven.compose.stats/v1"},
+                 {"frames", p.frames},
+                 {"clips", p.clips.size()},
+                 {"decoded_frames", stats.decoded},
+                 {"indexed_packets", stats.indexed_packets},
+                 {"indexed_runs", stats.indexed_runs},
+                 {"sequential_runs", stats.sequential_runs},
+                 {"seek_fallbacks", stats.seek_fallbacks}}
+                .dump()
+         << '\n';
     return 0;
   }
   if (cmd == "stamp") {

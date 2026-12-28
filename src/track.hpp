@@ -69,7 +69,11 @@ inline Project parse(const Json &j) {
     insist(ks.is_array() && !ks.empty(), "each segment needs keys");
     Segment out;
     for (const auto &k : ks) {
-      fields(k, {"frame", "box", "opacity", "ease", "confidence"}, "key");
+      fields(k, {"frame", "box", "opacity", "ease", "confidence", "evidence"},
+             "key");
+      if (k.contains("evidence"))
+        insist(k.at("evidence").is_object(),
+               "key.evidence must be a diagnostic object");
       if (k.contains("confidence"))
         insist(unit(k.at("confidence").get<double>()), "invalid confidence");
       const auto &b = k.at("box");
@@ -311,7 +315,8 @@ inline int bounded(const std::string &s, int low, int high) {
          "invalid integer argument");
   return out;
 }
-inline Image read_ppm(const std::string &path, const AVCodecContext *d) {
+inline Image read_ppm(const std::string &path, const AVCodecContext *d,
+                      size_t remaining_pixels = 16777216U) {
   std::ifstream in(path, std::ios::binary);
   insist(bool(in), "cannot open PPM asset");
   auto magic = ppmtoken(in);
@@ -362,6 +367,8 @@ inline Image read_ppm(const std::string &path, const AVCodecContext *d) {
     throw std::runtime_error("asset must be binary P6 PPM or P7 PAM");
   }
   insist(size_t(w) * h <= 16777216, "asset exceeds 16 megapixels");
+  insist(size_t(w) * h <= remaining_pixels,
+         "combined distinct artwork exceeds 32 megapixels");
   Image out{w, h, {}, false};
   out.pixels.resize(size_t(w) * h);
   bool rec709 = d->colorspace == AVCOL_SPC_BT709;

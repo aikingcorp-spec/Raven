@@ -58,5 +58,7 @@ jobs:
           python3 tests/inspect_matrix.py --rav /tmp/raven-install/bin/rav --out /tmp/raven-inspect-ci
           python3 tests/motion.py /tmp/raven-install/bin/rav
           python3 tests/robustness.py /tmp/raven-install/bin/rav
+          python3 tests/seek.py /tmp/raven-install/bin/rav --require-index
+          python3 tests/simplify.py /tmp/raven-install/bin/rav
           python3 scripts/raven_agent.py doctor --binary /tmp/raven-install/bin/rav --smoke
           python3 scripts/test_raven_agent.py -v

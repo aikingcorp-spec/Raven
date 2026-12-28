@@ -1,7 +1,9 @@
 // Hard-cut edit decision list, optional keyframed layers. All sources resolve
 // under the plan directory.
 #pragma once
+#include "seek_index.hpp"
 #include "track.hpp"
+#include <memory>
 namespace ravcompose {
 using ravtrack::insist;
 struct Clip {
@@ -74,9 +76,15 @@ inline Plan plan(const std::string &file) {
   }
   return p;
 }
-inline void render(const Plan &p, const std::string &output) {
+struct Stats {
+  int64_t decoded = 0, indexed_packets = 0;
+  int indexed_runs = 0, sequential_runs = 0, seek_fallbacks = 0;
+};
+inline Stats render_impl(const Plan &p, const std::string &output,
+                         bool index_enabled) {
   namespace fs = std::filesystem;
   NewOutput result(output);
+  Stats stats;
   int at = 0;
   {
     Media dest;
@@ -84,11 +92,38 @@ inline void render(const Plan &p, const std::string &output) {
     dest.audio = nullptr;
     insist(std::abs(av_q2d(dest.fps) - p.fps) < .0001,
            "clip/plan fps mismatch");
-    std::vector<ravtrack::Image> images;
-    for (auto &l : p.layers)
-      images.push_back(ravtrack::read_ppm(l.asset.string(), dest.dec));
+    std::map<fs::path, std::shared_ptr<ravtrack::Image>> cache;
+    std::vector<std::shared_ptr<ravtrack::Image>> images;
+    size_t remaining = 32U * 1024 * 1024;
+    for (const auto &l : p.layers) {
+      auto &im = cache[l.asset];
+      if (!im) {
+        im = std::make_shared<ravtrack::Image>(
+            ravtrack::read_ppm(l.asset.string(), dest.dec, remaining));
+        remaining -= im->pixels.size();
+      }
+      images.push_back(im);
+    }
     dest.output(result.path().string().c_str());
-    for (const auto &clip : p.clips) {
+    std::map<fs::path, int> furthest;
+    for (const auto &clip : p.clips)
+      furthest[clip.file] = std::max(furthest[clip.file], clip.start);
+    fs::path indexed_source;
+    std::optional<ravseek::Index> index;
+    for (size_t i = 0; i < p.clips.size();) {
+      const auto &clip = p.clips[i];
+      if (index_enabled && indexed_source != clip.file) {
+        // One bounded index at a time even for edits with hundreds of assets.
+        index.reset();
+        indexed_source = clip.file;
+        index = ravseek::inspect(clip.file, furthest.at(clip.file),
+                                 stats.indexed_packets);
+      }
+      size_t last = i + 1;
+      while (last < p.clips.size() && p.clips[last].file == clip.file &&
+             p.clips[last - 1].end <= p.clips[last].start &&
+             (!index || p.clips[last].start - p.clips[last - 1].end < 240))
+        ++last;
       Media src;
       src.open(clip.file.string().c_str());
       insist(av_cmp_q(src.sample_aspect(), dest.sample_aspect()) == 0,
@@ -102,29 +137,43 @@ inline void render(const Plan &p, const std::string &output) {
                  src.dec->color_trc == dest.dec->color_trc &&
                  src.dec->color_primaries == dest.dec->color_primaries,
              "clip color metadata mismatch; normalize inputs first");
+      const auto *a = index ? ravseek::before(*index, clip.start) : nullptr;
+      std::optional<FrameOrigin> origin;
+      if (a && a->n > 0) {
+        ravseek::position(src, *a);
+        origin.emplace(FrameOrigin{index->pts, a->n, a->pos, a->dts});
+        ++stats.indexed_runs;
+      } else
+        ++stats.sequential_runs;
+      size_t cur = i;
+      const int end = p.clips[last - 1].end;
       src.run(
           [&](AVFrame *f, int n) {
-            if (n < clip.start)
+            ++stats.decoded;
+            while (cur + 1 < last && n >= p.clips[cur].end)
+              ++cur;
+            if (n < p.clips[cur].start || n >= p.clips[cur].end)
               return;
             bool writable = false;
-            for (size_t i = 0; i < p.layers.size(); i++) {
+            for (size_t l = 0; l < p.layers.size(); ++l) {
               ravtrack::Bounds b;
               double opacity;
-              if (!ravtrack::sample(p.layers[i].track, at, b, opacity) ||
+              if (!ravtrack::sample(p.layers[l].track, at, b, opacity) ||
                   opacity <= 0)
                 continue;
               if (!writable) {
                 check(av_frame_make_writable(f));
                 writable = true;
               }
-              ravtrack::stamp(f, images[i], b, opacity);
+              ravtrack::stamp(f, *images[l], b, opacity);
             }
             f->pts = at++;
             f->pict_type = AV_PICTURE_TYPE_NONE;
             dest.encode(f);
           },
-          clip.end);
-      insist(src.count == clip.end, "clip ends before requested out frame");
+          end, true, origin ? &*origin : nullptr);
+      insist(src.count == end, "clip ends before requested out frame");
+      i = last;
     }
     insist(at == p.frames, "output length mismatch");
     dest.encode(nullptr);
@@ -132,5 +181,18 @@ inline void render(const Plan &p, const std::string &output) {
     dest.close_output();
   }
   result.publish();
+  return stats;
+}
+inline Stats render(const Plan &p, const std::string &output,
+                    bool index_enabled = true) {
+  try {
+    return render_impl(p, output, index_enabled);
+  } catch (const UncertainSeek &) {
+    // Never publish a half-retried edit: tear down the entire staged render and
+    // use the original decoded display order if a demuxer/decoder disagrees.
+    auto result = render_impl(p, output, false);
+    result.seek_fallbacks = 1;
+    return result;
+  }
 }
 } // namespace ravcompose

@@ -158,6 +158,10 @@ constexpr const char* raven_edit_schema=R"RAVEN({
                   "type": "number",
                   "minimum": 0,
                   "maximum": 1
+                },
+                "evidence": {
+                  "type": "object",
+                  "description": "Non-rendering per-observation diagnostics; not ground-truth accuracy."
                 }
               },
               "additionalProperties": false

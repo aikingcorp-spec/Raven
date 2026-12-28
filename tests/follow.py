@@ -59,6 +59,25 @@ def fixture(path,case,seed):
     if p.wait()!=0:raise RuntimeError('ffmpeg encode failed')
     return w,h,gt
 
+def chroma_fixture(path,seed):
+    # Equal Y for the entire scene: a luma-only tracker must fail on this.
+    w,h,n=320,180,52;cw,ch=68,44;tile=card(cw//2,ch//2,seed)
+    pipe=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','yuv420p',
+       '-video_size',f'{w}x{h}','-framerate','24','-i','pipe:0','-c:v','libx264','-qp','0',
+       '-pix_fmt','yuv420p','-threads','1',str(path)],stdin=subprocess.PIPE)
+    truth={};Y=bytes([120])*(w*h);V=bytes([131])*(w*h//4)
+    for f in range(n):
+        U=[bytearray(115+((x//9+(j+f)//5)%3)*4 for x in range(w//2)) for j in range(h//2)]
+        x=18+4*f;y=36+2*round(9*math.sin(.11*f))
+        if 23<=f<=27:truth[f]=None
+        else:
+            for j,row in enumerate(tile):U[y//2+j][x//2:x//2+cw//2]=row
+            truth[f]=(x,y,cw,ch)
+        pipe.stdin.write(Y+b''.join(U)+V)
+    pipe.stdin.close()
+    if pipe.wait():raise RuntimeError('chroma fixture encoding failed')
+    return w,h,truth
+
 def iou(a,b):
     x,y,w,h=a; xx,yy,ww,hh=b
     intersection=max(0,min(x+w,xx+ww)-max(x,xx))*max(0,min(y+h,yy+hh)-max(y,yy))
@@ -66,7 +85,7 @@ def iou(a,b):
 
 def run(rav,temp,case,seed,seedframe):
     video=temp/(case+'.mp4');out=temp/(case+'.json')
-    w,h,gt=fixture(video,case,seed)
+    w,h,gt=chroma_fixture(video,seed) if case=='chroma-ui' else fixture(video,case,seed)
     b=[n/d for n,d in zip(gt[seedframe],(w,h,w,h))]
     t=time.perf_counter()
     subprocess.run([rav,'follow',str(video),str(out),str(seedframe),*map(str,b)],check=True,stdout=subprocess.DEVNULL)
@@ -76,6 +95,7 @@ def run(rav,temp,case,seed,seedframe):
     scores=[iou(pred[f],box) if f in pred else 0 for f,box in gt.items() if f>=seedframe and box]
     false_frames=[f for f,box in gt.items() if box is None and f in pred]
     misses=[f for f,box in gt.items() if f>=seedframe and box and (f not in pred or iou(pred[f],box)<.5)]
+    if case=='chroma-ui':assert j['signal_plane']=='Cb',j['signal_plane']
     assert not any(f<seedframe for f in pred)
     assert set(pred)=={f for sec in j['segments'] for f in range(sec['keys'][0]['frame'],sec['keys'][-1]['frame']+1)}
     return {'case':case,'seed_frame':seedframe,'visible':len(scores),'median_iou':round(statistics.median(scores),4),
@@ -133,7 +153,7 @@ def main():
     if not args.rav:ap.error('provide the path to rav')
     scratch=tempfile.TemporaryDirectory();folder=args.keep or pathlib.Path(scratch.name);folder.mkdir(parents=True,exist_ok=True)
     records=[run(str(pathlib.Path(args.rav).resolve()),folder,case,args.seed+i*327 if i else args.seed,start)
-             for i,(case,start) in enumerate([('low-ui',4),('edge-return',0),('ambiguity',0),('flat',0)])]
+             for i,(case,start) in enumerate([('low-ui',4),('edge-return',0),('ambiguity',0),('flat',0),('chroma-ui',0)])]
     print(json.dumps(records,indent=2),flush=True)
     for r in records:
         assert r['success_iou50']>=.90 and r['median_iou']>=.85, r
