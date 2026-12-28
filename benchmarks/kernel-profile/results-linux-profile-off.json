@@ -1,0 +1,267 @@
+{
+  "versions": {
+    "portable": "rav 0.2.0 (portable kernels)",
+    "blood": "rav 0.2.0 (Blood kernels)"
+  },
+  "binary_sha256": {
+    "portable": "4426edb2a4c04a66335b3fdffc55f039b58bd59ce8c522334d6ddec846ebfba1",
+    "blood": "b7411043eab0508559ca6766fa4be7fe12789f339f0f93d754a6079b96c5ed0a"
+  },
+  "kernel_sha256": "b7031d8feea31293ed06ce79603b51627ce4598dbd0f735ff6045ba5f2d348a5",
+  "source_sha256": {
+    "a.mp4": "827ca1f2b7f992a40a8aff033f744c13ea870f1f1f71028d9f88f608f327a293",
+    "b.mp4": "9831754c748321cdbbbb9fb4f111452595249879b5b08e31aac7be013a4e58db",
+    "product_edl": "95ffd952396e79ced5ba852bc111bee8406d6d09193e9c76a57b45398d8145ad"
+  },
+  "ffmpeg": "ffmpeg version 7.1.6-0+deb13u1 Copyright (c) 2000-2026 the FFmpeg developers",
+  "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "method": "Interleaved case rotation with each engine order alternated. Main process wall + process CPU are distinct. Link-wrapped direct calls report inclusive elapsed on caller thread, excluding nested FFmpeg worker CPU: never add worker CPU to elapsed buckets. Counts/bytes/YUV hash independent of main profile. No claim timing transfers to other machines.",
+  "profile_enabled": false,
+  "main_object_sha256": {
+    "portable": "806006673cc2689e82dfd00abe3c25ade4da3285537f0a990a04ff1cf8fe858c",
+    "blood": "d2eca0952bacd6187e3c0741994afc1e7d66c9b281ed982ea96469e109cc04d7"
+  },
+  "duration_units": "All *_ms and duration percentages are caller-wall (not FFmpeg thread CPU); raw reps retained.",
+  "workloads": {
+    "720p-120-dissolve": {
+      "decoded_yuv_sha256": "bc379059c8d2d49647defbe3e40eb6160b2068000914355981c2cda250b544ca",
+      "mp4_sha256": "31a35c99d9a462621e29987f424e051a592dca10d1e156c08dc1630bf334df53",
+      "frames": 272,
+      "decoded_frames": 392,
+      "runs_per_backend": 3,
+      "backends": {
+        "blood": {
+          "wall_s": [
+            2.049001,
+            2.505107,
+            2.685911
+          ],
+          "wall_median_s": 2.5051,
+          "cpu_user_s": [
+            7.477651,
+            8.403248,
+            10.130119
+          ],
+          "cpu_system_s": [
+            0.203743,
+            0.274326,
+            0.341292
+          ],
+          "peak_RSS_MiB": [
+            196.344,
+            196.281,
+            196.414
+          ]
+        },
+        "portable": {
+          "wall_s": [
+            2.222592,
+            2.36657,
+            2.776899
+          ],
+          "wall_median_s": 2.3666,
+          "cpu_user_s": [
+            7.728052,
+            8.336515,
+            10.252804
+          ],
+          "cpu_system_s": [
+            0.182044,
+            0.193918,
+            0.320317
+          ],
+          "peak_RSS_MiB": [
+            196.289,
+            196.188,
+            196.191
+          ]
+        }
+      },
+      "paired_wall_ratio_portable_over_blood": {
+        "median": 1.03388,
+        "min": 0.9447,
+        "max": 1.08472
+      }
+    },
+    "720p-240-dissolve": {
+      "decoded_yuv_sha256": "452e61e948e515a7e315736b9eca4f9f096f53945212be4faf5792de18573bf5",
+      "mp4_sha256": "54bf7bbcade5fe199d31fce337a773f7ab2c1653ca1cfbe19091326abd66a2d7",
+      "frames": 272,
+      "decoded_frames": 512,
+      "runs_per_backend": 3,
+      "backends": {
+        "blood": {
+          "wall_s": [
+            2.237025,
+            2.583126,
+            3.569012
+          ],
+          "wall_median_s": 2.5831,
+          "cpu_user_s": [
+            9.770515,
+            10.770085,
+            11.691142
+          ],
+          "cpu_system_s": [
+            0.221289,
+            0.293097,
+            0.431887
+          ],
+          "peak_RSS_MiB": [
+            197.48,
+            197.281,
+            197.461
+          ]
+        },
+        "portable": {
+          "wall_s": [
+            2.341423,
+            2.692761,
+            2.889635
+          ],
+          "wall_median_s": 2.6928,
+          "cpu_user_s": [
+            9.938481,
+            11.036343,
+            9.844905
+          ],
+          "cpu_system_s": [
+            0.264272,
+            0.267091,
+            0.449205
+          ],
+          "peak_RSS_MiB": [
+            197.059,
+            197.227,
+            197.457
+          ]
+        }
+      },
+      "paired_wall_ratio_portable_over_blood": {
+        "median": 1.04244,
+        "min": 0.80965,
+        "max": 1.04667
+      }
+    },
+    "720p-hardcut": {
+      "decoded_yuv_sha256": "6a34157e3dbc9cde0e14d0c917be29915db559974ed77eede3ec447608767782",
+      "mp4_sha256": "8051e6ad0a2a23e5e4253401cf2bb200826f66cf71a096b1a86388598c023069",
+      "frames": 272,
+      "decoded_frames": 272,
+      "runs_per_backend": 3,
+      "backends": {
+        "blood": {
+          "wall_s": [
+            2.22986,
+            1.852045,
+            2.341578
+          ],
+          "wall_median_s": 2.2299,
+          "cpu_user_s": [
+            6.195782,
+            5.785071,
+            7.712939
+          ],
+          "cpu_system_s": [
+            0.320051,
+            0.173082,
+            0.255248
+          ],
+          "peak_RSS_MiB": [
+            172.566,
+            171.141,
+            171.121
+          ]
+        },
+        "portable": {
+          "wall_s": [
+            2.131727,
+            2.062466,
+            2.068982
+          ],
+          "wall_median_s": 2.069,
+          "cpu_user_s": [
+            5.902533,
+            5.832553,
+            6.886123
+          ],
+          "cpu_system_s": [
+            0.279499,
+            0.188436,
+            0.226591
+          ],
+          "peak_RSS_MiB": [
+            171.098,
+            169.391,
+            171.152
+          ]
+        }
+      },
+      "paired_wall_ratio_portable_over_blood": {
+        "median": 0.95599,
+        "min": 0.88358,
+        "max": 1.11362
+      }
+    },
+    "vnbot-554": {
+      "decoded_yuv_sha256": "cfb0667d39758a59c17d19e819440f87a1192ae7307764beb463a8c38fd171cc",
+      "mp4_sha256": "cf1774149c15b571588683bfa6ddfb08a9b2df0f756fd17ef2ec293b63701bc1",
+      "frames": 554,
+      "decoded_frames": 576,
+      "runs_per_backend": 3,
+      "backends": {
+        "blood": {
+          "wall_s": [
+            2.464448,
+            2.739739,
+            2.577235
+          ],
+          "wall_median_s": 2.5772,
+          "cpu_user_s": [
+            7.815339,
+            8.542668,
+            8.532187
+          ],
+          "cpu_system_s": [
+            0.394291,
+            0.417296,
+            0.399176
+          ],
+          "peak_RSS_MiB": [
+            202.102,
+            199.578,
+            202.551
+          ]
+        },
+        "portable": {
+          "wall_s": [
+            2.337181,
+            3.84536,
+            2.290849
+          ],
+          "wall_median_s": 2.3372,
+          "cpu_user_s": [
+            7.725755,
+            11.055193,
+            7.919465
+          ],
+          "cpu_system_s": [
+            0.339581,
+            0.790061,
+            0.35513
+          ],
+          "peak_RSS_MiB": [
+            202.137,
+            202.219,
+            201.547
+          ]
+        }
+      },
+      "paired_wall_ratio_portable_over_blood": {
+        "median": 0.94836,
+        "min": 0.88888,
+        "max": 1.40355
+      }
+    }
+  }
+}

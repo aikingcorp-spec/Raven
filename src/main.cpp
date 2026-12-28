@@ -1,5 +1,6 @@
 #include "native_media.hpp"
 
+#include "callout.hpp"
 #include "compose.hpp"
 #include "edit_schema.hpp"
 #include "follow.hpp"
@@ -13,7 +14,9 @@ static constexpr const char *help_text =
     "Raven 0.2.0 | trusted, local CFR yuv420p video\n"
     "  rav capabilities | rav vector SPEC.json OUT.pam\n"
     "  rav inspect VIDEO REPORT.json [CONTACT_DIR]\n"
-    "  rav frame VIDEO FRAME OUT.png|.ppm\n"
+    "  rav frame VIDEO FRAME OUT.png|.ppm [--crop-px X Y W H]\n"
+    "  rav fit-callout VIDEO FRAME X Y W H OUT.vector.json [--text LINE --font "
+    "FILE]\n"
     "  rav analyze VIDEO TIMELINE.json\n"
     "  rav transfer TIMELINE.json NEW.json INDEX FRAME [INDEX FRAME ...]\n"
     "  rav render TARGET TIMELINE.json OUT.mp4 [--faststart]\n"
@@ -22,7 +25,7 @@ static constexpr const char *help_text =
     "  rav follow REF TRACK.json FRAME X Y W H\n"
     "  rav simplify TRACK.json OUT.json ERROR_PX [OPACITY_ERROR]\n"
     "  rav validate TRACK.json | EDIT.json\n"
-    "  rav compose EDIT.json OUT.mp4 [--linear] [--faststart]\n"
+    "  rav compose EDIT.json OUT.mp4 [--linear] [--faststart] [--profile]\n"
     "  rav stamp TARGET TRACK.json ASSET.png|.ppm|.pam|.vector.json OUT.mp4 "
     "[--quality] "
     "[--faststart]\n"
@@ -38,7 +41,7 @@ static void write_new_json(const char *path, const Json &j) {
   result.publish();
 }
 struct ExportFlags {
-  bool linear = false, quality = false, faststart = false;
+  bool linear = false, quality = false, faststart = false, profile = false;
 };
 static ExportFlags export_flags(int argc, char **argv, int required,
                                 bool allow_linear, bool allow_quality) {
@@ -46,7 +49,9 @@ static ExportFlags export_flags(int argc, char **argv, int required,
   ExportFlags o;
   for (int i = required; i < argc; i++) {
     std::string key = argv[i];
-    if (key == "--faststart" && !o.faststart)
+    if (key == "--profile" && allow_linear && !o.profile)
+      o.profile = true;
+    else if (key == "--faststart" && !o.faststart)
       o.faststart = true;
     else if (key == "--linear" && allow_linear && !o.linear)
       o.linear = true;
@@ -68,6 +73,7 @@ static int motion_command(int argc, char **argv) {
         {"schema", "raven.capabilities/v1"},
         {"version", "0.2.0"},
         {"vector_shapes", true},
+        {"fit_callout", true},
         {"png_still", avcodec_find_decoder(AV_CODEC_ID_PNG) != nullptr},
         {"frame_png", avcodec_find_encoder(AV_CODEC_ID_PNG) != nullptr},
         {"h264_export", avcodec_find_encoder_by_name("libx264") != nullptr},
@@ -120,10 +126,42 @@ static int motion_command(int argc, char **argv) {
     return 0;
   }
   if (cmd == "frame") {
-    require(argc == 5, "rav frame VIDEO FRAME OUT.png|.ppm");
+    require(argc == 5 || (argc == 10 && string(argv[5]) == "--crop-px"),
+            "rav frame VIDEO FRAME OUT.png|.ppm [--crop-px X Y W H]");
+    std::optional<std::array<int, 4>> roi;
+    if (argc == 10) {
+      std::array<int, 4> box;
+      for (int i = 0; i < 4; ++i)
+        box[i] = ravtrack::bounded(argv[6 + i], i < 2 ? 0 : 1, 8192);
+      roi = box;
+    }
     auto n = ravtrack::bounded(argv[3], 0, 999999);
-    cout << ravpreview::preview(argv[2], n, argv[4]).dump() << '\n';
+    cout << ravpreview::preview(argv[2], n, argv[4], roi).dump() << '\n';
     return 0;
+  }
+  if (cmd == "fit-callout") {
+    require(argc == 9 || (argc == 13 && string(argv[9]) == "--text" &&
+                          string(argv[11]) == "--font"),
+            "rav fit-callout VIDEO FRAME X Y W H OUT.vector.json [--text LINE "
+            "--font FILE]");
+    if (argc == 13)
+      require(*argv[10] && *argv[12], "text and font must both be nonempty");
+    auto out = std::filesystem::path(argv[8]);
+    require(out.filename().string().ends_with(".vector.json") &&
+                !filesystem::exists(out),
+            "choose a new .vector.json output; font path is relative to its "
+            "directory");
+    std::array<int, 4> roi;
+    for (int i = 0; i < 4; i++)
+      roi[i] = ravtrack::bounded(argv[4 + i], i < 2 ? 0 : 1, 8192);
+    auto fit =
+        ravcallout::fit(argv[2], ravtrack::bounded(argv[3], 0, 999999), roi,
+                        std::filesystem::absolute(out).parent_path(),
+                        argc == 13 ? argv[10] : "", argc == 13 ? argv[12] : "");
+    if (!fit.asset.is_null())
+      write_new_json(argv[8], fit.asset);
+    cout << fit.evidence.dump() << '\n';
+    return fit.asset.is_null() ? 3 : 0;
   }
   if (cmd == "inspect") {
     require(argc == 4 || argc == 5,
@@ -231,19 +269,44 @@ static int motion_command(int argc, char **argv) {
   if (cmd == "compose") {
     auto opts = export_flags(argc, argv, 4, true, false);
     auto p = ravcompose::plan(argv[2]);
-    auto stats = ravcompose::render(p, argv[3], !opts.linear, opts.faststart);
-    cout << Json{{"schema", "raven.compose.stats/v1"},
-                 {"frames", p.frames},
-                 {"clips", p.clips.size()},
-                 {"decoded_frames", stats.decoded},
-                 {"indexed_packets", stats.indexed_packets},
-                 {"indexed_runs", stats.indexed_runs},
-                 {"index_cache_hits", stats.index_hits},
-                 {"transition_frames", stats.transition_frames},
-                 {"sequential_runs", stats.sequential_runs},
-                 {"seek_fallbacks", stats.seek_fallbacks}}
-                .dump()
-         << '\n';
+    auto stats = ravcompose::render(p, argv[3], !opts.linear, opts.faststart,
+                                    opts.profile);
+    Json report{{"schema", "raven.compose.stats/v1"},
+                {"frames", p.frames},
+                {"clips", p.clips.size()},
+                {"decoded_frames", stats.decoded},
+                {"indexed_packets", stats.indexed_packets},
+                {"indexed_runs", stats.indexed_runs},
+                {"index_cache_hits", stats.index_hits},
+                {"transition_frames", stats.transition_frames},
+                {"sequential_runs", stats.sequential_runs},
+                {"seek_fallbacks", stats.seek_fallbacks}};
+    if (opts.profile) {
+#ifdef RAV_BLOOD
+      std::string backend = "blood";
+#else
+      std::string backend = "portable";
+#endif
+      report["profile"] = {
+          {"schema", "raven.compose.profile/v1"},
+          {"unit", "nanoseconds (wall clock, not CPU time)"},
+          {"total_ns", stats.total_ns},
+          {"open_and_index_ns", stats.open_index_ns},
+          {"read_decode_ns", stats.decode_ns},
+          {"apply_layers_ns", stats.layer_ns},
+          {"mix_transitions_ns", stats.transition_ns},
+          {"submit_encode_and_mux_ns", stats.encode_ns},
+          {"dissolve_kernel",
+           {{"backend", backend},
+            {"plane_calls", stats.dissolve_planes},
+            {"plane_samples", stats.dissolve_samples},
+            {"ns", stats.dissolve_ns}}},
+          {"scope", "Dissolve kernel time is already included in "
+                    "mix_transitions_ns. Encoder/decoder workers may overlap. "
+                    "Setup and miscellaneous time is not itemized. A seek "
+                    "fallback profiles only the successful pass."}};
+    }
+    cout << report.dump() << '\n';
     return 0;
   }
   if (cmd == "stamp") {

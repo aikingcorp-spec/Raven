@@ -88,9 +88,6 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": [
-          "asset"
-        ],
         "oneOf": [
           {
             "required": [
@@ -121,8 +118,53 @@
               "quality"
             ],
             "description": "Default nearest; quality uses area minification, bilinear enlargement and premultiplied alpha."
+          },
+          "restore": {
+            "const": "plate",
+            "description": "Restore pixels from the CURRENT, post-transition plate before overlay layers. Requires a supplied matte."
+          },
+          "matte": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Artwork alpha, not RGB luminance; opaque artwork restores a rectangle. Matte follows the supplied track or inline segments."
           }
-        }
+        },
+        "allOf": [
+          {
+            "oneOf": [
+              {
+                "required": [
+                  "asset"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "restore"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "matte"
+                      ]
+                    }
+                  ]
+                }
+              },
+              {
+                "required": [
+                  "restore",
+                  "matte"
+                ],
+                "not": {
+                  "required": [
+                    "asset"
+                  ]
+                }
+              }
+            ]
+          }
+        ]
       }
     }
   },

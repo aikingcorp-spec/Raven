@@ -3,6 +3,7 @@
 #pragma once
 #include "inspect.hpp"
 #include <cctype>
+#include <optional>
 
 namespace ravpreview {
 inline void write_ppm(const std::filesystem::path &path, int w, int h,
@@ -79,7 +80,8 @@ inline bool frame_display_identity(const AVFrame *f) {
          std::memcmp(sd->data, identity, sizeof(identity)) == 0;
 }
 inline Json preview(const std::string &file, int frame,
-                    const std::string &output) {
+                    const std::string &output,
+                    std::optional<std::array<int,4>> crop = std::nullopt) {
   require(frame >= 0 && frame < 1000000, "preview frame outside allowed range");
   auto dest = std::filesystem::path(output);
   auto ext = dest.extension().string();
@@ -101,9 +103,13 @@ inline Json preview(const std::string &file, int frame,
             "preview: changing frame dimensions unsupported");
     if (n != frame)
       return;
-    auto [w, h] = dimensions(f->width, f->height);
-    std::vector<unsigned char> rgb(size_t(w) * h * 3);
-    ravinspect::sample_rgb(f, rgb, w, 0, 0, w, h);
+    auto roi = crop.value_or(std::array<int,4>{0,0,f->width,f->height});
+    require(roi[0]>=0 && roi[1]>=0 && roi[2]>0 && roi[3]>0 &&
+                int64_t(roi[0])+roi[2]<=f->width && int64_t(roi[1])+roi[3]<=f->height,
+            "preview crop must be a fully visible coded-pixel rectangle");
+    auto [w,h] = dimensions(roi[2],roi[3]);
+    std::vector<unsigned char> rgb(size_t(w)*h*3);
+    ravinspect::sample_rgb(f,rgb,w,0,0,w,h,roi);
     auto sar = f->sample_aspect_ratio;
     if (sar.num <= 0 || sar.den <= 0)
       sar = m.sample_aspect();
@@ -128,6 +134,9 @@ inline Json preview(const std::string &file, int frame,
               {"first_pts", m.first},
               {"time_base", {m.v->time_base.num, m.v->time_base.den}},
               {"source_size", {f->width, f->height}},
+              {"source_crop_px",roi},
+              {"source_crop_normalized",{double(roi[0])/f->width,double(roi[1])/f->height,
+                    double(roi[2])/f->width,double(roi[3])/f->height}},
               {"preview_size", {w, h}},
               {"source_pixel_format", fmt ? fmt : "unknown"},
               {"output", output},
@@ -137,7 +146,7 @@ inline Json preview(const std::string &file, int frame,
                             {"display_transform_identity", orientation},
                             {"display_transform_applied", false},
                             {"content_rect", {0, 0, w, h}},
-                            {"roi_mapping", "For preview box [x,y,w,h] divide x,w by preview width and y,h by preview height to get normalized coded-source edges."}}},
+                            {"roi_mapping", "For preview box [x,y,w,h], source crop [cx,cy,cw,ch], preview size [pw,ph] and source size [sw,sh], normalized source box is [(cx+x*cw/pw)/sw,(cy+y*ch/ph)/sh,w*cw/pw/sw,h*ch/ph/sh]."}}},
               {"warnings", warnings},
               {"limits", {"Decoded visual approximation; PNG stores preview RGB losslessly, not the original video bytes.",
                           "Downsampling uses center samples, not antialiasing; small components may disappear. Use swatch for actual decoded YUV values.",

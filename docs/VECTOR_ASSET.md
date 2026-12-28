@@ -95,3 +95,34 @@ assembled Pillow RAQM positioning (same font, different hinting/raster
 settings) thresholded alpha-mask IoU: English 0.905, Vietnamese 0.879,
 Arabic 0.976; maximum observed text bounding-edge offset 1 px. The optional
 reference comparison is not a claim of browser-font or codec pixel parity.
+
+### Actual compositing check, not just a shape unit test
+
+The integration test also renders a 36-frame moving/fading/gapped decal
+twice: once sourced directly from its native .vector.json, and once from
+the PAM emitted by `rav vector`. Both outputs have the same decoded YUV
+SHA-256 `1867a5b8b3d5b54dd56f8528531bd33b63dc29cb46c0dc9b7b4cbbcb9fd9cef5`
+in the text-enabled local Linux run. Asset JSON 627 bytes versus 94,932
+bytes for the raw PAM; font file size is additional, and compressed PNG
+is a different comparison. One render took 0.245s direct, 0.219s existing
+PAM, and pre-rasterizing the PAM took 0.054s. These numbers show editability
+and a compact asset, **not** a universal speed advantage. Add
+`--skip-compose` to exercise only the asset rasterizer.
+
+A separate edited VNBot promotional shot (public component plate, not
+private application footage) used the actual public
+[VNBot landing source at SHA 9d274e3](https://github.com/aikingcorp-spec/VNBot/tree/9d274e386b3db39f7b5e1714c4ed78283c10cdc2),
+its Be Vietnam Pro regular and semibold WOFF2 files under their OFL license,
+and native green #24D172. The text-enabled Linux build genuinely loaded
+these webfont files; do not assume WOFF2 is enabled in every FreeType build.
+The 706×154px authored three-text badge used 855 bytes of vector JSON,
+434,965 bytes for raw PAM, plus 78,288 bytes of separately licensed fonts.
+On the original 1280×720 / 122-frame plate, both native JSON and PAM
+rendered decoded YUV SHA-256
+`8e1dae99780d18e67495c727cac4ce43b05051208edd747e9d0f79fc14fdfa17`.
+The overlay was visually placed within open space, avoiding the existing
+caption and product surface. Three warm runs after a first invocation:
+median 1.051s direct, 1.034s already-generated PAM (shared CPU and codec
+affect timing). The first run took 1.795s vs .747s. No claim of render
+throughput superiority on this workload. The generic Raven feature ships
+neither those VNBot fonts nor the footage.

@@ -9,6 +9,9 @@ namespace ravplates {
 struct Stats {
   int64_t decoded = 0, indexed_packets = 0, transition_frames = 0;
   int indexed_runs = 0, sequential_runs = 0, seek_fallbacks = 0, index_hits = 0;
+  uint64_t total_ns = 0, open_index_ns = 0, decode_ns = 0, layer_ns = 0,
+           transition_ns = 0, encode_ns = 0;
+  uint64_t dissolve_samples = 0, dissolve_planes = 0, dissolve_ns = 0;
 };
 using IndexPtr = std::shared_ptr<const ravseek::Index>;
 class Indices {

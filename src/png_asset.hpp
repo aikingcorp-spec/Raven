@@ -14,6 +14,7 @@ using Pixel = std::array<uint8_t, 4>;
 struct Raster {
   int width, height;
   std::vector<Pixel> rgba;
+  bool alpha_declared;
 };
 inline uint32_t be32(const uint8_t *p) {
   return (uint32_t(p[0]) << 24) | (uint32_t(p[1]) << 16) |
@@ -182,7 +183,7 @@ inline Raster decode(const std::string &path, size_t remaining) {
   require(f->width == int(w) && f->height == int(h) && f->data[0] &&
               f->linesize[0] > 0,
           "PNG decoder returned incompatible canvas");
-  Raster raster{int(w), int(h), {}};
+  Raster raster{int(w), int(h), {}, color == 4 || color == 6 || transparency};
   raster.rgba.resize(size_t(w) * h);
   for (unsigned y = 0; y < h; y++) {
     auto *row = f->data[0] + size_t(y) * f->linesize[0];

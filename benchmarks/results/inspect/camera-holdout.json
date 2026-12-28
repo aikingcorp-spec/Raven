@@ -119,5 +119,56 @@
         "FN": 2
       }
     }
-  ]
+  ],
+  "blinded_candidate_review_B": {
+    "candidate_pack_sha256": "8a77b91c3f9833dd0cd9681022d6813f9b7c5758897933fb45dd1eed5a2176ca",
+    "sampling_offsets": [
+      -8,
+      -2,
+      -1,
+      0,
+      2,
+      8
+    ],
+    "reviewer": "fresh Sol 6.2 Low; no source/EDL/ground truth, decoded contacts surfaced only",
+    "reading_elapsed_seconds_reported": 7,
+    "time_excludes": "pack generation, environment setup, dispatch and formatting",
+    "verdicts_in_pack_order": [
+      {
+        "frame": 120,
+        "decision": "no_cut"
+      },
+      {
+        "frame": 83,
+        "decision": "no_cut"
+      },
+      {
+        "frame": 151,
+        "decision": "hard_cut"
+      },
+      {
+        "frame": 40,
+        "decision": "hard_cut"
+      },
+      {
+        "frame": 119,
+        "decision": "no_cut"
+      },
+      {
+        "frame": 38,
+        "decision": "hard_cut"
+      },
+      {
+        "frame": 153,
+        "decision": "no_cut"
+      },
+      {
+        "frame": 19,
+        "decision": "no_cut"
+      }
+    ],
+    "correct_candidate_rows": 8,
+    "nominated_rows": 8,
+    "finding": "Two-frame cutaway distinguished from one-frame exposure flash; dissolve at 83 judged not a hard cut as intended. This tests candidate adjudication, not arbitrary video-wide recall."
+  }
 }

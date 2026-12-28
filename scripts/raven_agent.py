@@ -34,6 +34,26 @@ def run(binary, args, cwd=None, timeout=45):
     return proc.stdout.strip()
 
 
+def mp4_atoms(path):
+    # Top-level atom lengths, not naive searches inside compressed packets.
+    with path.open("rb") as f:
+        f.seek(0,2); end=f.tell(); f.seek(0)
+        kinds=[]
+        while f.tell()<end:
+            at=f.tell()
+            header=f.read(8)
+            require(len(header)==8,"Truncated MP4 top-level atom.")
+            size,kind=struct.unpack(">I4s",header)
+            head=8
+            if size==1:
+                extra=f.read(8); require(len(extra)==8,"Truncated extended MP4 atom size.")
+                size=struct.unpack(">Q",extra)[0];head=16
+            elif size==0:size=end-at
+            require(head<=size<=end-at,"Invalid MP4 atom bounds.")
+            kinds.append(kind)
+            f.seek(at+size)
+    return kinds
+
 def sha_file(path):
     h = hashlib.sha256()
     with path.open("rb") as f:
@@ -71,7 +91,7 @@ def fixture(path, mark, base_y=24):
                 f.write(plane)
 
 
-def smoke(binary, commands, capabilities, has_transition):
+def smoke(binary, commands, capabilities, has_transition, has_crop, has_restore):
     """A complete track/render/verify round-trip with no ffmpeg/ffprobe CLI on PATH."""
     with tempfile.TemporaryDirectory(prefix="Raven agent smoke ") as name:
         work = Path(name)
@@ -113,6 +133,13 @@ def smoke(binary, commands, capabilities, has_transition):
                         and meta["pts"]==preview["pts"], "Native PNG did not match expected frame metadata.")
                 preview_status["native_png"] = "header_and_frame_metadata_verified"
                 preview_status["native_png_bytes"] = len(data)
+            if has_crop:
+                crop_report=json.loads(cmd("frame","reference.y4m",3,"crop.ppm","--crop-px",21,13,11,9))
+                cw,ch,cropped,_=ppm_rgb(work/"crop.ppm")
+                exact=b"".join(rgb[(yy*w+21)*3:(yy*w+32)*3] for yy in range(13,22))
+                require((cw,ch)==(11,9) and crop_report["source_crop_px"]==[21,13,11,9]
+                        and bytes(cropped)==exact,"Native crop did not preserve the selected coded-pixel preview.")
+                preview_status["crop_exact_rgb"]={"source_crop_px":[21,13,11,9],"samples":11*9*3}
         swatch = "not_advertised"
         if "swatch" in commands:
             color = json.loads(cmd("swatch", "reference.y4m", 3, 24/96, 16/64, 8/96, 8/64))
@@ -200,6 +227,31 @@ def smoke(binary, commands, capabilities, has_transition):
             optional_artwork["vector_shapes"]="exact_raster_and_direct_edl_overlay_verified"
             optional_artwork["vector_text"]="not_run_requires_authorized_font" if capabilities.get("vector_text") else "not_available"
 
+        restored = "not_advertised"
+        if has_restore:
+            fixed=lambda b:[{"keys":[{"frame":0,"box":b},{"frame":7,"box":b}]}]
+            restore_plan={"schema":"raven.edit/v1","fps":10,"audio":"mute",
+                "clips":[{"source":"target.y4m","in":0,"out":8}],
+                "layers":[{"asset":"brand.ppm","segments":fixed([0,0,1,1])},
+                          {"restore":"plate","matte":"stripes.pam",
+                           "segments":fixed([24/96,16/64,48/96,16/64])}]}
+            (work/"restore.json").write_text(json.dumps(restore_plan),encoding="utf-8")
+            cmd("validate","restore.json")
+            cmd("compose","restore.json","restore.mp4")
+            cmd("inspect","restore.mp4","restore-inspect.json")
+            require(read("restore-inspect.json")["frames"]==8,"Restore layer changed the output timing.")
+            restored={"frames":8}
+            if "swatch" in commands:
+                levels=[]
+                for x,expected in ((26,24),(38,24),(50,235),(62,129),(4,235)):
+                    report=json.loads(cmd("swatch","restore.mp4",4,x/96,20/64,4/96,4/64))
+                    observed=report["median_yuv"][0]
+                    require(not report["mixed_roi"] and abs(observed-expected)<=4,
+                            "Restore matte did not recover the expected current plate coverage.")
+                    levels.append(observed)
+                restored["plate_full_full_none_half_outside_luma"]=levels
+            sizes["restore"]=(work/"restore.mp4").stat().st_size
+
         transition = "not_advertised"
         if has_transition:
             fixture(work/"destination.y4m",False,100)
@@ -208,10 +260,16 @@ def smoke(binary, commands, capabilities, has_transition):
                 {"source":"destination.y4m","in":0,"out":8,"transition":{"type":"dissolve","frames":2,"ease":"linear"}}]}
             (work/"transition.json").write_text(json.dumps(incoming),encoding="utf-8")
             cmd("validate","transition.json")
-            cmd("compose","transition.json","transition.mp4")
+            flags=["--faststart"] if capabilities.get("compose_faststart") is True else []
+            cmd("compose","transition.json","transition.mp4",*flags)
             cmd("inspect","transition.mp4","transition-inspect.json")
             require(read("transition-inspect.json")["frames"]==14,"Transition output length must account for overlap.")
             transition={"frames":14,"expected_overlap_frames":2}
+            if flags:
+                atoms=mp4_atoms(work/"transition.mp4")
+                require(b"moov" in atoms and b"mdat" in atoms and atoms.index(b"moov")<atoms.index(b"mdat"),
+                        "Faststart did not place the movie index before media payload.")
+                transition["faststart_index_before_media"]=True
             if "swatch" in commands:
                 luma=[]
                 for n,wanted in [(5,24),(6,49),(7,75),(8,100)]:
@@ -226,14 +284,15 @@ def smoke(binary, commands, capabilities, has_transition):
                 "moving_overlay_checks":16,"clipped_alpha_box_checks":16*alpha_variants,
                 "offscreen_color_absence_checks":8*alpha_variants,"tolerance_px":2,
                 "swatch":swatch,"frame_preview":preview_status,"optional_artwork":optional_artwork,
-                "transition":transition,"output_bytes":sizes}
+                "transition":transition,"restore":restored,"output_bytes":sizes}
 
 
 def diagnose(args):
     exe = trusted_binary(args.binary)
     version = run(exe, ["--version"])
     require(version.startswith("rav "), "Unexpected --version output; wrong executable.")
-    help_lines = [part.strip().split() for line in run(exe, ["--help"]).splitlines() for part in line.split("|")]
+    help_text=run(exe,["--help"])
+    help_lines=[part.strip().split() for line in help_text.splitlines() for part in line.split("|")]
     written = {parts[1] for parts in help_lines if len(parts) >= 2 and parts[0] == "rav"}
     missing = set(COMMANDS) - written
     require(not missing, "Missing commands: " + ", ".join(sorted(missing)))
@@ -244,14 +303,16 @@ def diagnose(args):
         require(capabilities.get("schema") == "raven.capabilities/v1","Unexpected capabilities schema.")
     clips = schema["properties"]["clips"]["items"]["properties"]
     has_transition = "transition" in clips
+    has_restore="restore" in schema["properties"]["layers"]["items"]["properties"]
     run(exe, ["selftest"])
     info = {"binary": str(exe), "version": version, "binary_sha256": sha_file(exe),
             "binary_bytes": exe.stat().st_size, "platform": platform.system(),
             "machine": platform.machine(), "edit_schema": "raven.edit/v1",
             "commands": sorted(written), "detector_selftest":"passed",
             "capabilities":capabilities or "not_advertised",
-            "edit_schema_has_transition":has_transition,
-            "media_smoke":smoke(exe,written,capabilities,has_transition) if args.smoke else "not_run"}
+            "edit_schema_has_transition":has_transition,"edit_schema_has_restore":has_restore,
+            "media_smoke":smoke(exe,written,capabilities,has_transition,"--crop-px" in help_text,has_restore)
+                          if args.smoke else "not_run"}
     return info
 
 
@@ -420,6 +481,7 @@ def local_install(args):
     require(skill.is_file() and helper.is_file(), "Installed skill/helper missing; rebuild the current Raven checkout.")
     optional={}
     for name,deps in {"fit-transition.py":["ffmpeg","ffprobe"],
+                       "transfer-transitions.py":["ffprobe"],
                        "cut-contact-windows.py":["ffmpeg","ffprobe"],
                        "review-to-plan.py":["ffprobe"],
                        "crosscheck-cuts.py":["ffprobe","hyperframes"]}.items():

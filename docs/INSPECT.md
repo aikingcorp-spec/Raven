@@ -92,4 +92,10 @@ On C, Sol 6.2 Low picked exactly four actual first frames and rejected all eight
 
 Three public-domain, video-only camera clips listed by [Xiph Derf collection](https://media.xiph.org/video/derf/) supplied distinct office shots. Exact URLs, input SHA-256 and local generation steps in [tests/inspect_camera_corpus.py](../tests/inspect_camera_corpus.py); no raw third-party footage in this repo. On assembly A, both native and public HF recovered **4/4** with zero false hard boundaries. On assembly B both recovered only **1/3** with zero false hard boundaries: the abrupt reframe at 151, but not the deliberate two-frame cutaway at 38→40. The native transient detector nominated *both* that cutaway and the true light flash at 119→120; timing alone does not distinguish the two. The multi-frame dissolve intentionally has **no hard-cut label**. [Exact event classes and detector results](../benchmarks/results/inspect/camera-holdout.json).
 
-Each proof bundle is capped at 24 rows to limit visual load. For long edits, split explicit centers into distinct bundles. Export one plan using `--also-review more/index.json more/decisions.json` per additional bundle (up to 32 packs total/512 chosen clip runs). All packs must have the same exact source SHA, no repeated center frame, and together cover every native hard candidate. Unreviewed or uncertain candidates cannot silently become payable/deliverable edits.
+Each proof bundle is capped at 24 rows to limit visual load. For long edits, split explicit centers into distinct bundles. Export one plan using `--also-review more/index.json more/decisions.json` per additional bundle (up to 32 packs total/512 chosen clip runs). All packs must have the same exact source SHA, no repeated center frame, and together cover every native hard candidate. Unreviewed or uncertain candidates cannot silently become deliverable edits.
+
+A fresh low-effort Sol reviewer on the public-domain camera-B windows accepted
+38, 40 and 151; rejected 19, 83, 119, 120 and 153. The default automatic detector
+found only 151. The reviewer used eight selected visual rows, not all 207 frames.
+Its approximately 7 seconds of reading excludes pack generation, tool startup,
+dispatch and formatting. The gradual change at 83 is not a hard cut.

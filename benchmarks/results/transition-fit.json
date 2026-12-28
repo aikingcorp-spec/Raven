@@ -1,0 +1,845 @@
+{
+  "schema": "raven.transition-transfer-eval/v1",
+  "binary_sha256": "6fe103d6844893a891cdcefd923fe7226fbf7a8325a63ff35d948c6fc0934efd",
+  "script_sha256": "fe60d0685e4dcfb3807c1051eea7486ec9d81d111aaa3fe9100ded5509d031c8",
+  "cases": [
+    {
+      "id": "0-dissolve-linear",
+      "reference_sha256": "2141243e9a220413e858612f6730585217b03de6612e12d427f894aeb427dddd",
+      "fps": 24,
+      "expected": [
+        9,
+        11,
+        "dissolve",
+        "linear"
+      ],
+      "status": "fitted",
+      "reasons": [],
+      "observed_range": [
+        9,
+        20
+      ],
+      "observed_effect": {
+        "type": "dissolve",
+        "frames": 11,
+        "ease": "linear"
+      },
+      "best_window_relative_rmse": 0.00165,
+      "fit_wall_seconds": 0.3372,
+      "transfer": {
+        "encoded_frames": 29,
+        "mp4_sha256": "996f2990ec622fc39e0b90c888328becb69a3f53ffb540cb26fe5921f6b7be80",
+        "mean_absolute_error_8bit": 0.33,
+        "worst_frame_mean_absolute_error": 0.7318,
+        "peak_single_sample_error": 8,
+        "frame_mae": [
+          0.147,
+          0.144,
+          0.141,
+          0.144,
+          0.145,
+          0.145,
+          0.142,
+          0.142,
+          0.143,
+          0.411,
+          0.467,
+          0.396,
+          0.532,
+          0.472,
+          0.543,
+          0.555,
+          0.732,
+          0.51,
+          0.466,
+          0.356,
+          0.322,
+          0.318,
+          0.314,
+          0.314,
+          0.315,
+          0.314,
+          0.314,
+          0.314,
+          0.314
+        ],
+        "target_clip_sha256": [
+          "e5129539ccc7757c8a7eaf3a64420d548cf2930251ad10306a5d2b8110248161",
+          "397a59df5f118af7671658b2de0636168d564f8e1376085a197ca7eac31efeb6"
+        ]
+      }
+    },
+    {
+      "id": "1-dissolve-smoothstep",
+      "reference_sha256": "e9e6472abf7b2b80e84d934de9a9542d182c85938d55c816dece417148f51905",
+      "fps": 25,
+      "expected": [
+        7,
+        16,
+        "dissolve",
+        "smoothstep"
+      ],
+      "status": "fitted",
+      "reasons": [],
+      "observed_range": [
+        7,
+        23
+      ],
+      "observed_effect": {
+        "type": "dissolve",
+        "frames": 16,
+        "ease": "smoothstep"
+      },
+      "best_window_relative_rmse": 0.001959,
+      "fit_wall_seconds": 0.5179,
+      "transfer": {
+        "encoded_frames": 32,
+        "mp4_sha256": "7b533b8dda114a4441515103d03ae9602c03f3ac233928f71b5c8b1088c0f935",
+        "mean_absolute_error_8bit": 0.4276,
+        "worst_frame_mean_absolute_error": 0.773,
+        "peak_single_sample_error": 13,
+        "frame_mae": [
+          0.134,
+          0.132,
+          0.13,
+          0.132,
+          0.134,
+          0.132,
+          0.132,
+          0.772,
+          0.394,
+          0.701,
+          0.446,
+          0.518,
+          0.494,
+          0.679,
+          0.542,
+          0.674,
+          0.549,
+          0.599,
+          0.689,
+          0.505,
+          0.462,
+          0.484,
+          0.773,
+          0.385,
+          0.39,
+          0.387,
+          0.386,
+          0.386,
+          0.384,
+          0.385,
+          0.385,
+          0.385
+        ],
+        "target_clip_sha256": [
+          "6086f5c5edc0e94c0765b57b1794eecef8afa52bb13ebac876d568465ba12bc2",
+          "f2a911ff1faab1dc891c4bbab0007fb38bb22a4f77c490f315f68d9be632daca"
+        ]
+      }
+    },
+    {
+      "id": "2-wipe-ltr-linear",
+      "reference_sha256": "df430d77d3b3bc3c782b1b0a778086b0c40bdcb773f644f4c224025f446d9885",
+      "fps": 30,
+      "expected": [
+        13,
+        6,
+        "wipe-ltr",
+        "linear"
+      ],
+      "status": "fitted",
+      "reasons": [],
+      "observed_range": [
+        13,
+        19
+      ],
+      "observed_effect": {
+        "type": "wipe-ltr",
+        "frames": 6,
+        "ease": "linear"
+      },
+      "best_window_relative_rmse": 0.011015,
+      "fit_wall_seconds": 0.4723,
+      "transfer": {
+        "encoded_frames": 28,
+        "mp4_sha256": "b49fd149acac36e9479aa6e391eeab8b750d118a0e0691e1078f223b57ace1c1",
+        "mean_absolute_error_8bit": 0.2585,
+        "worst_frame_mean_absolute_error": 0.4572,
+        "peak_single_sample_error": 19,
+        "frame_mae": [
+          0.149,
+          0.149,
+          0.149,
+          0.149,
+          0.147,
+          0.147,
+          0.147,
+          0.147,
+          0.148,
+          0.148,
+          0.148,
+          0.148,
+          0.148,
+          0.372,
+          0.38,
+          0.391,
+          0.379,
+          0.457,
+          0.447,
+          0.323,
+          0.322,
+          0.323,
+          0.321,
+          0.321,
+          0.321,
+          0.321,
+          0.321,
+          0.321
+        ],
+        "target_clip_sha256": [
+          "8b8cc59feeed7e3d4510f3990fa23a56cb01ce467ce65eb319eaa0c256a51e11",
+          "046b60ba91440c225cc1194ff4945e71d58b94695d5c985970c2ad94a4172a86"
+        ]
+      }
+    },
+    {
+      "id": "3-wipe-ltr-smoothstep",
+      "reference_sha256": "e1361054821be257407e040daed9ccbdc13ead22af05cf81cd42467df1fc1003",
+      "fps": 24,
+      "expected": [
+        8,
+        13,
+        "wipe-ltr",
+        "smoothstep"
+      ],
+      "status": "fitted",
+      "reasons": [],
+      "observed_range": [
+        8,
+        21
+      ],
+      "observed_effect": {
+        "type": "wipe-ltr",
+        "frames": 13,
+        "ease": "smoothstep"
+      },
+      "best_window_relative_rmse": 0.011588,
+      "fit_wall_seconds": 0.3197,
+      "transfer": {
+        "encoded_frames": 30,
+        "mp4_sha256": "4c14daade3bf912e03c9514e9910f235ba5b920069c93c8476f521338f9018fa",
+        "mean_absolute_error_8bit": 0.2733,
+        "worst_frame_mean_absolute_error": 0.4086,
+        "peak_single_sample_error": 24,
+        "frame_mae": [
+          0.123,
+          0.12,
+          0.12,
+          0.12,
+          0.122,
+          0.121,
+          0.121,
+          0.121,
+          0.292,
+          0.21,
+          0.282,
+          0.311,
+          0.352,
+          0.393,
+          0.314,
+          0.409,
+          0.407,
+          0.396,
+          0.295,
+          0.375,
+          0.379,
+          0.316,
+          0.316,
+          0.312,
+          0.312,
+          0.312,
+          0.312,
+          0.311,
+          0.311,
+          0.311
+        ],
+        "target_clip_sha256": [
+          "e5129539ccc7757c8a7eaf3a64420d548cf2930251ad10306a5d2b8110248161",
+          "397a59df5f118af7671658b2de0636168d564f8e1376085a197ca7eac31efeb6"
+        ]
+      }
+    },
+    {
+      "id": "4-wipe-rtl-linear",
+      "reference_sha256": "bf79a30241ecffbc8a53b3b8bac4e7c2f462458ed4829235f16ca3f26a37a537",
+      "fps": 25,
+      "expected": [
+        8,
+        12,
+        "wipe-rtl",
+        "linear"
+      ],
+      "status": "fitted",
+      "reasons": [],
+      "observed_range": [
+        8,
+        20
+      ],
+      "observed_effect": {
+        "type": "wipe-rtl",
+        "frames": 12,
+        "ease": "linear"
+      },
+      "best_window_relative_rmse": 0.016455,
+      "fit_wall_seconds": 0.3707,
+      "transfer": {
+        "encoded_frames": 29,
+        "mp4_sha256": "419bbddf4076af8c26ece718ea7fb0b0465921a24ec3993dab450c4861ef9bf0",
+        "mean_absolute_error_8bit": 0.2989,
+        "worst_frame_mean_absolute_error": 0.4244,
+        "peak_single_sample_error": 19,
+        "frame_mae": [
+          0.146,
+          0.144,
+          0.141,
+          0.144,
+          0.145,
+          0.146,
+          0.144,
+          0.148,
+          0.263,
+          0.366,
+          0.348,
+          0.399,
+          0.4,
+          0.39,
+          0.393,
+          0.366,
+          0.411,
+          0.35,
+          0.415,
+          0.424,
+          0.331,
+          0.331,
+          0.331,
+          0.333,
+          0.332,
+          0.332,
+          0.332,
+          0.332,
+          0.332
+        ],
+        "target_clip_sha256": [
+          "6086f5c5edc0e94c0765b57b1794eecef8afa52bb13ebac876d568465ba12bc2",
+          "f2a911ff1faab1dc891c4bbab0007fb38bb22a4f77c490f315f68d9be632daca"
+        ]
+      }
+    },
+    {
+      "id": "5-wipe-rtl-smoothstep",
+      "reference_sha256": "66fdba115f1ac66e5e417696c485f1dafcaf49e4285fd45eb968c7906493f4ed",
+      "fps": 30,
+      "expected": [
+        9,
+        16,
+        "wipe-rtl",
+        "smoothstep"
+      ],
+      "status": "fitted",
+      "reasons": [],
+      "observed_range": [
+        9,
+        25
+      ],
+      "observed_effect": {
+        "type": "wipe-rtl",
+        "frames": 16,
+        "ease": "smoothstep"
+      },
+      "best_window_relative_rmse": 0.011916,
+      "fit_wall_seconds": 0.3398,
+      "transfer": {
+        "encoded_frames": 34,
+        "mp4_sha256": "16a2f2d02a1ce184f865562b967a9f7c9d5144d798b72d54d02adb99a8ddb1d8",
+        "mean_absolute_error_8bit": 0.285,
+        "worst_frame_mean_absolute_error": 0.442,
+        "peak_single_sample_error": 18,
+        "frame_mae": [
+          0.15,
+          0.149,
+          0.149,
+          0.149,
+          0.148,
+          0.148,
+          0.148,
+          0.148,
+          0.148,
+          0.304,
+          0.35,
+          0.277,
+          0.306,
+          0.267,
+          0.442,
+          0.407,
+          0.397,
+          0.365,
+          0.39,
+          0.403,
+          0.381,
+          0.357,
+          0.356,
+          0.398,
+          0.349,
+          0.291,
+          0.293,
+          0.288,
+          0.288,
+          0.288,
+          0.288,
+          0.288,
+          0.288,
+          0.288
+        ],
+        "target_clip_sha256": [
+          "8b8cc59feeed7e3d4510f3990fa23a56cb01ce467ce65eb319eaa0c256a51e11",
+          "046b60ba91440c225cc1194ff4945e71d58b94695d5c985970c2ad94a4172a86"
+        ]
+      }
+    },
+    {
+      "id": "6-wipe-ttb-linear",
+      "reference_sha256": "be10212a8c529ed8de13bc74d746f14b9a113e9175d575bcd24f2cd765bd32c6",
+      "fps": 24,
+      "expected": [
+        11,
+        16,
+        "wipe-ttb",
+        "linear"
+      ],
+      "status": "fitted",
+      "reasons": [],
+      "observed_range": [
+        11,
+        27
+      ],
+      "observed_effect": {
+        "type": "wipe-ttb",
+        "frames": 16,
+        "ease": "linear"
+      },
+      "best_window_relative_rmse": 0.017843,
+      "fit_wall_seconds": 0.3615,
+      "transfer": {
+        "encoded_frames": 36,
+        "mp4_sha256": "eb2251096ecbe97c36bcda2a2a41c637cc8ffae8d2fd482623f338a976520326",
+        "mean_absolute_error_8bit": 0.3462,
+        "worst_frame_mean_absolute_error": 0.6557,
+        "peak_single_sample_error": 17,
+        "frame_mae": [
+          0.113,
+          0.11,
+          0.11,
+          0.11,
+          0.112,
+          0.111,
+          0.111,
+          0.111,
+          0.112,
+          0.111,
+          0.111,
+          0.268,
+          0.374,
+          0.403,
+          0.488,
+          0.477,
+          0.598,
+          0.497,
+          0.516,
+          0.498,
+          0.43,
+          0.503,
+          0.481,
+          0.494,
+          0.602,
+          0.656,
+          0.613,
+          0.371,
+          0.371,
+          0.371,
+          0.373,
+          0.371,
+          0.371,
+          0.371,
+          0.371,
+          0.371
+        ],
+        "target_clip_sha256": [
+          "e5129539ccc7757c8a7eaf3a64420d548cf2930251ad10306a5d2b8110248161",
+          "397a59df5f118af7671658b2de0636168d564f8e1376085a197ca7eac31efeb6"
+        ]
+      }
+    },
+    {
+      "id": "7-wipe-ttb-smoothstep",
+      "reference_sha256": "1e284cbb682fb280dd22be330956b837466ebddf10f3398495b35e1376f87b18",
+      "fps": 25,
+      "expected": [
+        7,
+        12,
+        "wipe-ttb",
+        "smoothstep"
+      ],
+      "status": "fitted",
+      "reasons": [],
+      "observed_range": [
+        7,
+        19
+      ],
+      "observed_effect": {
+        "type": "wipe-ttb",
+        "frames": 12,
+        "ease": "smoothstep"
+      },
+      "best_window_relative_rmse": 0.010931,
+      "fit_wall_seconds": 0.3187,
+      "transfer": {
+        "encoded_frames": 28,
+        "mp4_sha256": "73e76fdcacfc19f765b7c6c12cc0c1b48aff0f45ebd5c39f37ee5b41dd0f0102",
+        "mean_absolute_error_8bit": 0.3565,
+        "worst_frame_mean_absolute_error": 0.5902,
+        "peak_single_sample_error": 35,
+        "frame_mae": [
+          0.147,
+          0.144,
+          0.142,
+          0.144,
+          0.146,
+          0.145,
+          0.143,
+          0.306,
+          0.436,
+          0.419,
+          0.474,
+          0.495,
+          0.576,
+          0.545,
+          0.556,
+          0.492,
+          0.59,
+          0.556,
+          0.45,
+          0.341,
+          0.34,
+          0.341,
+          0.344,
+          0.343,
+          0.342,
+          0.342,
+          0.342,
+          0.342
+        ],
+        "target_clip_sha256": [
+          "6086f5c5edc0e94c0765b57b1794eecef8afa52bb13ebac876d568465ba12bc2",
+          "f2a911ff1faab1dc891c4bbab0007fb38bb22a4f77c490f315f68d9be632daca"
+        ]
+      }
+    },
+    {
+      "id": "8-wipe-btt-linear",
+      "reference_sha256": "b45ef381296eaed899eac15d0899646ac771a407c41c21d5c212b29d3e2e935c",
+      "fps": 30,
+      "expected": [
+        10,
+        8,
+        "wipe-btt",
+        "linear"
+      ],
+      "status": "fitted",
+      "reasons": [],
+      "observed_range": [
+        10,
+        18
+      ],
+      "observed_effect": {
+        "type": "wipe-btt",
+        "frames": 8,
+        "ease": "linear"
+      },
+      "best_window_relative_rmse": 0.016138,
+      "fit_wall_seconds": 0.328,
+      "transfer": {
+        "encoded_frames": 27,
+        "mp4_sha256": "664b1ea04ae35292d43989e541733ad137bee0b97f267df513ab108c949cd5f1",
+        "mean_absolute_error_8bit": 0.2956,
+        "worst_frame_mean_absolute_error": 0.6247,
+        "peak_single_sample_error": 23,
+        "frame_mae": [
+          0.149,
+          0.148,
+          0.148,
+          0.148,
+          0.146,
+          0.145,
+          0.145,
+          0.145,
+          0.146,
+          0.146,
+          0.347,
+          0.42,
+          0.443,
+          0.413,
+          0.477,
+          0.575,
+          0.46,
+          0.625,
+          0.306,
+          0.307,
+          0.31,
+          0.307,
+          0.305,
+          0.305,
+          0.306,
+          0.305,
+          0.305
+        ],
+        "target_clip_sha256": [
+          "8b8cc59feeed7e3d4510f3990fa23a56cb01ce467ce65eb319eaa0c256a51e11",
+          "046b60ba91440c225cc1194ff4945e71d58b94695d5c985970c2ad94a4172a86"
+        ]
+      }
+    },
+    {
+      "id": "9-wipe-btt-smoothstep",
+      "reference_sha256": "c9c95c53533b784b309703624fb7702df223f916f2a33d2d9e802a1a1ea8f128",
+      "fps": "30000/1001",
+      "expected": [
+        8,
+        14,
+        "wipe-btt",
+        "smoothstep"
+      ],
+      "status": "fitted",
+      "reasons": [],
+      "observed_range": [
+        8,
+        22
+      ],
+      "observed_effect": {
+        "type": "wipe-btt",
+        "frames": 14,
+        "ease": "smoothstep"
+      },
+      "best_window_relative_rmse": 0.010979,
+      "fit_wall_seconds": 0.304,
+      "transfer": {
+        "encoded_frames": 31,
+        "mp4_sha256": "5fb03eb9210e37a196b731682c0e32fd602090df88e62e1873225b3a34e5bd29",
+        "mean_absolute_error_8bit": 0.3285,
+        "worst_frame_mean_absolute_error": 0.5168,
+        "peak_single_sample_error": 22,
+        "frame_mae": [
+          0.153,
+          0.152,
+          0.152,
+          0.152,
+          0.151,
+          0.151,
+          0.151,
+          0.151,
+          0.4,
+          0.474,
+          0.423,
+          0.373,
+          0.41,
+          0.517,
+          0.461,
+          0.383,
+          0.402,
+          0.464,
+          0.412,
+          0.496,
+          0.486,
+          0.451,
+          0.316,
+          0.315,
+          0.313,
+          0.313,
+          0.312,
+          0.312,
+          0.313,
+          0.312,
+          0.312
+        ],
+        "target_clip_sha256": [
+          "f1867f2898b0e4ef11c6bb1a74ca444d4728a5ad713c4057f432bad39ce95ea6",
+          "afe231f2bd90eb44e32e4b1d215fd289a0b3fc552ee21beaf0f0b817b988279a"
+        ]
+      }
+    },
+    {
+      "id": "hard-cut",
+      "expected": "abstain",
+      "status": "abstained",
+      "reasons": [
+        "too_few_mixed_frames_to_identify_ease",
+        "hard_cut_explains_window_too",
+        "unsupported_or_moving_content_residual"
+      ],
+      "reference_sha256": "08c37f6c1b692a093db83541172d46f16fa9f5e42a2998bc93718c403c52ba0e",
+      "fit_wall_seconds": 0.356
+    },
+    {
+      "id": "unchanged",
+      "expected": "abstain",
+      "status": "abstained",
+      "reasons": [
+        "insufficient_distinct_endplates"
+      ],
+      "reference_sha256": "b1f7c7d1a0bf8c9febad00efed09a94165e0222bd6af548fdb18c3b07f8a5153",
+      "fit_wall_seconds": 0.2651
+    },
+    {
+      "id": "one-mixed-frame",
+      "expected": "abstain",
+      "status": "abstained",
+      "reasons": [
+        "too_few_mixed_frames_to_identify_ease",
+        "ambiguous_easing_or_family"
+      ],
+      "reference_sha256": "ca021a85b2a982020d5708064b4002c7b88f9bae675dba5b1e6b603574c5c18b",
+      "fit_wall_seconds": 0.2986
+    },
+    {
+      "id": "animated-shoulders",
+      "expected": "abstain",
+      "status": "abstained",
+      "reasons": [
+        "moving_or_unstable_endplates",
+        "ambiguous_easing_or_family",
+        "ambiguous_transition_timing",
+        "unsupported_or_moving_content_residual"
+      ],
+      "reference_sha256": "d54ce130f77c26a7a2e09d90c689e0d3e129d3fa51e3105ef1828eb54f020f45",
+      "fit_wall_seconds": 0.3436
+    },
+    {
+      "id": "unsupported-order",
+      "expected": "abstain",
+      "status": "abstained",
+      "reasons": [
+        "ambiguous_easing_or_family",
+        "ambiguous_transition_timing",
+        "unsupported_or_moving_content_residual"
+      ],
+      "reference_sha256": "6fbf0a335b7ba3a2b844f78f74f734e34c4271c3341869c870c85a294e354f54",
+      "fit_wall_seconds": 0.5456
+    },
+    {
+      "id": "unsupported-push",
+      "expected": "abstain",
+      "status": "abstained",
+      "reasons": [
+        "too_few_mixed_frames_to_identify_ease",
+        "hard_cut_explains_window_too",
+        "unsupported_or_moving_content_residual"
+      ],
+      "reference_sha256": "e1ed2f85ae74305fa2841907a4da5d45da9109a6c2d823348e3441efa68abb82",
+      "fit_wall_seconds": 0.3239
+    }
+  ],
+  "oracle": "original synthetic 8-bit YUV420 plates, independent rational progress, four directional coverage tests; lossless reference encoding; different target plates, actual native encoding, all frames compared",
+  "camera_b": {
+    "source_sha256": "b34f177e70160c3aaa07ee10282c011cb179d2a7a560274750ba65516f11fed1",
+    "window_inclusive": [
+      73,
+      97
+    ],
+    "cadence": "25",
+    "status": "abstained",
+    "reasons": [
+      "ambiguous_easing_or_family"
+    ],
+    "ranked_models": [
+      {
+        "type": "dissolve",
+        "ease": "linear",
+        "start_in_window": 7,
+        "frames": 10,
+        "window_relative_rmse": 0.099771
+      },
+      {
+        "type": "dissolve",
+        "ease": "smoothstep",
+        "start_in_window": 5,
+        "frames": 14,
+        "window_relative_rmse": 0.100592
+      },
+      {
+        "type": "wipe-rtl",
+        "ease": "smoothstep",
+        "start_in_window": 11,
+        "frames": 2,
+        "window_relative_rmse": 0.217661
+      },
+      {
+        "type": "wipe-ltr",
+        "ease": "smoothstep",
+        "start_in_window": 11,
+        "frames": 2,
+        "window_relative_rmse": 0.21785
+      },
+      {
+        "type": "wipe-ttb",
+        "ease": "linear",
+        "start_in_window": 11,
+        "frames": 1,
+        "window_relative_rmse": 0.218587
+      },
+      {
+        "type": "wipe-ttb",
+        "ease": "smoothstep",
+        "start_in_window": 11,
+        "frames": 1,
+        "window_relative_rmse": 0.218587
+      },
+      {
+        "type": "wipe-ltr",
+        "ease": "linear",
+        "start_in_window": 11,
+        "frames": 1,
+        "window_relative_rmse": 0.218784
+      },
+      {
+        "type": "wipe-btt",
+        "ease": "smoothstep",
+        "start_in_window": 11,
+        "frames": 2,
+        "window_relative_rmse": 0.218944
+      },
+      {
+        "type": "wipe-rtl",
+        "ease": "linear",
+        "start_in_window": 11,
+        "frames": 1,
+        "window_relative_rmse": 0.219485
+      },
+      {
+        "type": "wipe-btt",
+        "ease": "linear",
+        "start_in_window": 12,
+        "frames": 1,
+        "window_relative_rmse": 0.219533
+      }
+    ],
+    "incoming_clip_transition": null,
+    "best_mixed_source_range": [
+      80,
+      90
+    ],
+    "active_relative_rmse": 0.120031,
+    "shoulder_peak_relative_rmse": 0.07172,
+    "runtime_seconds": 0.4442,
+    "truth": "moving camera plates, 10-frame linear dissolve [80,90); only editor ground truth establishes it"
+  }
+}

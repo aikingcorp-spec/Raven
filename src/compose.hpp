@@ -3,6 +3,7 @@
 #pragma once
 #include "plate_reader.hpp"
 #include "resample.hpp"
+#include "restore.hpp"
 #include "seek_index.hpp"
 #include "track.hpp"
 #include "transition.hpp"
@@ -17,7 +18,7 @@ struct Clip {
 struct Layer {
   std::filesystem::path asset;
   ravtrack::Project track;
-  bool quality = false;
+  bool quality = false, restore = false;
 };
 struct Plan {
   double fps;
@@ -78,7 +79,15 @@ inline Plan plan(const std::string &file) {
   const auto &layers = j.value("layers", Json::array());
   insist(layers.is_array() && layers.size() <= 64, "invalid layers");
   for (const auto &l : layers) {
-    ravtrack::fields(l, {"track", "asset", "segments", "sampling"}, "layer");
+    ravtrack::fields(
+        l, {"track", "asset", "segments", "sampling", "restore", "matte"},
+        "layer");
+    bool restore = l.contains("restore");
+    insist(restore ? (!l.contains("asset") && l.contains("matte") &&
+                      l.at("restore") == "plate")
+                   : (l.contains("asset") && !l.contains("matte")),
+           "layer must contain either an asset or restore=plate with matte, "
+           "never both");
     insist(l.contains("track") != l.contains("segments"),
            "layer needs track or inline segments, not both");
     Json tj = l.contains("track")
@@ -93,17 +102,22 @@ inline Plan plan(const std::string &file) {
     auto sampling = l.value("sampling", std::string("nearest"));
     insist(sampling == "nearest" || sampling == "quality",
            "sampling must be nearest or quality");
-    p.layers.push_back(
-        {asset_path(root, l.at("asset")), std::move(t), sampling == "quality"});
+    p.layers.push_back({asset_path(root, l.at(restore ? "matte" : "asset")),
+                        std::move(t), sampling == "quality", restore});
   }
   return p;
 }
 using Stats = ravplates::Stats;
 inline Stats render_impl(const Plan &p, const std::string &output,
-                         bool index_enabled, bool faststart) {
+                         bool index_enabled, bool faststart, bool profiled) {
   namespace fs = std::filesystem;
+  auto begin = std::chrono::steady_clock::time_point{};
+  if (profiled)
+    begin = std::chrono::steady_clock::now();
   NewOutput result(output);
   Stats stats;
+  ravtransition::KernelEvidence evidence;
+  using Timer = ravtransition::ScopeClock;
   int at = 0;
   {
     Media dest;
@@ -122,6 +136,9 @@ inline Stats render_impl(const Plan &p, const std::string &output,
             ravtrack::read_asset(l.asset.string(), dest.dec, remaining));
         remaining -= im->pixels.size();
       }
+      insist(!l.restore || im->alpha_declared,
+             "restore matte must declare alpha (RGBA PNG, P7 PAM or vector "
+             "asset); RGB luminance is not alpha");
       images.push_back(im);
     }
     dest.output(result.path().string().c_str(), false, faststart);
@@ -130,28 +147,50 @@ inline Stats render_impl(const Plan &p, const std::string &output,
       furthest[clip.file] = std::max(furthest[clip.file], clip.start);
     ravplates::Indices indices;
     auto open = [&](const Clip &clip) {
+      Timer elapsed(profiled ? &stats.open_index_ns : nullptr);
       return std::make_unique<ravplates::Reader>(
           clip.file, clip.start, dest, stats,
           indices.for_file(clip.file, furthest.at(clip.file), stats,
                            index_enabled));
     };
+    auto fetch = [&](ravplates::Reader &r, int n) {
+      Timer elapsed(profiled ? &stats.decode_ns : nullptr);
+      return r.get(n);
+    };
     auto emit = [&](AVFrame *f) {
-      bool writable = false;
-      for (size_t l = 0; l < p.layers.size(); ++l) {
-        ravtrack::Bounds b;
-        double opacity;
-        if (!ravtrack::sample(p.layers[l].track, at, b, opacity) ||
-            opacity <= 0)
-          continue;
-        if (!writable) {
-          check(av_frame_make_writable(f));
-          writable = true;
+      {
+        Timer elapsed(profiled ? &stats.layer_ns : nullptr);
+        bool writable = false;
+        ravrestore::Frame base;
+        for (const auto &layer : p.layers)
+          if (layer.restore) {
+            ravtrack::Bounds b;
+            double op;
+            if (ravtrack::sample(layer.track, at, b, op) && op > 0) {
+              base.protect(f);
+              break;
+            }
+          }
+        for (size_t l = 0; l < p.layers.size(); ++l) {
+          ravtrack::Bounds b;
+          double opacity;
+          if (!ravtrack::sample(p.layers[l].track, at, b, opacity) ||
+              opacity <= 0)
+            continue;
+          if (!writable) {
+            check(av_frame_make_writable(f));
+            writable = true;
+          }
+          if (p.layers[l].restore)
+            ravrestore::apply(f, base.p, *images[l], b, opacity,
+                              p.layers[l].quality);
+          else if (p.layers[l].quality)
+            scales[l].apply(f, *images[l], b, opacity);
+          else
+            ravtrack::stamp(f, *images[l], b, opacity);
         }
-        if (p.layers[l].quality)
-          scales[l].apply(f, *images[l], b, opacity);
-        else
-          ravtrack::stamp(f, *images[l], b, opacity);
       }
+      Timer elapsed(profiled ? &stats.encode_ns : nullptr);
       f->pts = at++;
       f->pict_type = AV_PICTURE_TYPE_NONE;
       dest.encode(f);
@@ -165,14 +204,18 @@ inline Stats render_impl(const Plan &p, const std::string &output,
       if (!lead && (!cur || !cur->can_continue(clip.file, clip.start)))
         cur = open(clip);
       for (int n = clip.start + lead; n < clip.end - tail; ++n)
-        emit(cur->get(n));
+        emit(fetch(*cur, n));
       if (tail) {
         const auto &incoming = p.clips[i + 1];
         auto next = open(incoming);
         for (int n = 0; n < tail; n++) {
-          auto *f = cur->get(clip.end - tail + n);
-          const auto *g = next->get(incoming.start + n);
-          ravtransition::paint(f, g, incoming.transition, n);
+          auto *f = fetch(*cur, clip.end - tail + n);
+          const auto *g = fetch(*next, incoming.start + n);
+          {
+            Timer elapsed(profiled ? &stats.transition_ns : nullptr);
+            ravtransition::paint(f, g, incoming.transition, n,
+                                 profiled ? &evidence : nullptr);
+          }
           ++stats.transition_frames;
           emit(f);
         }
@@ -180,21 +223,32 @@ inline Stats render_impl(const Plan &p, const std::string &output,
       }
     }
     insist(at == p.frames, "output length mismatch");
-    dest.encode(nullptr);
-    check(av_write_trailer(dest.out));
-    dest.close_output();
+    {
+      Timer elapsed(profiled ? &stats.encode_ns : nullptr);
+      dest.encode(nullptr);
+      check(av_write_trailer(dest.out));
+      dest.close_output();
+    }
   }
   result.publish();
+  if (profiled)
+    stats.total_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                         std::chrono::steady_clock::now() - begin)
+                         .count();
+  stats.dissolve_samples = evidence.samples;
+  stats.dissolve_ns = evidence.nanoseconds;
+  stats.dissolve_planes = evidence.plane_calls;
   return stats;
 }
 inline Stats render(const Plan &p, const std::string &output,
-                    bool index_enabled = true, bool faststart = false) {
+                    bool index_enabled = true, bool faststart = false,
+                    bool profiled = false) {
   try {
-    return render_impl(p, output, index_enabled, faststart);
+    return render_impl(p, output, index_enabled, faststart, profiled);
   } catch (const UncertainSeek &) {
     // Never publish a half-retried edit: tear down the entire staged render and
     // use the original decoded display order if a demuxer/decoder disagrees.
-    auto result = render_impl(p, output, false, faststart);
+    auto result = render_impl(p, output, false, faststart, profiled);
     result.seek_fallbacks = 1;
     return result;
   }

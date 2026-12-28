@@ -20,7 +20,25 @@ inline Effect parse(const Json &j) {
                    "transition ease must be linear or smoothstep");
   return {t, n, ease == "smoothstep"};
 }
-inline void paint(AVFrame *a, const AVFrame *b, const Effect &e, int k) {
+struct KernelEvidence {
+  uint64_t samples = 0, plane_calls = 0, nanoseconds = 0;
+};
+struct ScopeClock {
+  uint64_t *dest;
+  std::chrono::steady_clock::time_point start{};
+  explicit ScopeClock(uint64_t *target) : dest(target) {
+    if (dest)
+      start = std::chrono::steady_clock::now();
+  }
+  ~ScopeClock() {
+    if (dest)
+      *dest += std::chrono::duration_cast<std::chrono::nanoseconds>(
+                   std::chrono::steady_clock::now() - start)
+                   .count();
+  }
+};
+inline void paint(AVFrame *a, const AVFrame *b, const Effect &e, int k,
+                  KernelEvidence *profile = nullptr) {
   require(a->format == AV_PIX_FMT_YUV420P && b->format == a->format &&
               b->width == a->width && b->height == a->height,
           "transition requires matching yuv420p plates");
@@ -42,6 +60,12 @@ inline void paint(AVFrame *a, const AVFrame *b, const Effect &e, int k) {
   int left = reverse ? extent - visible : 0, right = reverse ? extent : visible;
   for (int c = 0; c < 3; c++) {
     int sub = c ? 2 : 1, width = a->width / sub, height = a->height / sub;
+    ScopeClock kernel_timer(dissolve && profile ? &profile->nanoseconds
+                                                : nullptr);
+    if (dissolve && profile) {
+      profile->plane_calls++;
+      profile->samples += uint64_t(width) * height;
+    }
     require(a->linesize[c] >= width && b->linesize[c] >= width,
             "unsupported transition plane stride");
 #ifdef RAV_BLOOD

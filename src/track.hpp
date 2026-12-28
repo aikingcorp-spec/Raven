@@ -285,6 +285,7 @@ struct Image {
   int w, h;
   std::vector<std::array<uint8_t, 4>> pixels;
   bool has_alpha = false;
+  bool alpha_declared = false;
 };
 inline std::string ppmtoken(std::istream &in) {
   for (;;) {
@@ -348,7 +349,8 @@ struct RgbMatrix {
 };
 inline Image from_rgba(ravpng::Raster raster, const AVCodecContext *d) {
   RgbMatrix matrix(d);
-  Image out{raster.width, raster.height, std::move(raster.rgba), false};
+  Image out{raster.width, raster.height, std::move(raster.rgba), false,
+            raster.alpha_declared};
   for (auto &px : out.pixels) {
     out.has_alpha |= px[3] < 255;
     px = matrix.convert(px.data(), px[3]);
@@ -364,7 +366,8 @@ inline ravvector::Raster vector_file(const std::filesystem::path &path,
   auto w = integer(spec.at("width"), 1, 8192),
        h = integer(spec.at("height"), 1, 8192);
   insist(size_t(w) * h <= std::min<size_t>(16777216, remaining),
-         "vector canvas exceeds pixel budget (16 megapixels per asset, 32 combined)");
+         "vector canvas exceeds pixel budget (16 megapixels per asset, 32 "
+         "combined)");
   return ravvector::rasterize(spec,
                               std::filesystem::canonical(path).parent_path());
 }
@@ -373,7 +376,7 @@ inline Image read_asset(const std::string &path, const AVCodecContext *d,
   if (path.ends_with(".vector.json")) {
     auto v = vector_file(path, remaining_pixels);
     RgbMatrix matrix(d);
-    Image image{v.width, v.height, {}, false};
+    Image image{v.width, v.height, {}, false, true};
     size_t pixels = size_t(v.width) * v.height;
     image.pixels.reserve(pixels);
     for (size_t i = 0; i < pixels; ++i) {
@@ -443,7 +446,7 @@ inline Image read_asset(const std::string &path, const AVCodecContext *d,
   insist(size_t(w) * h <= 16777216, "asset exceeds 16 megapixels");
   insist(size_t(w) * h <= remaining_pixels,
          "combined distinct artwork exceeds 32 megapixels");
-  Image out{w, h, {}, false};
+  Image out{w, h, {}, false, channels == 4};
   out.pixels.resize(size_t(w) * h);
   RgbMatrix matrix(d);
   std::vector<uint8_t> row(size_t(w) * channels);

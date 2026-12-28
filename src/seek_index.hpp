@@ -14,28 +14,81 @@ struct Index {
   std::vector<Anchor> idrs;
 };
 
-inline bool idr_packet(const AVPacket *p, unsigned len) {
-  size_t left = p->size;
+// Seeking to an IDR reconstructs video pixels, but not necessarily renderer
+// metadata inherited from an earlier frame (orientation SEI, per-frame color
+// state, in-band SPS). Restrict optimization to plain access units. Unknown
+// metadata is still read by the normal sequential decoder, not discarded.
+struct SampleSafety {
+  bool seek_safe, idr;
+};
+inline bool harmless_sei(const uint8_t *d, size_t n) {
+  if (n < 2 || n > 65536)
+    return false;
+  std::vector<uint8_t> rbsp;
+  rbsp.reserve(n - 1);
+  unsigned zeros = 0;
+  for (size_t i = 1; i < n; i++) {
+    auto byte = d[i];
+    if (zeros >= 2 && byte == 3) {
+      if (i + 1 >= n || d[i + 1] > 3)
+        return false;
+      zeros = 0;
+      continue;
+    }
+    rbsp.push_back(byte);
+    zeros = byte == 0 ? zeros + 1 : 0;
+  }
+  size_t at = 0;
+  while (at < rbsp.size()) {
+    if (at + 1 == rbsp.size() && rbsp[at] == 0x80)
+      return true;
+    auto field = [&](unsigned &sum) {
+      sum = 0;
+      while (at < rbsp.size()) {
+        unsigned part = rbsp[at++];
+        sum += part;
+        if (part != 255)
+          return true;
+      }
+      return false;
+    };
+    unsigned type, size;
+    if (!field(type) || !field(size) || size > rbsp.size() - at)
+      return false;
+    // Buffering period, picture timing, unregistered user data, recovery point.
+    if (type != 0 && type != 1 && type != 5 && type != 6)
+      return false;
+    at += size;
+  }
+  return false;
+}
+inline SampleSafety sample_safety(const AVPacket *p, unsigned len) {
+  size_t left = size_t(p->size);
   const uint8_t *d = p->data;
-  bool idr = false;
+  bool idr = false, non_idr = false;
   while (left) {
     if (left < len)
-      return false;
+      return {false, false};
     uint32_t size = 0;
     for (unsigned i = 0; i < len; i++)
-      size = size * 256 + *d++;
+      size = (size << 8) | *d++;
     left -= len;
-    if (!size || size > left)
-      return false;
-    unsigned type = d[0] & 31;
+    if (!size || size > left || (d[0] & 0x80))
+      return {false, false};
+    auto type = d[0] & 31;
     if (type >= 1 && type <= 4)
-      return false;
-    if (type == 5)
+      non_idr = true;
+    else if (type == 5)
       idr = true;
+    else if (type == 6) {
+      if (!harmless_sei(d, size))
+        return {false, false};
+    } else if (type != 9 && type != 10 && type != 11 && type != 12)
+      return {false, false};
     d += size;
     left -= size;
   }
-  return idr;
+  return {true, idr && !non_idr};
 }
 inline std::optional<Index> inspect(const std::filesystem::path &source,
                                     int furthest, int64_t &scanned) {
@@ -69,7 +122,10 @@ inline std::optional<Index> inspect(const std::filesystem::path &source,
           (p->flags & (AV_PKT_FLAG_CORRUPT | AV_PKT_FLAG_DISCARD)))
         return {};
       idx.pts.push_back(p->pts);
-      if ((p->flags & AV_PKT_FLAG_KEY) && idr_packet(p, len))
+      auto safety = sample_safety(p, len);
+      if (!safety.seek_safe)
+        return {};
+      if ((p->flags & AV_PKT_FLAG_KEY) && safety.idr)
         idx.idrs.push_back({0, p->pts, p->dts, p->pos});
     }
     av_packet_unref(m.packet);

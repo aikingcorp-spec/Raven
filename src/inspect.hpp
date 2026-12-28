@@ -300,9 +300,15 @@ struct Timeline {
   }
 };
 inline void sample_rgb(const AVFrame* f,std::vector<unsigned char>& canvas,int sheetw,
-                       int x0,int y0,int cw,int ch) {
-  int w=cw,h=std::max(1,int(int64_t(cw)*f->height/f->width));
-  if(h>ch){h=ch;w=std::max(1,int(int64_t(ch)*f->width/f->height));}
+                       int x0,int y0,int cw,int ch,
+                       std::array<int,4> region={0,0,0,0}) {
+  if(region[2]==0&&region[3]==0)region={0,0,f->width,f->height};
+  if(region[0]<0||region[1]<0||region[2]<=0||region[3]<=0||
+     int64_t(region[0])+region[2]>f->width||int64_t(region[1])+region[3]>f->height)
+    throw std::runtime_error("preview RGB source region outside coded frame");
+  const int rw=region[2],rh=region[3];
+  int w=cw,h=std::max(1,int(int64_t(cw)*rh/rw));
+  if(h>ch){h=ch;w=std::max(1,int(int64_t(ch)*rw/rh));}
   x0+=(cw-w)/2;y0+=(ch-h)/2;
   Pixels pixels(f);
   bool full=pixels.rgb || f->color_range==AVCOL_RANGE_JPEG;
@@ -310,7 +316,7 @@ inline void sample_rgb(const AVFrame* f,std::vector<unsigned char>& canvas,int s
   bool bt2020=f->colorspace==AVCOL_SPC_BT2020_NCL;
   auto chan=[](double v){return static_cast<unsigned char>(std::clamp(std::lround(v),0L,255L));};
   for(int y=0;y<h;++y)for(int x=0;x<w;++x) {
-    int sx=int((2LL*x+1)*f->width/(2*w)), sy=int((2LL*y+1)*f->height/(2*h));
+    int sx=region[0]+int((2LL*x+1)*rw/(2*w)), sy=region[1]+int((2LL*y+1)*rh/(2*h));
     auto source=pixels.yuv(sx,sy);
     double yy=source[0],cb=source[1]-128.,cr=source[2]-128.;
     if(!full){yy=(yy-16.)*255./219.;cb*=255./224.;cr*=255./224.;}

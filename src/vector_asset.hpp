@@ -1,6 +1,7 @@
 // Native 2D overlay generation; no browser or asset download.
 // Deterministic 4x4 sample coverage, source-over straight RGBA output.
 #pragma once
+#include "vector_path.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -446,6 +447,17 @@ inline Raster rasterize(const nlohmann::json &spec,
       double x = num(shape.at("cx")), y = num(shape.at("cy")),
              r = num(shape.at("radius"), .000001, 8192);
       canvas.roundrect(x - r, y - r, r * 2, r * 2, r, fill, true);
+    } else if (kind == "path") {
+      fields(shape,
+             {"type", "d", "fill", "fill_rule", "transform", "source_id"},
+             "path");
+      auto label = shape.value("source_id", std::string("(anonymous)"));
+      require(label.size() <= 256, "path source_id exceeds 256 bytes");
+      try {
+        ravpath::rasterize(canvas, shape, fill);
+      } catch (const std::exception &e) {
+        throw std::runtime_error("path " + label + ": " + e.what());
+      }
     } else if (kind == "text") {
       fields(shape,
              {"type", "x", "y", "size", "font", "text", "fill", "direction"},

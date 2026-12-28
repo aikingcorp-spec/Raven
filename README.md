@@ -10,7 +10,9 @@ Inspect hard cuts vs flashes, recover a colored component’s motion, reorder cl
 
 [Rebuild the alternative cut](examples/vnbot-launch/README-transition.md): two intentional overlaps across the same six real product plates, with a new 554-frame output and decoded-pixel verification. Raven supports horizontal/vertical wipes and dissolves between actual clips, then reapplies artwork on the final output clock. [Transition details](docs/EDITING.md#transitions-between-two-real-clips).
 
-Native overlays: place PNGs directly or author editable [vector shapes + Unicode captions](docs/VECTOR_ASSET.md). Use `rav capabilities` to check exactly which features this binary provides.
+Native overlays: place PNGs directly, import a supported [solid SVG path](docs/VECTOR_PATH.md), or author editable [vector shapes + Unicode captions](docs/VECTOR_ASSET.md). Given an authorized source frame, [recover an editable flat callout](docs/CALLOUT.md) with a known label/font or no text. This is a measured fit, not an inferred design system. Use `rav capabilities` to check exactly which features this binary provides.
+
+Reference transitions: [measure a supported wipe/dissolve on authorized footage and transfer its duration, direction and easing to another edit](docs/FIT_TRANSITION.md). Transfer refuses unsupported or ambiguous cases; one matching frame is not enough.
 
 ## Build and test
 
@@ -37,7 +39,7 @@ pacman -S --needed mingw-w64-ucrt-x86_64-{gcc,cmake,ninja,ffmpeg,nlohmann-json}
 bash tests/smoke.sh
 ```
 
-Windows and macOS are CI targets pending verification. The Linux test includes a 90-frame synthetic video, AAC payload comparison, both wipe directions, an isolated cut and an invalid time check. The executable needs a shared FFmpeg build with libx264. Check the licensing of your chosen FFmpeg and encoder build before redistributing binaries.
+Portable Windows (MSYS2 UCRT64), Ubuntu and Linux Blood have passed [hosted native jobs at 0b969a6](https://github.com/tonynak04-source/Raven/actions/runs/52369193556). macOS is a CI target; check the job on the particular commit, not a different checkout. The Linux test includes a 90-frame synthetic video, AAC payload comparison, both wipe directions, an isolated cut and an invalid time check. The executable needs a shared FFmpeg build with libx264. Check the licensing of your chosen FFmpeg and encoder build before redistributing binaries.
 
 ## Use
 
@@ -52,7 +54,7 @@ build/rav analyze final.mp4 check.json
 
 The transfer command takes zero-based wipe index and destination frame pairs. Each destination anchors the first fully covered frame. The example uses transitions two and three from a reference with at least three transitions. For a quick test use examples/vnbot.json in place of timeline.json and any 30 fps compatible input at least 9 s long. Render examples/transfer.json for a custom color and an animated progress line. Use examples/recolor.json on the 18 s VNBot clip to overlay violet wipes.
 
-The source media remains external. Keyframes store frame, coverage fraction and edge (left=true means fill from the left). color_yuv is an 8-bit triple in the destination's YUV space. Rects interpolate normalized [x,y,width,height] with cubic ease-out, from start through end inclusive. The renderer draws wipes in order then rectangles. Cut candidates are informational. The CLI does not regenerate visible text, mascots or occluded pixels. Recoloring overlays a measured area, so a thin border may remain. Empty out-of-range sections in legacy wipe edits simply have no effect. Native edits and JSON outputs are staged; existing terminal output paths are never deliberately overwritten.
+The source media remains external. Keyframes store frame, coverage fraction and edge (left=true means fill from the left). color_yuv is an 8-bit triple in the destination's YUV space. Rects interpolate normalized [x,y,width,height] with cubic ease-out, from start through end inclusive. The renderer draws wipes in order then rectangles. Cut candidates are informational. The legacy analyze command does not reconstruct visible text, mascots or occluded pixels. Recoloring overlays a measured area, so a thin border may remain. Empty out-of-range sections in legacy wipe edits simply have no effect. Native edits and JSON outputs are staged; existing terminal output paths are never deliberately overwritten.
 
 ## Scope
 
@@ -82,3 +84,5 @@ bash tests/compare.sh VNBot-Brand-Motion.mp4
 The comparison requires both build/rav and build-blood/rav. It alternates execution order and checks the complete JSON and encoded MP4 byte for byte in each round. The reference video is external. For a self-contained input, generate one with the ffmpeg command from tests/smoke.sh and use the 30 fps file as the argument.
 
 The experimental Linux build uses Blood for plane sampling, column statistics and solid rectangle fills on decoded YUV buffers, through a generated C header and a shared library. Frames stay in process. Column samples are copied to small work buffers. C++ handles timeline logic, cut and wipe inference, CLI, JSON and codec coordination. FFmpeg handles codecs and muxing. The selftest exercises generic C++ detection logic. The end-to-end comparison specifically exercises the Blood code path. No Rattle toolchain is required. This is a research build for trusted test inputs.
+
+See [what the Blood backend actually executes](benchmarks/kernel-profile/) for independently instrumented call counts, paired renders, and limits.

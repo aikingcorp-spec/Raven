@@ -7,7 +7,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: raven-native-${{ github.event.pull_request.number || github.ref }}
+  # Preserve the prior qualification run while moving to installed-CLI coverage.
+  group: raven-installed-native-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 jobs:
   test:
@@ -44,8 +45,14 @@ jobs:
           python3 tests/vector_asset.py build/rav
           python3 tests/png_assets.py build/rav
           python3 tests/av_delivery.py build/rav
+          python3 tests/restore_layers.py build/rav
+          python3 tests/vector_path.py build/rav
+          python3 tests/callout.py build/rav
+          python3 tests/agent_install.py build
       - if: runner.os == 'Linux'
-        run: python3 tests/vector_asset.py build/rav --font /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+        run: |
+          python3 tests/vector_asset.py build/rav --font /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+          python3 tests/callout.py build/rav --font /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
       - if: runner.os == 'Windows'
         shell: msys2 {0}
         run: |
@@ -53,6 +60,10 @@ jobs:
           python3 tests/vector_asset.py build/rav.exe
           python3 tests/png_assets.py build/rav.exe
           python3 tests/av_delivery.py build/rav.exe
+          python3 tests/restore_layers.py build/rav.exe
+          python3 tests/vector_path.py build/rav.exe
+          python3 tests/callout.py build/rav.exe
+          python3 tests/agent_install.py build
 
   blood-linux:
     runs-on: ubuntu-24.04
@@ -92,3 +103,9 @@ jobs:
           python3 tests/vector_asset.py /tmp/raven-install/bin/rav
           python3 tests/png_assets.py /tmp/raven-install/bin/rav
           python3 tests/av_delivery.py /tmp/raven-install/bin/rav
+          python3 tests/restore_layers.py /tmp/raven-install/bin/rav
+          python3 tests/vector_path.py /tmp/raven-install/bin/rav
+          python3 tests/callout.py /tmp/raven-install/bin/rav
+          python3 tests/fit_transition.py /tmp/raven-install/bin/rav
+          python3 tests/transfer_transitions.py /tmp/raven-install/bin/rav
+          python3 tests/agent_install.py build-blood
