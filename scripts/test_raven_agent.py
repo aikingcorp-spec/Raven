@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import shutil
 import sys
 import tempfile
 import struct
@@ -160,6 +161,28 @@ class AgentIntegrationTests(unittest.TestCase):
         self.assertIn("already exists", out["error"])
         self.assertTrue(path.is_symlink())
         self.assertFalse((self.root / "nonexistent").exists())
+
+    def test_invalid_git_pin_refuses_before_build(self):
+        out=self.install("--expect-revision","abcd")
+        self.assertIn("full 40",out["error"])
+        self.assert_no_installer_side_effects()
+
+    @unittest.skipUnless(shutil.which("git"),"Git unavailable for local provenance test")
+    def test_pin_dirty_or_mismatch_refuses_before_build(self):
+        src=Path(self.tmp.name)/"test pinned source"
+        src.mkdir()
+        for rel in ("CMakeLists.txt","src/main.cpp","skills/raven/SKILL.md"):
+            path=src/rel;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(b"example")
+        git=["git","-C",str(src)]
+        subprocess.run([*git,"init","-q"],check=True)
+        subprocess.run([*git,"add","."],check=True)
+        subprocess.run([*git,"-c","user.email=test@example.invalid","-c","user.name=Raven test",
+                        "commit","-qm","fixture"],check=True)
+        head=subprocess.check_output([*git,"rev-parse","HEAD"],text=True).strip()
+        self.assertIn("does not match",self.install("--expect-revision","0"*len(head),source=src)["error"])
+        (src/"src/main.cpp").write_bytes(b"local edit")
+        self.assertIn("unchanged source",self.install("--expect-revision",head,source=src)["error"])
+        self.assert_no_installer_side_effects()
 
     def test_no_implicit_parent_creation(self):
         out = self.install(build=self.root / "not here" / "build")

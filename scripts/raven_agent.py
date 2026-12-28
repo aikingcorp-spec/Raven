@@ -24,9 +24,9 @@ def require(ok, msg):
         raise ValueError(msg)
 
 
-def run(binary, args, cwd=None, timeout=45):
+def run(binary, args, cwd=None, timeout=45, env=None):
     cmd = [str(binary), *map(str, args)]
-    proc = subprocess.run(cmd, cwd=cwd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+    proc = subprocess.run(cmd, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                           stderr=subprocess.PIPE, text=True, errors="replace", timeout=timeout)
     if proc.returncode:
         detail = "\n".join(x for x in (proc.stdout.strip()[-1000:], proc.stderr.strip()[-1600:]) if x)
@@ -227,6 +227,23 @@ def smoke(binary, commands, capabilities, has_transition, has_crop, has_restore)
             optional_artwork["vector_shapes"]="exact_raster_and_direct_edl_overlay_verified"
             optional_artwork["vector_text"]="not_run_requires_authorized_font" if capabilities.get("vector_text") else "not_available"
 
+        callout = "not_advertised"
+        if "fit-callout" in commands:
+            fit=json.loads(cmd("fit-callout","reference.y4m",3,14,6,34,28,"observed.vector.json"))
+            require(fit["status"]=="fit" and fit["box_px"]==[6,6,20,16] and fit["radius_px"]==0,
+                    "Native callout fit did not recover the known simple panel.")
+            cmd("vector","observed.vector.json","observed.pam")
+            pam=(work/"observed.pam").read_bytes().split(b"ENDHDR\n",1)[1]
+            require(len(pam)==34*28*4 and sum(a>0 for a in pam[3::4])==20*16,
+                    "Fitted native callout raster lost the known rectangle.")
+            attempt=subprocess.run([str(binary),"fit-callout","reference.y4m","3","0","0","16","14",
+                                    "unfitted.vector.json"],cwd=work,capture_output=True,text=True,timeout=45)
+            require(attempt.returncode==3 and json.loads(attempt.stdout).get("status")=="abstained"
+                    and not (work/"unfitted.vector.json").exists(),
+                    "Native callout fitting must abstain on a uniform ROI with no panel.")
+            callout={"box_px":fit["box_px"],"radius_px":fit["radius_px"],
+                     "uniform_roi_abstained":True,"mode":"shape_only_no_text_identification"}
+
         restored = "not_advertised"
         if has_restore:
             fixed=lambda b:[{"keys":[{"frame":0,"box":b},{"frame":7,"box":b}]}]
@@ -284,7 +301,7 @@ def smoke(binary, commands, capabilities, has_transition, has_crop, has_restore)
                 "moving_overlay_checks":16,"clipped_alpha_box_checks":16*alpha_variants,
                 "offscreen_color_absence_checks":8*alpha_variants,"tolerance_px":2,
                 "swatch":swatch,"frame_preview":preview_status,"optional_artwork":optional_artwork,
-                "transition":transition,"restore":restored,"output_bytes":sizes}
+                "transition":transition,"restore":restored,"callout_fit":callout,"output_bytes":sizes}
 
 
 def diagnose(args):
@@ -435,11 +452,59 @@ def new_directory(value, label):
     return p
 
 
+def source_provenance(source, expected=None, tracked_only=False):
+    # A caller supplied the trusted checkout. Never fetch/checkout or change
+    # Git settings. Optional locks disabled; no raw status/file names exposed.
+    if expected is not None:
+        require(re.fullmatch(r"[0-9a-fA-F]{40}|[0-9a-fA-F]{64}",expected),
+                "--expect-revision needs a full 40- or 64-character Git commit hash.")
+        expected=expected.lower()
+    git=shutil.which("git")
+    if not git or not (source/".git").exists():
+        require(expected is None,"Pinned install needs Git and a checkout with its .git metadata.")
+        return {"git_head":None,"tracked_and_nonignored_clean":None,"pin_verified":False,
+                "state":"unavailable","reason":"no Git executable or checkout metadata"}
+    env=dict(os.environ,GIT_OPTIONAL_LOCKS="0")
+    args=["-c","core.fsmonitor=false","-c","core.untrackedCache=false","-C",source]
+    try:
+        head=run(git,[*args,"rev-parse","HEAD"],env=env).lower()
+        status=run(git,[*args,"status","--porcelain=v1",
+                       "--untracked-files="+("no" if tracked_only else "all"),
+                       "--ignore-submodules=none"],env=env)
+    except (OSError,ValueError,subprocess.TimeoutExpired) as exc:
+        if expected:
+            raise ValueError("Could not verify pinned source checkout: "+str(exc)) from exc
+        return {"git_head":None,"tracked_and_nonignored_clean":None,"pin_verified":False,
+                "state":"unavailable","reason":"Git source status unavailable"}
+    clean=not bool(status)
+    if expected:
+        require(head==expected,f"Source HEAD {head} does not match expected {expected}." + (" Changed during build." if tracked_only else " No build started."))
+        require(clean,"Pinned install requires unchanged source. Use a fresh detached checkout; do not overwrite local edits.")
+    return {"git_head":head,"expected_revision":expected,
+            "tracked_and_nonignored_clean":clean if not tracked_only else None,
+            "tracked_clean":clean if tracked_only else None,
+            "pin_verified":bool(expected),"state":"checked",
+            "scope":"Git tracked/nonignored status; not a hash of toolchain or ignored external dependencies."}
+
+
+def installed_payload(prefix):
+    rows=[]
+    for path in sorted(prefix.rglob("*")):
+        if path.is_symlink():
+            continue  # never follow a packaged link to unrelated bytes
+        if path.is_file():
+            rows.append({"path":path.relative_to(prefix).as_posix(),"bytes":path.stat().st_size,
+                         "sha256":sha_file(path)})
+    return {"regular_files":rows,"regular_file_bytes":sum(r["bytes"] for r in rows),
+            "file_count":len(rows),"scope":"Installed regular payload before receipt; excludes system shared libraries, build tree and symlinks."}
+
+
 def local_install(args):
     source = Path(args.source).expanduser().resolve(strict=True)
     require((source / "CMakeLists.txt").is_file() and (source / "src/main.cpp").is_file()
             and (source / "skills/raven/SKILL.md").is_file(),
             "Not a Raven source checkout; select the trusted source root.")
+    provenance=source_provenance(source,args.expect_revision)
     build = new_directory(args.build_dir, "Build directory")
     prefix = new_directory(args.prefix, "Installation prefix")
     require(build != prefix and build not in prefix.parents and prefix not in build.parents,
@@ -490,9 +555,22 @@ def local_install(args):
                         "checkout_script":str(source/"scripts"/name) if (source/"scripts"/name).is_file() else None,
                         "programs_on_path":{d:bool(shutil.which(d)) for d in deps},
                         "executed":False}
-    return {"state":"installed_and_smoke_tested","prefix":str(prefix),"build_directory":str(build),
+    if args.expect_revision:
+        # Build/install outputs inside the checkout may now be untracked;
+        # verify tracked source did not change rather than treating new build
+        # output as a modified source revision.
+        after=source_provenance(source,args.expect_revision,tracked_only=True)
+        provenance["tracked_source_unchanged_after_build"]=after["tracked_clean"]
+    receipt=prefix/"share/raven/install-receipt.json"
+    result={"state":"installed_and_smoke_tested","prefix":str(prefix),"build_directory":str(build),
+            "source":str(source),"source_provenance":provenance,
             "skill":str(skill),"helper":str(helper),"native_text_requested":args.text,"cmake":str(cmake),
-            "cmake_version":match.group(0),"native_install":info,"optional_tools":optional}
+            "cmake_version":match.group(0),"native_install":info,"optional_tools":optional,
+            "installed_payload":installed_payload(prefix),"receipt":str(receipt)}
+    with receipt.open("x",encoding="utf-8") as f:
+        json.dump({"schema":REPORT,"ok":True,"mode":"install",**result},f,ensure_ascii=True,indent=2)
+        f.write("\n")
+    return result
 
 
 def main():
@@ -506,6 +584,7 @@ def main():
     img.add_argument("output", help="New .png output; never replaces a file.")
     installer = modes.add_parser("install", help="Build/install a trusted local checkout and run its smoke check.")
     installer.add_argument("--source", required=True, help="Trusted local Raven source checkout.")
+    installer.add_argument("--expect-revision",help="Exact full Git SHA; refuse a different or dirty source before building.")
     installer.add_argument("--build-dir", required=True, help="New build directory under an existing parent.")
     installer.add_argument("--prefix", required=True, help="New install prefix under an existing parent.")
     installer.add_argument("--cmake", help="Explicit installed cmake executable; otherwise search PATH.")

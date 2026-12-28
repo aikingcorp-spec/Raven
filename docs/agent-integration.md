@@ -12,6 +12,21 @@ python3 scripts/raven_agent.py install --source . --build-dir .raven-agent-build
 
 This standard-library helper builds the portable kernels with CMake, installs into a new local prefix and runs the full render smoke. It does not install packages, change global settings, download third-party code, or configure any model. Both named directories must be unused and have existing parents. A successful run returns JSON with the binary/skill/helper paths, binary SHA-256, executable size and smoke evidence. Set `--cmake /absolute/path/to/cmake` for a separately installed CMake; use `CMAKE_PREFIX_PATH` or your platform's documented environment for matching dependency locations. Add `--text on` to require actual FreeType+HarfBuzz font shaping (separately installed development libraries), or `--text off` for a shape-only build without these optional libraries. The default is auto-detection; report the actual capability, not the requested setting. Build concurrency defaults to 2 (`--jobs 1` through `--jobs 4`); a separate build machine is preferred. An interrupted/failed build leaves the selected directories for inspection; use fresh paths after fixing the actual error.
 
+**Pinned source install (recommended for a shared agent kit):** choose the exact full commit SHA that your team verified. Replace the placeholder below; this is not an assumed stable release or a floating branch.
+
+```sh
+git clone https://github.com/tonynak04-source/Raven Raven
+cd Raven
+REV="<verified-full-commit-sha>"
+git checkout --detach "$REV"
+python3 scripts/raven_agent.py install --source . --expect-revision "$REV" --build-dir ../raven-build-verified --prefix ../raven-install-verified
+```
+
+The explicit pin is checked before building. A different HEAD, changed tracked/nonignored files, or missing Git checkout metadata is refused; the helper never resets, fetches or changes your source. Use a clean clone rather than a worktree being edited by another agent. Tracked source is checked again after the build. The source pin is not a guarantee about external system libraries/compiler versions or ignored files; build prerequisites must still match.
+
+A verified helper install writes a local `share/raven/install-receipt.json` inside its chosen prefix with source revision metadata, binary hash, actual advertised CLI capabilities and smoke results, optional helper/dependency availability, and per-file SHA-256/bytes for the installed payload. The footprint excludes the receipt itself, build directory, symlinks and system shared libraries. A direct manual CMake install does not automatically create this helper-specific receipt. No API keys, model credentials or external account actions are part of installation.
+
+
 **Manual fallback (no Python required for building):**
 
 ```sh
@@ -44,7 +59,7 @@ Exit 0 plus JSON `ok:true` means the named executable produced the reported resu
 ## 3. Connect one agent, or just call the binary
 
 * **Any shell-capable agent:** give it the absolute path, a local project directory and the standalone `skills/raven/SKILL.md`. No plugins needed. Check `rav schema` for the format understood by this **binary**.
-* **Agents with skill discovery (Codex, Claude Code, Pi, etc.):** choose a skills root your particular installation is configured to read. Prefer a workspace-scoped root. This command copies **only** Raven's own `SKILL.md` into its `raven/` subfolder. Identical attachments are idempotent. An existing customized skill, an unexpected file or an existing symlink is left untouched. No credentials, global config, hooks or permissions are changed.
+* **Agents with skill discovery (Codex, Claude Code, Pi, etc.):** choose a skills root your particular installation is configured to read. Prefer a workspace-scoped root. This command copies **only** Raven's own `SKILL.md` into its `raven/` subfolder. Identical attachments are idempotent. An existing customized skill, an unexpected file, symlink or reparse point is left untouched. Exact bytes are compared, including line endings. This is a trusted local installation tool, not a hostile filesystem sandbox. No credentials, global config, hooks or permissions are changed.
 
   ```sh
   python3 scripts/raven_agent.py connect --skill skills/raven/SKILL.md --skills-root "/absolute/path/to/your/existing/skills-root"
@@ -116,6 +131,15 @@ Read [INSPECT.md](INSPECT.md) before visual adjudication: review actual proof im
 Read [FIT_TRANSITION.md](FIT_TRANSITION.md) for observed transition fitting. Its result may be `abstained`; the best candidate is not automatically permission to choose an effect. On `fitted` only, copy `incoming_clip_transition` to the incoming clip in the editable plan. Real overlap subtracts frames, so fix global layer timing and check output duration.
 
 For static graphic assets, first run `rav capabilities` (if available). Native unprofiled/sRGB still PNG works only within documented format limits; use locally authorized artwork. Use `rav vector caption.vector.json caption.pam` or a direct `.vector.json` asset for editable rectangle/rounded panel/circle shapes. Text nodes require an actual caller-authorized font inside the project and a build advertising `vector_text: freetype+harfbuzz`; no font fetching is implied. See [VECTOR_ASSET.md](VECTOR_ASSET.md). The shapes/text are static artwork; layer timeline controls motion. A shapes-only build does not silently approximate text. Use an authorized rendered caption if text shaping is unavailable.
+
+
+If the exact installed CLI advertises `fit-callout`, use its narrower inverse-fitting path for a panel, not an arbitrary UI screenshot:
+
+```sh
+rav fit-callout reference.mp4 24 320 200 260 100 inferred.vector.json
+```
+
+Choose one high-contrast opaque flat rounded/rectangular panel; coded crop must be within the supported 16–768×14–384 pixel bounds and include at least two pixels of uniform backdrop around every edge. This outputs observations and an editable vector only when the heuristic returns `status:"fit"`; exit 3 with no asset means abstention, not permission to invent a shape. Supply exact authorized text and a permitted font explicitly via `--text LINE --font relative/font.ttf` if you want to fit a known line on a text-enabled build. It does not recognize text/font names from pixels, infer hidden layers or export an arbitrary design as source. Compare the regenerated artwork to native crop evidence.
 
 
 To retain existing foreground content above replacement artwork, use an editor-supplied alpha matte if the current edit schema supports restore layers:

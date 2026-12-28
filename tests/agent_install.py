@@ -98,7 +98,7 @@ def main():
         absolute_report=project/"bằng chứng.json"
         call([binary,"inspect",video,absolute_report])  # Win32 absolute Unicode argv and file paths
         assert json.loads(absolute_report.read_text(encoding="utf-8"))["frames"]==4
-        call([binary,"frame",video.name,"ảnh xem.ppm"],cwd=project) # C++ relative path under a Unicode cwd
+        call([binary,"frame",video.name,"0","ảnh xem.ppm"],cwd=project) # C++ relative path under a Unicode cwd
         assert (project/"ảnh xem.ppm").read_bytes().startswith(b"P6\n")
         call([binary,"validate",planfile.name],cwd=project)
         output=project/"kết quả.mp4"
