@@ -21,7 +21,9 @@ constexpr const char* raven_edit_schema=R"RAVEN({
       "maximum": 240
     },
     "audio": {
-      "const": "mute"
+      "enum": ["mute", "source"],
+      "default": "mute",
+      "description": "source requires covered AAC-LC mono/stereo 44100 or 48000 Hz on all selected clips, with a sample-linear crossfade during picture overlap"
     },
     "clips": {
       "type": "array",

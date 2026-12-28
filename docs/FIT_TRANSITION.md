@@ -131,3 +131,91 @@ worst single-frame mean 0.773. Six ill-posed/unsupported controls abstained.
 Public-domain moving camera-B's top-ranked guess equaled its editor's actual
 10-frame linear fade, but smoothstep over 14 frames had nearly identical
 normalized residual, so no editable effect was emitted.
+
+## Scan the entire authorized clip before picking an edit
+
+```sh
+# Complete picture scan, native hard-cut candidates + measured gradual transitions.
+python3 scripts/timeline-evidence.py scan reference.mp4 new-scan --rav /path/to/rav
+# Optional portable reviewer packet. Never uploads or transfers data by itself.
+python3 scripts/timeline-pack.py new-scan/index.json new-review.zip
+# Review exact image samples; fill a COPY of decisions-template.json.
+python3 scripts/timeline-evidence.py resolve reference.mp4 new-scan/index.json decisions.json approved-events.json
+# Transfer only the selected, supported portion to independently authored assets.
+python3 scripts/timeline-evidence.py plan reference.mp4 new-scan/index.json decisions.json \
+  targets.json project/plan.json --start 0 --end 134 --rav /path/to/rav
+rav compose project/plan.json project/result.mp4
+```
+
+The gradual prefilter runs once across every frame (default at most 4,096 source frames,
+configurable up to 12,000), compares temporal step energy at five noise floors, and
+nominates multi-frame changes between relatively stable visually distinct plateaus.
+Every proposed bracket is fit to the same bounded model space above. It **does not**
+emit an effect merely because a video changes. Neighboring/nested review-only hypotheses
+are grouped with native hard-looking points; if a complete measured primitive explains
+nested active spans, those alternate proposals remain in the raw gradual report rather
+than creating duplicate editable events. All fitted and hard evidence remains
+separately identified for adjudication. See `new-scan/gradual/index.json` for raw
+candidate/alternate measurements.
+
+Review images derive from actual decoded source frames (preserve aspect ratio,
+192px maximum edge per cell by default). A group can contain multiple true or false
+edit suggestions. Exact predecessor/current pairs for every hard-looking candidate are
+retained; supplemental sheets handle crowded groups. Review original playback or
+request a larger image before deciding when low-resolution previews are insufficient.
+Do not claim that a confident group accounts for every frame outside its pictured
+candidates. `timeline-pack.py` creates a hash-verified, deterministic visual-only ZIP
+(index, decision template, instructions, PNGs and manifest). It deliberately excludes
+the full video, editable targets, unrelated files and bulky intermediate diagnostics.
+**Images themselves still contain source data**; only share/upload them to an authorized
+model/recipient. The returned JSON binds the exact original evidence-index bytes.
+No automatic LLM, upload, authentication or hidden OCR provider is required.
+
+Decision per group: `keep` with explicit event IDs; `no_edit` for same-shot motion;
+`unsupported` for a real effect with no faithful native representation; `uncertain`
+when evidence is inadequate. For a group with both resolvable and unresolved changes,
+use `mixed` with disjoint nonempty `keep` and `block` lists of IDs and a concrete visual
+observation. A hard-looking frame inside a wipe is not a second edit unless visually
+supported. Unknown-motion candidates cannot be selected as native effects. Rejecting
+a nuisance group leaves a written evidence trail. Selection across unresolved
+windows, including individual blocked atoms in a mixed group, is refused.
+A conservative review group may block more time than the true unsupported effect.
+
+Whole-timeline goal is an editable timeline and explicit gaps, **not** automatic
+general motion graphics reverse-engineering:
+
+- Independent R06 unmarked 312-frame genuine VNBot montage: no locator windows supplied.
+  Scanner recovered both authored native transitions (29f linear dissolve, 14f smoothstep
+  TTB wipe) with exact first frame, family and curve, and nominated unsupported iris
+  for review rather than forcing a false effect. Four nuisance motion hypotheses
+  from a camera push and popup also required review. The gradual-only tool doesn't
+  nominate the hard f260 cut; combining native hard detector supplies such boundaries.
+  [Frozen gradual predictions and exact unsealed labels](../benchmarks/results/whole-transition-scan-blind.json).
+- Separate R07 blind 253-frame film: six automatically nominated review groups.
+  Fresh Sol 6.2 Low reviewed just these groups (reported around 35 seconds) before
+  the independent author revealed an EDL. All five real editorial events appeared
+  in the proposed groups; reviewer accepted the two true cuts and exact two native
+  effects, rejected a camera zoom, marked an unsupported 13-frame Y-axis flip.
+  Neither whole source video nor expected edit timings were given to the reviewer.
+  No primitive was exported for the flip and full-length render refused.
+  Six new independent VNBot-derived target plates then tested **two actual native
+  Blood MP4s**: prefix [0,134), 134 frames, hard cut 44 and smoothstep dissolve
+  [81,102), mean absolute YUV error **0.243260/255**; suffix [167,253), 86
+  frames, hard cut 181 and linear wipe [216,227), mean **0.130621/255**.
+  Individual overlaps 0.503864 / 0.134139. Conservative block [134,167) omitted
+  explicitly; no placeholder or invented transition. Visual-only local ZIP 453,535
+  bytes excluding full source. [Full frozen scan, reviewed choices, independent
+  target oracle metrics and all relevant hashes](../benchmarks/results/whole-timeline-vnbot-blind.json).
+- Genuine moving public-domain camera stress: no dependable gradual fit on
+  these camera assemblies. One continuous 250-frame shot produced 13 weak/ambiguous
+  motion nominations within 3 image groups, zero false fitted effects and zero
+  hard cuts. The earlier 240-frame camera A true hard cuts all appear in three
+  grouped review bundles, but there are 11 distracting gradual proposals.
+  Camera B true returning cutaway [38,40), a moving ten-frame dissolve, and abrupt
+  shot reframing remain nontrivial to disambiguate; the 9 unresolved proposals and
+  five discrete candidates group into two. More review remains necessary.
+  [All raw camera candidates and reproduction](../benchmarks/results/inspect/camera-whole-timeline.json).
+  Low visual burden in one case does not establish universal quality.
+
+Reproduce the original-fixture workflow and compact packet guard tests:
+`python3 tests/timeline_evidence.py /path/to/rav`.

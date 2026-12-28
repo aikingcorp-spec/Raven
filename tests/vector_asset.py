@@ -203,8 +203,37 @@ def main():
         reject('text-newline',spec(100,100,[label('ABC\nDEF')]),'one utf-8 line')
         reject('text-invalid-glyph',spec(100,100,[label(chr(0x10ffff))]),'lacks a glyph')
         reject('text-direction',spec(100,100,[label('ABC',direction='ttb')]),'direction')
+        # Physical align defines the advance anchor, not logical bidi start.
+        # Both short and longer labels move under the anchor rather than
+        # keeping the left pen and drifting a button label to the right.
+        centers=[]
+        for title,phrase,direction in [('send','Gửi','ltr'),('approve','Duyệt','ltr'),
+             ('long-label','Duyệt báo giá tự động','ltr'),('arabic','السلام عليكم','rtl')]:
+            base=label(phrase,x=320.25,y=66,size=32,direction=direction)
+            omitted,_=render('align-implicit-'+title,spec(680,100,[base]))
+            explicit,_=render('align-left-'+title,spec(680,100,[dict(base,align='left')]))
+            assert omitted==explicit,'omitted and explicit left must match exactly'
+            center,_=render('align-center-'+title,spec(680,100,[dict(base,align='center')]))
+            right,_=render('align-right-'+title,spec(680,100,[dict(base,align='right')]))
+            wide,_=render('align-width-'+title,spec(680,100,[dict(base,align='center',max_width=1000)]))
+            assert center==wide,'max_width is a validation gate, not scaling'
+            bounds=lambda b:(min(i%680 for i,x in enumerate(b[3::4]) if x>=128),
+                             max(i%680 for i,x in enumerate(b[3::4]) if x>=128)+1)
+            x0,x1=bounds(center);u0,u1=bounds(right)
+            drift=abs((x0+x1)/2-base['x'])
+            assert drift<=4. and abs(u1-base['x'])<=7.,(title,drift,[(x0,x1),(u0,u1)])
+            centers.append({'label':title,'center_ink_bbox':[x0,x1],'center_ink_error_px':drift,'physical_right_edge':u1})
+        reject('align-invalid',spec(160,90,[dict(label('Gửi'),align='leading')]),'align')
+        reject('align-max-zero',spec(160,90,[dict(label('Gửi'),max_width=0)]),'max_width')
+        reject('align-max-negative',spec(160,90,[dict(label('Gửi'),max_width=-1)]),'max_width')
+        reject('align-max-narrow',spec(160,90,[dict(label('Duyệt báo giá tự động'),align='center',max_width=35)]),'exceeds max_width')
+        scores.append({'fixture':'physical-align-width-bound','labels':centers,
+                       'implicit_equals_explicit_left':True,'wider_max_width_unchanged':True})
         reject('text-mixed-script',spec(100,100,[label('ABC سلام')]),'single script run')
         reject('text-bidi-control',spec(100,100,[label('ABC'+chr(0x202e))]),'single script run')
+        reject('text-bidi-mark',spec(100,100,[label('سلام'+chr(0x200f),direction='rtl')]),'single script run')
+        reject('text-mixed-numeral',spec(100,100,[label('سلام 123',direction='rtl')]),'numeric captions')
+        reject('text-mixed-arabic-numeral',spec(100,100,[label('سلام ١٢٣')]),'numeric captions')
         if args.pillow_reference:
             from PIL import Image,ImageDraw,ImageFont,features
             assert features.check_feature('raqm'),'reference comparison requires Pillow RAQM'
@@ -225,6 +254,21 @@ def main():
                 assert iou>.60 and ed<=4,(title,iou,aa,bb)
                 scores.append({'fixture':'reference-'+title,'mask_iou_ge_128':round(iou,5),
                     'soft_alpha_iou':round(soft,5),'native_bbox':aa,'pillow_raqm_bbox':bb,'max_bbox_edge_px':ed})
+            for title,phrase,direction in [('button','Duyệt báo giá tự động','ltr'),
+                                              ('arabic','السلام عليكم','rtl')]:
+                for alignment,anchor in [('center','ms'),('right','rs')]:
+                    w,h=700,110;x,y=(650 if alignment=='right' else 350),72
+                    base=label(phrase,x=x,y=y,direction=direction)
+                    rendered,_=render('reference-aligned-'+title+'-'+alignment,spec(w,h,[dict(base,align=alignment)]))
+                    img=Image.new('L',(w,h));draw=ImageDraw.Draw(img)
+                    draw.text((x,y),phrase,font=ref_font,anchor=anchor,direction=direction,fill=255)
+                    a,b=rendered[3::4],img.tobytes()
+                    A={i for i,v in enumerate(a) if v>=128};B={i for i,v in enumerate(b) if v>=128}
+                    iou=len(A&B)/len(A|B)
+                    ab,bbox_ref=maskbox(A),maskbox(B);ed=max(abs(u-v) for u,v in zip(ab,bbox_ref))
+                    assert iou>.60 and ed<=4,(title,alignment,iou,ab,bbox_ref)
+                    scores.append({'fixture':'reference-aligned-'+title+'-'+alignment,'mask_iou_ge_128':round(iou,5),
+                                   'native_bbox':ab,'pillow_raqm_bbox':bbox_ref,'max_bbox_edge_px':ed})
         scores.append({'fixture':'text-Vietnamese','font_sha256':hashlib.sha256(font.read_bytes()).hexdigest(),
                        'ink_pixels':n,'ink_bbox':bbox,'canonically_equal_nfd_nfc':True,
                        'integer_translation_exact':True,'deterministic':True})

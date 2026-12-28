@@ -8,7 +8,7 @@ permissions:
   contents: read
 concurrency:
   # Preserve the prior qualification run while moving to installed-CLI coverage.
-  group: raven-installed-native-${{ github.event.pull_request.number || github.ref }}
+  group: raven-multiplatform-${{ github.event.pull_request.head.sha || github.sha }}
   cancel-in-progress: true
 jobs:
   test:
@@ -48,6 +48,7 @@ jobs:
           python3 tests/restore_layers.py build/rav
           python3 tests/vector_path.py build/rav
           python3 tests/callout.py build/rav
+          python3 tests/source_audio.py build/rav
           python3 tests/agent_install.py build
       - if: runner.os == 'Linux'
         run: |
@@ -63,6 +64,7 @@ jobs:
           python3 tests/restore_layers.py build/rav.exe
           python3 tests/vector_path.py build/rav.exe
           python3 tests/callout.py build/rav.exe
+          python3 tests/source_audio.py build/rav.exe
           python3 tests/agent_install.py build
 
   blood-linux:
@@ -108,4 +110,6 @@ jobs:
           python3 tests/callout.py /tmp/raven-install/bin/rav
           python3 tests/fit_transition.py /tmp/raven-install/bin/rav
           python3 tests/transfer_transitions.py /tmp/raven-install/bin/rav
+          python3 tests/source_audio.py /tmp/raven-install/bin/rav
+          python3 tests/timeline_evidence.py /tmp/raven-install/bin/rav
           python3 tests/agent_install.py build-blood

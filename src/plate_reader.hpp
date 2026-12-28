@@ -7,6 +7,9 @@
 #include <memory>
 namespace ravplates {
 struct Stats {
+  int audio_rate = 0, audio_channels = 0;
+  int64_t audio_samples = 0;
+  uint64_t audio_ns = 0;
   int64_t decoded = 0, indexed_packets = 0, transition_frames = 0;
   int indexed_runs = 0, sequential_runs = 0, seek_fallbacks = 0, index_hits = 0;
   uint64_t total_ns = 0, open_index_ns = 0, decode_ns = 0, layer_ns = 0,
@@ -111,7 +114,7 @@ public:
   Reader(const std::filesystem::path &file, int start, const Media &dest,
          Stats &s, IndexPtr idx)
       : source(file), index(std::move(idx)), stats(s) {
-    m.open(file.string().c_str());
+    m.open(ravio::to(file).c_str());
     require(m.identity_display(),
             "rotated or mirrored input: normalize orientation first");
     require(av_cmp_q(m.sample_aspect(), dest.sample_aspect()) == 0,

@@ -3,6 +3,7 @@
 // https://github.com/heygen-com/hyperframes/blob/f02db1338e9a4c9ead4dd6132cd2658b6555841c/packages/cli/src/measure/cuts.ts
 // Uses the shared native Media decoder with relaxed input rules for inspection only.
 #pragma once
+#include "utf8_io.hpp"
 #include "native_media.hpp"
 #include "new_output.hpp"
 #include <algorithm>
@@ -409,9 +410,9 @@ inline J inspect_file(const std::string& source,const std::string& contact_dir={
   if(hdr) result["warnings"].push_back("HDR code values analyzed; contact preview is not tone-mapped or color-managed.");
   if(last_duration<=0) result["warnings"].push_back("Final frame duration estimated; stream did not supply it.");
   if(!contact_dir.empty()){
-    auto path=std::filesystem::path(contact_dir)/"contact.ppm";
+    auto path=ravio::from(contact_dir)/"contact.ppm";
     if(std::filesystem::exists(path))throw std::runtime_error("contact.ppm already exists");
-    std::filesystem::create_directories(contact_dir);
+    std::filesystem::create_directories(ravio::from(contact_dir));
     NewOutput sheet(path);
     const int width=cols*cw,height=((count+cols-1)/cols)*ch;
     std::vector<unsigned char> canvas(size_t(width)*height*3,17);

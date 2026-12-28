@@ -250,7 +250,8 @@ public:
     glyph_count += n;
   }
 };
-inline bool valid_utf8_line(std::string_view s) {
+inline bool valid_utf8_line(std::string_view s, bool explicit_rtl = false) {
+  bool numeral = false;
   hb_script_t script = HB_SCRIPT_INVALID;
   // Reject ill-formed input, NUL, line controls, unpaired surrogates, and
   // vertical/nonprinting ASCII controls rather than substituting .notdef.
@@ -285,11 +286,15 @@ inline bool valid_utf8_line(std::string_view s) {
     }
     if (u < min || u > 0x10ffff || (u >= 0xd800 && u <= 0xdfff) ||
         u == 0x2028 || u == 0x2029 || (u >= 0x80 && u < 0xA0) ||
-        (u >= 0x202A && u <= 0x202E) || (u >= 0x2066 && u <= 0x2069))
+        (u >= 0x202A && u <= 0x202E) || (u >= 0x2066 && u <= 0x2069) ||
+        u == 0x061c || u == 0x200e || u == 0x200f)
       return false;
     // One script/direction run only. HarfBuzz shapes scripts, not complete
     // paragraphs with the Unicode bidirectional algorithm.
-    auto actual = hb_unicode_script(hb_unicode_funcs_get_default(), u);
+    auto *unicode = hb_unicode_funcs_get_default();
+    numeral |= hb_unicode_general_category(unicode, u) ==
+               HB_UNICODE_GENERAL_CATEGORY_DECIMAL_NUMBER;
+    auto actual = hb_unicode_script(unicode, u);
     if (actual != HB_SCRIPT_COMMON && actual != HB_SCRIPT_INHERITED &&
         actual != HB_SCRIPT_UNKNOWN) {
       if (script != HB_SCRIPT_INVALID && actual != script)
@@ -297,20 +302,49 @@ inline bool valid_utf8_line(std::string_view s) {
       script = actual;
     }
   }
-  return true;
+  // A numeric run has its own bidi direction; without a paragraph
+  // reordering algorithm, ask the caller to place a separate LTR text item.
+  return !numeral ||
+         !(explicit_rtl ||
+           (script != HB_SCRIPT_INVALID &&
+            hb_script_get_horizontal_direction(script) == HB_DIRECTION_RTL));
 }
-inline void text(Canvas &v, FontBook &lib, const J &shp,
-                 const std::filesystem::path &base, const Color &fill) {
+struct Glyph {
+  hb_codepoint_t id;
+  hb_glyph_position_t position;
+};
+struct TextLayout {
+  FT_Face face = nullptr;
+  std::vector<Glyph> glyphs;
+  int64_t advance = 0;
+  int64_t pen_x = 0, pen_y = 0;
+};
+inline constexpr FT_Int32 text_flags =
+    FT_LOAD_DEFAULT | FT_LOAD_NO_BITMAP | FT_LOAD_NO_HINTING;
+
+inline TextLayout prepare_text(FontBook &lib, const std::filesystem::path &base,
+                               const J &shp) {
   require(shp.at("text").is_string(), "text must be a UTF-8 string");
   std::string s = shp.at("text").get<std::string>(),
               direction = shp.value("direction", std::string("auto"));
-  require(s.size() <= 16384 && valid_utf8_line(s),
+  require(s.size() <= 16384 && valid_utf8_line(s, direction == "rtl"),
           "expected one UTF-8 line in a single script run, at most 16384 "
-          "bytes; split mixed-script captions");
+          "bytes; split mixed-script or bidirectional numeric captions");
   require(direction == "auto" || direction == "ltr" || direction == "rtl",
           "text direction must be auto/ltr/rtl");
   const double x = num(shp.at("x")), y = num(shp.at("y")),
                size = num(shp.at("size"), 1, 1024);
+  const std::string align = shp.value("align", std::string("left"));
+  require(align == "left" || align == "center" || align == "right",
+          "text align must be left, center or right");
+  double max_width = 0;
+  if (shp.contains("max_width")) {
+    require(shp.at("max_width").is_number(),
+            "text max_width must be a positive number in pixels");
+    max_width = shp.at("max_width").get<double>();
+    require(std::isfinite(max_width) && max_width > 0 && max_width <= 32768,
+            "text max_width must be in (0,32768] pixels");
+  }
   auto font_file = safe_font(base, shp.at("font"));
   FT_Face face = lib.get(font_file);
   FT_Set_Transform(face, nullptr, nullptr);
@@ -324,11 +358,13 @@ inline void text(Canvas &v, FontBook &lib, const J &shp,
   BufferPtr buf(hb_buffer_create(), hb_buffer_destroy);
   require(bool(font) && bool(buf) && hb_buffer_allocation_successful(buf.get()),
           "cannot allocate font shaper");
-  constexpr FT_Int32 flags =
-      FT_LOAD_DEFAULT | FT_LOAD_NO_BITMAP | FT_LOAD_NO_HINTING;
-  hb_ft_font_set_load_flags(font.get(), flags);
+  hb_ft_font_set_load_flags(font.get(), text_flags);
+  TextLayout result;
+  result.face = face;
+  result.pen_x = std::llround(x * 64);
+  result.pen_y = -std::llround(y * 64);
   if (s.empty())
-    return;
+    return result;
   hb_buffer_add_utf8(buf.get(), s.data(), int(s.size()), 0, int(s.size()));
   if (direction != "auto")
     hb_buffer_set_direction(buf.get(), direction == "rtl" ? HB_DIRECTION_RTL
@@ -347,15 +383,46 @@ inline void text(Canvas &v, FontBook &lib, const J &shp,
   const auto *positions = hb_buffer_get_glyph_positions(buf.get(), &n2);
   require(n == n2 && n <= 8192, "too many shaped glyphs");
   lib.count(n);
+  result.glyphs.reserve(n);
+  for (unsigned i = 0; i < n; ++i) {
+    require(info[i].codepoint != 0,
+            "font lacks a glyph for this line; provide a covering font");
+    result.glyphs.push_back({info[i].codepoint, positions[i]});
+    result.advance += positions[i].x_advance;
+  }
+  const auto advance = std::abs(result.advance);
+  if (max_width > 0 && double(advance) / 64. > max_width)
+    throw std::runtime_error(
+        "text shaped advance " + std::to_string(double(advance) / 64.) +
+        " px exceeds max_width " + std::to_string(max_width) + " px");
+  // Physical span lies between initial and final pen positions, regardless
+  // of script order or the sign of the horizontal advance. Rounding the
+  // centre to a 26.6 unit can introduce at most 1/128px anchor error.
+  result.pen_x -= std::min<int64_t>(0, result.advance);
+  if (align == "center")
+    result.pen_x -= (advance + 1) / 2;
+  else if (align == "right")
+    result.pen_x -= advance;
+  return result;
+}
+
+inline double advance_px(FontBook &book, const std::filesystem::path &base,
+                         const J &shp) {
+  auto run = prepare_text(book, base, shp);
+  return double(std::abs(run.advance)) / 64.;
+}
+
+inline void text(Canvas &v, FontBook &lib, const J &shp,
+                 const std::filesystem::path &base, const Color &fill) {
+  auto run = prepare_text(lib, base, shp);
+  FT_Face face = run.face;
   // pen is 26.6 fixed-point baseline (image y increases down; font y up).
   // Respect shaping offsets and fractional advances even when glyph raster
   // placements are split into integer origin and a fractional FT transform.
-  int64_t pen_x = std::llround(x * 64), pen_y = -std::llround(y * 64);
-  for (unsigned i = 0; i < n; i++) {
-    require(info[i].codepoint != 0,
-            "font lacks a glyph for this line; provide a covering font");
-    int64_t gx = pen_x + positions[i].x_offset,
-            gy = pen_y + positions[i].y_offset;
+  int64_t pen_x = run.pen_x, pen_y = run.pen_y;
+  for (const auto &glyph : run.glyphs) {
+    const auto &pos = glyph.position;
+    int64_t gx = pen_x + pos.x_offset, gy = pen_y + pos.y_offset;
     require(std::abs(gx) < (int64_t(1) << 35) &&
                 std::abs(gy) < (int64_t(1) << 35),
             "text positions outside allowed range");
@@ -371,7 +438,7 @@ inline void text(Canvas &v, FontBook &lib, const J &shp,
     }
     FT_Vector delta{fx, fy};
     FT_Set_Transform(face, nullptr, &delta);
-    require(FT_Load_Glyph(face, info[i].codepoint, flags) == 0,
+    require(FT_Load_Glyph(face, glyph.id, text_flags) == 0,
             "font glyph load failed");
     require(FT_Render_Glyph(face->glyph, FT_RENDER_MODE_NORMAL) == 0,
             "font glyph rendering failed");
@@ -402,8 +469,8 @@ inline void text(Canvas &v, FontBook &lib, const J &shp,
           v.over(int(l + col), int(dy), fill, cov);
       }
     }
-    pen_x += positions[i].x_advance;
-    pen_y += positions[i].y_advance;
+    pen_x += pos.x_advance;
+    pen_y += pos.y_advance;
   }
 }
 #endif
@@ -460,7 +527,8 @@ inline Raster rasterize(const nlohmann::json &spec,
       }
     } else if (kind == "text") {
       fields(shape,
-             {"type", "x", "y", "size", "font", "text", "fill", "direction"},
+             {"type", "x", "y", "size", "font", "text", "fill", "direction",
+              "align", "max_width"},
              "text");
 #ifdef RAV_VECTOR_TEXT
       if (!fontlib)

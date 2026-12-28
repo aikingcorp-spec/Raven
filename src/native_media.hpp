@@ -1,4 +1,5 @@
 #pragma once
+#include "utf8_io.hpp"
 #include "detect.hpp"
 #include "new_output.hpp"
 #include <chrono>
@@ -71,7 +72,7 @@ struct Media {
     }
   }
   void open(const char *path) {
-    require(filesystem::is_regular_file(path), "input must be a local file");
+    require(filesystem::is_regular_file(ravio::from(path)), "input must be a local file");
     AVDictionary *opts = nullptr;
     av_dict_set(&opts, "protocol_whitelist", "file", 0);
     av_dict_set(&opts, "format_whitelist",
@@ -129,10 +130,10 @@ struct Media {
            std::memcmp(data, identity, sizeof(identity)) == 0;
   }
   void output(const char *path, bool preserve_clock = false,
-              bool faststart = false) {
+              bool faststart = false, AVCodecContext *mixed_audio = nullptr) {
     require(identity_display(),
             "rotated or mirrored input: normalize orientation first");
-    require(!filesystem::exists(path), "output exists, choose a new filename");
+    require(!filesystem::exists(ravio::from(path)), "output exists, choose a new filename");
     require(!audio || audio->codecpar->codec_id == AV_CODEC_ID_AAC,
             "only AAC passthrough supported");
     check(avformat_alloc_output_context2(&out, nullptr, "mp4", path));
@@ -160,7 +161,14 @@ struct Media {
     check(avcodec_open2(enc, codec, nullptr));
     ov->time_base = preserve_clock ? v->time_base : enc->time_base;
     check(avcodec_parameters_from_context(ov->codecpar, enc));
-    if (audio) {
+    if (mixed_audio) {
+      require(!audio, "cannot passthrough and render source audio together");
+      oa = avformat_new_stream(out, nullptr);
+      require(oa, "cannot allocate mixed AAC output stream");
+      check(avcodec_parameters_from_context(oa->codecpar, mixed_audio));
+      oa->codecpar->codec_tag = 0;
+      oa->time_base = mixed_audio->time_base;
+    } else if (audio) {
       oa = avformat_new_stream(out, nullptr);
       require(oa, "audio stream allocation failed");
       check(avcodec_parameters_copy(oa->codecpar, audio->codecpar));
@@ -178,7 +186,7 @@ struct Media {
       check(av_dict_set(&opts, "movflags", "+faststart", 0));
     // MP4 empty edits are in movie-timescale units (default usually 1 ms).
     // The chosen clock preserves common NTSC, 44.1/48 kHz and camera offsets.
-    if (preserve_clock)
+    if (preserve_clock || mixed_audio)
       check(av_dict_set(&opts, "movie_timescale", "35280000", 0));
     int header_err = avformat_write_header(out, &opts);
     av_dict_free(&opts);

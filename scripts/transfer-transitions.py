@@ -47,14 +47,22 @@ def sources(p,base):
 
 
 def parse_reports(reports,stamp,start,end):
-    got=[]; skipped=[]; seen=set(); stamps=[]; used=[];
+    got=[]; skipped=[]; seen=set(); stamps=[]; used=[]; provenance={}
     rub={'dissolve','wipe-ltr','wipe-rtl','wipe-ttb','wipe-btt'}
     if not 1<=len(reports)<=512:raise ValueError('1..512 bound fit reports required')
     for i,p in enumerate(reports):
         j,h=small(p)
         if h in seen:raise ValueError('duplicate receipt')
         seen.add(h);stamps.append(h)
-        if j.get('schema')!='raven.transition-fit/v1' or j.get('source_sha256')!=stamp:raise ValueError('wrong report kind or reference SHA')
+        kind=j.get('schema')
+        if kind not in ('raven.transition-fit/v1','raven.known-plate-transition-fit/v1') or j.get('source_sha256')!=stamp:
+            raise ValueError('wrong report kind or reference SHA')
+        provenance[h]={'fit_schema':kind}
+        if kind=='raven.known-plate-transition-fit/v1':
+            for k in ('left_sha256','right_sha256'):
+                v=j.get(k)
+                if not isinstance(v,str) or len(v)!=64 or any(ch not in '0123456789abcdef' for ch in v):raise ValueError('missing clean-source hash')
+                provenance[h][k]=v
         win=j.get('window_inclusive');status=j.get('status')
         if not isinstance(win,list) or len(win)!=2 or not all(integer(x) for x in win) or win[1]<win[0] or status not in ('abstained','fitted'):
             raise ValueError('invalid fit window or status')
@@ -78,7 +86,7 @@ def parse_reports(reports,stamp,start,end):
     if not got:raise ValueError('no fitted transition inside selected timeline')
     for i,k in enumerate(got):
         if k[3]!=got[0][3] or (i and k[0]<got[i-1][1]):raise ValueError('overlapping effects or conflicting source frame rates')
-        used.append({'report_sha256':k[5],'mixed_reference_range':[k[0],k[1]],'incoming':k[2]})
+        used.append({'report_sha256':k[5],'mixed_reference_range':[k[0],k[1]],'incoming':k[2],**provenance[k[5]]})
     return got,used,skipped,stamps
 
 

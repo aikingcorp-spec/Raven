@@ -6,6 +6,7 @@
 #include "follow.hpp"
 #include "frame_preview.hpp"
 #include "inspect.hpp"
+#include "relabel.hpp"
 #include "simplify.hpp"
 #include "swatch.hpp"
 #include "track.hpp"
@@ -13,10 +14,11 @@
 static constexpr const char *help_text =
     "Raven 0.2.0 | trusted, local CFR yuv420p video\n"
     "  rav capabilities | rav vector SPEC.json OUT.pam\n"
+    "  rav relabel ORIGINAL.vector.json NEW.vector.json --from OLD --to NEW\n"
     "  rav inspect VIDEO REPORT.json [CONTACT_DIR]\n"
     "  rav frame VIDEO FRAME OUT.png|.ppm [--crop-px X Y W H]\n"
     "  rav fit-callout VIDEO FRAME X Y W H OUT.vector.json [--text LINE --font "
-    "FILE]\n"
+    "FILE] [--align left|center|right] [--max-width PX]\n"
     "  rav analyze VIDEO TIMELINE.json\n"
     "  rav transfer TIMELINE.json NEW.json INDEX FRAME [INDEX FRAME ...]\n"
     "  rav render TARGET TIMELINE.json OUT.mp4 [--faststart]\n"
@@ -32,7 +34,8 @@ static constexpr const char *help_text =
     "  rav schema | --version | --help | selftest\n";
 
 static void write_new_json(const char *path, const Json &j) {
-  require(!filesystem::exists(path), "output exists, choose a new filename");
+  require(!filesystem::exists(ravio::from(path)),
+          "output exists, choose a new filename");
   NewOutput result(path);
   ofstream out(result.path());
   out << j.dump(2) << '\n';
@@ -73,17 +76,29 @@ static int motion_command(int argc, char **argv) {
         {"schema", "raven.capabilities/v1"},
         {"version", "0.2.0"},
         {"vector_shapes", true},
+        {"vector_paths", true},
+        {"frame_crop", true},
+        {"video_transitions", true},
+        {"plate_restore", true},
         {"fit_callout", true},
         {"png_still", avcodec_find_decoder(AV_CODEC_ID_PNG) != nullptr},
         {"frame_png", avcodec_find_encoder(AV_CODEC_ID_PNG) != nullptr},
         {"h264_export", avcodec_find_encoder_by_name("libx264") != nullptr},
         {"source_audio",
-         "selected AAC passthrough in render/stamp; compose is silent"},
+         "render/stamp selected AAC passthrough; compose opt-in source AAC-LC "
+         "trims/linear crossfades or mute (default)"},
+        {"compose_audio_modes", {"mute", "source"}},
+        {"compose_source_audio", avcodec_find_encoder_by_name("aac") &&
+                                     avcodec_find_decoder_by_name("aac")},
         {"compose_faststart", true}};
 #ifdef RAV_VECTOR_TEXT
     c["vector_text"] = "freetype+harfbuzz";
+    c["fit_callout_align"] = true;
+    c["relabel"] = true;
 #else
     c["vector_text"] = nullptr;
+    c["fit_callout_align"] = false;
+    c["relabel"] = false;
 #endif
 #ifdef RAV_BLOOD
     c["kernel_backend"] = "blood";
@@ -93,11 +108,21 @@ static int motion_command(int argc, char **argv) {
     cout << c.dump() << '\n';
     return 0;
   }
+  if (cmd == "relabel") {
+    require(
+        argc == 8 && string(argv[4]) == "--from" && string(argv[6]) == "--to",
+        "rav relabel ORIGINAL.vector.json NEW.vector.json --from OLD --to NEW");
+    auto change = ravrelabel::replace(ravio::from(argv[2]),
+                                      ravio::from(argv[3]), argv[5], argv[7]);
+    write_new_json(argv[3], change.out);
+    cout << change.report.dump() << '\n';
+    return 0;
+  }
   if (cmd == "vector") {
-    require(argc == 4 && filesystem::path(argv[3]).extension() == ".pam",
+    require(argc == 4 && ravio::from(argv[3]).extension() == ".pam",
             "rav vector SPEC.json OUT.pam");
     NewOutput out(argv[3]);
-    auto pixels = ravtrack::vector_file(argv[2]);
+    auto pixels = ravtrack::vector_file(ravio::from(argv[2]));
     std::ofstream f(out.path(), ios::binary);
     f << "P7\nWIDTH " << pixels.width << "\nHEIGHT " << pixels.height
       << "\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n";
@@ -140,14 +165,36 @@ static int motion_command(int argc, char **argv) {
     return 0;
   }
   if (cmd == "fit-callout") {
-    require(argc == 9 || (argc == 13 && string(argv[9]) == "--text" &&
-                          string(argv[11]) == "--font"),
+    require(argc >= 9 && argc <= 17 && (argc - 9) % 2 == 0,
             "rav fit-callout VIDEO FRAME X Y W H OUT.vector.json [--text LINE "
-            "--font FILE]");
-    if (argc == 13)
-      require(*argv[10] && *argv[12], "text and font must both be nonempty");
-    auto out = std::filesystem::path(argv[8]);
-    require(out.filename().string().ends_with(".vector.json") &&
+            "--font FILE] [--align left|center|right] [--max-width PX]");
+    std::map<std::string, std::string> opts;
+    for (int i = 9; i < argc; i += 2) {
+      std::string k = argv[i], v = argv[i + 1];
+      require((k == "--text" || k == "--font" || k == "--align" ||
+               k == "--max-width") &&
+                  !v.empty() && opts.emplace(k, v).second,
+              "unknown, empty or duplicated fit option");
+    }
+    require(opts.contains("--text") == opts.contains("--font"),
+            "supply both exact text and font");
+    require(opts.contains("--text") ||
+                (!opts.contains("--align") && !opts.contains("--max-width")),
+            "alignment/width require known text and font");
+    auto align = opts.contains("--align") ? opts.at("--align") : "left";
+    require(align == "left" || align == "center" || align == "right",
+            "text alignment must be left, center or right");
+    double width = 0;
+    if (opts.contains("--max-width")) {
+      auto v = opts.at("--max-width");
+      size_t used = 0;
+      width = std::stod(v, &used);
+      require(used == v.size() && std::isfinite(width) && width > 0 &&
+                  width <= 32768,
+              "invalid text max-width");
+    }
+    auto out = ravio::from(argv[8]);
+    require(ravio::to(out.filename()).ends_with(".vector.json") &&
                 !filesystem::exists(out),
             "choose a new .vector.json output; font path is relative to its "
             "directory");
@@ -157,7 +204,7 @@ static int motion_command(int argc, char **argv) {
     auto fit =
         ravcallout::fit(argv[2], ravtrack::bounded(argv[3], 0, 999999), roi,
                         std::filesystem::absolute(out).parent_path(),
-                        argc == 13 ? argv[10] : "", argc == 13 ? argv[12] : "");
+                        opts["--text"], opts["--font"], align, width);
     if (!fit.asset.is_null())
       write_new_json(argv[8], fit.asset);
     cout << fit.evidence.dump() << '\n';
@@ -166,7 +213,7 @@ static int motion_command(int argc, char **argv) {
   if (cmd == "inspect") {
     require(argc == 4 || argc == 5,
             "rav inspect VIDEO REPORT.json [CONTACT_DIR]");
-    require(!filesystem::exists(argv[3]), "output exists");
+    require(!filesystem::exists(ravio::from(argv[3])), "output exists");
     write_new_json(argv[3],
                    ravinspect::inspect_file(argv[2], argc == 5 ? argv[4] : ""));
     return 0;
@@ -187,7 +234,7 @@ static int motion_command(int argc, char **argv) {
   }
   if (cmd == "follow") {
     require(argc == 9, "rav follow REF TRACK.json FRAME X Y W H");
-    require(!filesystem::exists(argv[3]), "output exists");
+    require(!filesystem::exists(ravio::from(argv[3])), "output exists");
     int seed = ravtrack::bounded(argv[4], 0, 999999);
     std::array<double, 4> b{};
     for (int i = 0; i < 4; i++) {
@@ -207,7 +254,7 @@ static int motion_command(int argc, char **argv) {
     int narg = argc - int(dense);
     require(narg == 7 || narg == 8,
             "rav track REF TRACK.json Y U V [TOLERANCE] [--dense]");
-    require(!filesystem::exists(argv[3]), "output exists");
+    require(!filesystem::exists(ravio::from(argv[3])), "output exists");
     Color c{};
     for (int i = 0; i < 3; i++)
       c[i] = ravtrack::bounded(argv[4 + i], 0, 255);
@@ -231,8 +278,8 @@ static int motion_command(int argc, char **argv) {
       require(consumed == a.size() && std::isfinite(n), "invalid tolerance");
       return n;
     };
-    require(!filesystem::exists(argv[3]), "output exists");
-    Json j = Json::parse(ifstream(argv[2]));
+    require(!filesystem::exists(ravio::from(argv[3])), "output exists");
+    Json j = Json::parse(ifstream(ravio::from(argv[2])));
     auto out = ravsimplify::simplify_track(j, num(argv[4]),
                                            argc == 6 ? num(argv[5]) : .01);
     write_new_json(argv[3], out);
@@ -245,7 +292,7 @@ static int motion_command(int argc, char **argv) {
   }
   if (cmd == "validate") {
     require(argc == 3, "rav validate TRACK.json");
-    auto spec = Json::parse(ifstream(argv[2]));
+    auto spec = Json::parse(ifstream(ravio::from(argv[2])));
     if (spec.value("schema", std::string()) == "raven.edit/v1") {
       auto p = ravcompose::plan(argv[2]);
       cout << Json{{"valid", true},
@@ -281,6 +328,13 @@ static int motion_command(int argc, char **argv) {
                 {"transition_frames", stats.transition_frames},
                 {"sequential_runs", stats.sequential_runs},
                 {"seek_fallbacks", stats.seek_fallbacks}};
+    if (p.source_audio)
+      report["audio"] = {{"mode", "source"},
+                         {"codec", "aac"},
+                         {"sample_rate", stats.audio_rate},
+                         {"channels", stats.audio_channels},
+                         {"samples_per_channel", stats.audio_samples},
+                         {"overlap", "linear PCM sample-grid crossfade"}};
     if (opts.profile) {
 #ifdef RAV_BLOOD
       std::string backend = "blood";
@@ -294,6 +348,7 @@ static int motion_command(int argc, char **argv) {
           {"open_and_index_ns", stats.open_index_ns},
           {"read_decode_ns", stats.decode_ns},
           {"apply_layers_ns", stats.layer_ns},
+          {"source_audio_decode_mix_encode_ns", stats.audio_ns},
           {"mix_transitions_ns", stats.transition_ns},
           {"submit_encode_and_mux_ns", stats.encode_ns},
           {"dissolve_kernel",
@@ -311,8 +366,8 @@ static int motion_command(int argc, char **argv) {
   }
   if (cmd == "stamp") {
     auto opts = export_flags(argc, argv, 6, false, true);
-    require(!filesystem::exists(argv[5]), "output exists");
-    auto p = ravtrack::parse(Json::parse(ifstream(argv[3])));
+    require(!filesystem::exists(ravio::from(argv[5])), "output exists");
+    auto p = ravtrack::parse(Json::parse(ifstream(ravio::from(argv[3]))));
     NewOutput result(argv[5]);
     {
       Media m;
@@ -320,7 +375,7 @@ static int motion_command(int argc, char **argv) {
       require(abs(av_q2d(m.fps) - p.fps) < .0001, "track/target fps mismatch");
       auto asset = ravtrack::read_asset(argv[4], m.dec);
       ravresample::Cache scales;
-      m.output(result.path().string().c_str(), true, opts.faststart);
+      m.output(ravio::to(result.path()).c_str(), true, opts.faststart);
       m.run([&](AVFrame *f, int n) {
         require(n < p.frames, "target longer than track");
         ravtrack::Bounds b;
@@ -423,7 +478,7 @@ void selftest() {
           "cut test failed");
   cout << "selftest passed\n";
 }
-int main(int argc, char **argv) try {
+static int raven_entry(int argc, char **argv) try {
   av_log_set_level(AV_LOG_ERROR);
   if (int r = motion_command(argc, argv); r >= 0)
     return r;
@@ -440,8 +495,8 @@ int main(int argc, char **argv) try {
     require(argc >= 6 && (argc - 4) % 2 == 0,
             "rav transfer input.json output.json wipe_index target_frame "
             "[index frame ...]");
-    require(!filesystem::exists(argv[3]), "output already exists");
-    Json input = Json::parse(ifstream(argv[2]));
+    require(!filesystem::exists(ravio::from(argv[3])), "output already exists");
+    Json input = Json::parse(ifstream(ravio::from(argv[2])));
     require(input.at("version") == 1, "unsupported version");
     Json result = {{"version", 1},
                    {"fps", input.at("fps")},
@@ -474,7 +529,7 @@ int main(int argc, char **argv) try {
   m.open(argv[2]);
   double fps = av_q2d(m.fps);
   if (string(argv[1]) == "analyze" && argc == 4) {
-    require(!filesystem::exists(argv[3]), "project exists");
+    require(!filesystem::exists(ravio::from(argv[3])), "project exists");
     Detector d;
     m.run([&](AVFrame *f, int) {
 #ifdef RAV_BLOOD
@@ -523,12 +578,12 @@ int main(int argc, char **argv) try {
          << " cuts=" << j["cut_candidates"].size() << " ";
   } else if (string(argv[1]) == "render") {
     auto opts = export_flags(argc, argv, 5, false, false);
-    Json j = Json::parse(ifstream(argv[3]));
+    Json j = Json::parse(ifstream(ravio::from(argv[3])));
     require(j.at("version") == 1 &&
                 abs(j.at("fps").get<double>() - fps) < .0001,
             "project/fps mismatch");
     result.emplace(argv[4]);
-    m.output(result->path().string().c_str(), true, opts.faststart);
+    m.output(ravio::to(result->path()).c_str(), true, opts.faststart);
     m.run([&](AVFrame *f, int n) { composite(j, f, n); });
     m.close_output();
     result->publish();
@@ -542,3 +597,23 @@ int main(int argc, char **argv) try {
   cerr << "rav: " << e.what() << endl;
   return 1;
 }
+
+#ifdef _WIN32
+int wmain(int argc, wchar_t **argv) try {
+  std::vector<std::string> u;
+  u.reserve(argc);
+  for (int i = 0; i < argc; ++i)
+    u.emplace_back(ravio::argument(argv[i]));
+  std::vector<char *> a;
+  a.reserve(argc + 1u);
+  for (auto &s : u)
+    a.push_back(s.data());
+  a.push_back(nullptr);
+  return raven_entry(argc, a.data());
+} catch (const std::exception &e) {
+  std::cerr << "rav: " << e.what() << '\n';
+  return 1;
+}
+#else
+int main(int argc, char **argv) { return raven_entry(argc, argv); }
+#endif

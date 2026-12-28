@@ -7,6 +7,8 @@ Use on native CI after the project target has built.
 import argparse
 import hashlib
 import json
+import os
+import unicodedata
 from pathlib import Path
 import shutil
 import subprocess
@@ -27,6 +29,7 @@ def call(argv, want_ok=True, machine_json=False, cwd=None):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("build",help="Existing CMake build directory with built Raven executable.")
+    parser.add_argument("--font",help="Optional caller-authorized local font for text-enabled build path testing.")
     args=parser.parse_args()
     build=Path(args.build).resolve(strict=True)
     assert (build/"CMakeCache.txt").is_file(),"Choose the actual configured build directory."
@@ -48,9 +51,10 @@ def main():
             "skills/raven/SKILL.md":"skills/raven/SKILL.md",
             **{f"tools/{k}":f"scripts/{k}" for k in (
                 "raven_agent.py","cut-contact-windows.py","review-to-plan.py","crosscheck-cuts.py",
-                "fit-transition.py","transfer-transitions.py")},
+                "fit-transition.py","transfer-transitions.py","import-svg.py","propose-transitions.py",
+                "timeline-evidence.py","timeline-pack.py","timeline-proof-images.py","timeline-ranking.py")},
             **{f"docs/{k}":f"docs/{k}" for k in (
-                "EDITING.md","INSPECT.md","FOLLOW.md","SIMPLIFY.md","VECTOR_ASSET.md","FIT_TRANSITION.md","agent-integration.md")}
+                "EDITING.md","INSPECT.md","FOLLOW.md","SIMPLIFY.md","VECTOR_ASSET.md","VECTOR_PATH.md","CALLOUT.md","FIT_TRANSITION.md","agent-integration.md")}
         }
         for packaged,src in installed.items():
             out=share/packaged
@@ -76,7 +80,8 @@ def main():
         # Check actual optional script imports/help under installed paths.
         # Their external dependencies are deliberately NOT downloaded.
         for name in ("cut-contact-windows.py","review-to-plan.py","crosscheck-cuts.py",
-                     "fit-transition.py","transfer-transitions.py"):
+                     "fit-transition.py","transfer-transitions.py","import-svg.py","propose-transitions.py",
+                     "timeline-evidence.py","timeline-pack.py"):
             assert "usage:" in call([sys.executable,tools/name,"--help"]).lower()
         # The installed binary path alone is not enough to test UTF-8 argv,
         # native std::filesystem paths, FFmpeg paths and JSON source names.
@@ -98,7 +103,8 @@ def main():
         absolute_report=project/"bằng chứng.json"
         call([binary,"inspect",video,absolute_report])  # Win32 absolute Unicode argv and file paths
         assert json.loads(absolute_report.read_text(encoding="utf-8"))["frames"]==4
-        call([binary,"frame",video.name,"0","ảnh xem.ppm"],cwd=project) # C++ relative path under a Unicode cwd
+        frame_report=call([binary,"frame",video.name,"0","ảnh xem.ppm"],cwd=project,machine_json=True)
+        assert frame_report["output"]=="ảnh xem.ppm" and frame_report["frame"]==0
         assert (project/"ảnh xem.ppm").read_bytes().startswith(b"P6\n")
         call([binary,"validate",planfile.name],cwd=project)
         output=project/"kết quả.mp4"
@@ -109,11 +115,89 @@ def main():
         digest=hashlib.sha256(output.read_bytes()).hexdigest()
         call([binary,"compose",planfile.name,output.name],cwd=project,want_ok=False)
         assert hashlib.sha256(output.read_bytes()).hexdigest()==digest
+        # NFC/NFD names need not be distinct on all filesystems. Do not
+        # normalize away genuinely distinct Linux/Windows paths, and don't
+        # claim aliases must be distinct on APFS.
+        nfc="tệp dữ liệu é.y4m"; nfd=unicodedata.normalize("NFD",nfc)
+        assert nfc!=nfd
+        first=project/nfc; second=project/nfd
+        first.write_bytes(video.read_bytes())
+        alternate=video.read_bytes().replace(b"FRAME\n"+bytes([24])*(96*64),
+                                              b"FRAME\n"+bytes([84])*(96*64),1)
+        assert alternate!=first.read_bytes()
+        try:
+            with second.open("xb") as f:f.write(alternate)
+        except FileExistsError:
+            assert first.samefile(second),"Filesystem rejected name but did not expose an alias."
+            norm_case="filesystem_alias_same_clip_verified"
+            expect=(24,24)
+        else:
+            assert not first.samefile(second),"Distinct created paths unexpectedly name one inode."
+            norm_case="distinct_NFC_NFD_clips_verified"
+            expect=(24,84)
+        for candidate,known in zip((first,second),expect):
+            observed=call([binary,"swatch",candidate.name,"0",".1",".1",".1",".1"],cwd=project,machine_json=True)
+            assert observed["median_yuv"]==[known,128,128],(candidate,observed)
+        font_path_status="not_applicable_shape_only_build"
+        caps=doctor.get("capabilities")
+        if isinstance(caps,dict) and caps.get("vector_text"):
+            supplied=args.font or os.environ.get("RAVEN_TEST_FONT")
+            windir=Path(os.environ.get("WINDIR","C:/Windows"))
+            candidates=([Path(supplied)] if supplied else [
+                Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+                Path("/System/Library/Fonts/Supplemental/Arial.ttf"),
+                Path("/System/Library/Fonts/Helvetica.ttc"),
+                windir/"Fonts/arial.ttf",windir/"Fonts/segoeui.ttf"])
+            font=next((p for p in candidates if p.is_file()),None)
+            assert font is not None,"Text-enabled package test needs an authorized local font; pass --font or RAVEN_TEST_FONT."
+            # Use a locally authorized OS/CI font only within this disposable
+            # test project, never bundle it in the product or distribute it.
+            copied=project/("phông chữ"+font.suffix.lower())
+            shutil.copyfile(font,copied)
+            artwork=project/"thẻ chữ.vector.json"
+            artwork.write_text(json.dumps({"schema":"raven.vector/v1","width":96,"height":32,"shapes":[
+                {"type":"text","x":4,"y":23,"size":16,"font":copied.name,"text":"VNBot 123","fill":[255,255,255,255]}]},
+                ensure_ascii=False),encoding="utf-8")
+            painted=project/"chữ xem.pam"
+            call([binary,"vector",artwork.name,painted.name],cwd=project)
+            text_rgba=painted.read_bytes().split(b"ENDHDR\n",1)[1]
+            assert len(text_rgba)==96*32*4 and sum(v>0 for v in text_rgba[3::4])>0
+            text_plan=project/"kế hoạch chữ.json"
+            edl=json.loads(planfile.read_text(encoding="utf-8"))
+            edl["layers"].append({"asset":artwork.name,"segments":[{"keys":[
+                {"frame":0,"box":[0,0,1,.5]},{"frame":3,"box":[0,0,1,.5]}]}]})
+            text_plan.write_text(json.dumps(edl,ensure_ascii=False),encoding="utf-8")
+            text_video=project/"kết quả chữ.mp4"
+            call([binary,"compose",text_plan.name,text_video.name],cwd=project)
+            call([binary,"inspect",text_video,project/"chữ kiểm.json"],cwd=project)
+            assert json.loads((project/"chữ kiểm.json").read_text(encoding="utf-8"))["frames"]==4
+            font_path_status="authorized_font_vector_and_edl_unicode_paths_passed"
+
+        # Actual installed strict SVG path importer, then native vector
+        # raster: preserve the visible hole instead of approximating a mark.
+        svg=project/"logo gốc.svg"
+        svg.write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12"><path fill="#ff0000" fill-rule="evenodd" d="M2 2H10V10H2Z M4 4H8V8H4Z"/></svg>',encoding="utf-8")
+        native_path=project/"logo nhập.vector.json"
+        # Use the existing Unicode-path scenario only on file paths; the
+        # importer is Python, while the native raster proves the same toolchain.
+        call([sys.executable,tools/"import-svg.py",svg,native_path,"--width","12","--height","12"])
+        p=project/"logo nhập.pam"
+        call([binary,"vector",native_path,p])
+        raw=p.read_bytes().split(b"ENDHDR\n",1)[1]
+        assert len(raw)==12*12*4 and sum(v==255 for v in raw[3::4])==48, "Solid-path import lost the hole geometry."
+        assert raw[(6*12+6)*4+3]==0 and raw[(3*12+3)*4:(3*12+3)*4+4]==bytes([255,0,0,255])
+        bad=project/"unsupported.svg"
+        bad.write_text('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12"><image href="https://example.invalid/not-fetched"/></svg>',encoding="utf-8")
+        reject=project/"unsupported.vector.json"
+        call([sys.executable,tools/"import-svg.py",bad,reject,"--width","12","--height","12"],want_ok=False)
+        assert not reject.exists()
         print(json.dumps({"passed":True,"platform":doctor["platform"],"binary_sha256":doctor["binary_sha256"],
                           "native_outputs_decoded":doctor["media_smoke"]["outputs_decoded"],
                           "installed_support_files_verified":len(installed),"repeat_attach":b["state"],
-                          "customized_skill_preserved":True,"optional_helpers_imported":5,
-                          "unicode_media_edl_preview_and_export":"passed"},indent=2))
+                          "customized_skill_preserved":True,"optional_helpers_imported":9,
+                          "strict_svg_import_and_native_raster":"passed",
+                          "unicode_media_edl_preview_and_export":"passed",
+                          "unicode_normalization_filesystem":norm_case,"unicode_font_path":font_path_status},indent=2))
 
 if __name__=="__main__":
     main()

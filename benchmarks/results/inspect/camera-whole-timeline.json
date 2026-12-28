@@ -1,0 +1,2824 @@
+{
+  "schema": "rav.whole-timeline-camera-stress/v1",
+  "source_rights": "Original public-domain video-only Xiph sequences; https://media.xiph.org/video/derf/; derivations in inspect_camera_corpus.py and recorded below. No raw media bundled.",
+  "case_a": {
+    "expected_hard_cuts": [
+      45,
+      91,
+      143,
+      192
+    ],
+    "index": {
+      "schema": "raven.timeline-evidence/v1",
+      "source_sha256": "dd9b389cf1463fc94c58f6328913e043a630c515ce512918c862321288bda022",
+      "frames": 240,
+      "cadence": "25",
+      "native_report_sha256": "d2512821a635dfa6c16716f1e44178db8da7bd4c23948725b850b304a5ec486d",
+      "gradual_report_sha256": "f445cbce1e41178c369754ab243f48a5ffee7ddb78f3e694f057809089660f93",
+      "native_binary_sha256": "688d37fbfff11e9b2a2072d31216d3f9042653fcd87a5ea19dad5c4164f64636",
+      "source_geometry": [
+        448,
+        252
+      ],
+      "group_count": 3,
+      "picture_count": 3,
+      "picture_cell_geometry": [
+        192,
+        108
+      ],
+      "groups": [
+        {
+          "group": "G001",
+          "candidate_range": [
+            20,
+            76
+          ],
+          "review_window_inclusive": [
+            16,
+            80
+          ],
+          "evidence": [
+            {
+              "id": "T001",
+              "kind": "unknown_motion",
+              "range": [
+                20,
+                61
+              ],
+              "window": [
+                16,
+                65
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-001.json",
+              "reasons": [
+                "too_few_mixed_frames_to_identify_ease",
+                "hard_cut_explains_window_too",
+                "ambiguous_easing_or_family",
+                "unsupported_or_moving_content_residual"
+              ]
+            },
+            {
+              "id": "T002",
+              "kind": "unknown_motion",
+              "range": [
+                56,
+                58
+              ],
+              "window": [
+                46,
+                67
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-002.json",
+              "reasons": [
+                "moving_or_unstable_endplates",
+                "ambiguous_easing_or_family",
+                "ambiguous_transition_timing",
+                "unsupported_or_moving_content_residual"
+              ]
+            },
+            {
+              "id": "T003",
+              "kind": "unknown_motion",
+              "range": [
+                66,
+                76
+              ],
+              "window": [
+                61,
+                80
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-003.json",
+              "reasons": [
+                "ambiguous_easing_or_family",
+                "ambiguous_transition_timing",
+                "unsupported_or_moving_content_residual"
+              ]
+            },
+            {
+              "id": "C001",
+              "kind": "hard_cut_candidate",
+              "range": [
+                45,
+                45
+              ],
+              "window": [
+                41,
+                49
+              ],
+              "signals": [
+                {
+                  "kind": "native_hard",
+                  "signal": "global_color_change"
+                }
+              ]
+            }
+          ],
+          "picture": "group-001.png",
+          "sampled_frames": [
+            16,
+            20,
+            30,
+            38,
+            44,
+            45,
+            48,
+            58,
+            66,
+            76,
+            80
+          ],
+          "additional_pictures": [],
+          "picture_sha256": "fc685eb2eb7844d5aba0db47468d7aee3be6794d1b58c692d6145839641271cb"
+        },
+        {
+          "group": "G002",
+          "candidate_range": [
+            91,
+            96
+          ],
+          "review_window_inclusive": [
+            83,
+            100
+          ],
+          "evidence": [
+            {
+              "id": "T004",
+              "kind": "unknown_motion",
+              "range": [
+                91,
+                96
+              ],
+              "window": [
+                83,
+                100
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-004.json",
+              "reasons": [
+                "too_few_mixed_frames_to_identify_ease",
+                "hard_cut_explains_window_too",
+                "unsupported_or_moving_content_residual"
+              ]
+            },
+            {
+              "id": "C002",
+              "kind": "hard_cut_candidate",
+              "range": [
+                91,
+                91
+              ],
+              "window": [
+                87,
+                95
+              ],
+              "signals": [
+                {
+                  "kind": "native_hard",
+                  "signal": "global_color_change"
+                }
+              ]
+            }
+          ],
+          "picture": "group-002.png",
+          "sampled_frames": [
+            87,
+            90,
+            91,
+            92,
+            93,
+            94,
+            95,
+            96,
+            100
+          ],
+          "additional_pictures": [],
+          "picture_sha256": "bdc21b4621d7a0dc8ce4ea6b3153e18a2fcad3ab5665c96e96bdfc118048638c"
+        },
+        {
+          "group": "G003",
+          "candidate_range": [
+            101,
+            192
+          ],
+          "review_window_inclusive": [
+            96,
+            201
+          ],
+          "evidence": [
+            {
+              "id": "T005",
+              "kind": "unknown_motion",
+              "range": [
+                101,
+                192
+              ],
+              "window": [
+                96,
+                197
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-005.json",
+              "reasons": [
+                "ambiguous_transition_family",
+                "ambiguous_easing_or_family",
+                "ambiguous_transition_timing",
+                "unsupported_or_moving_content_residual"
+              ]
+            },
+            {
+              "id": "T006",
+              "kind": "unknown_motion",
+              "range": [
+                116,
+                119
+              ],
+              "window": [
+                106,
+                123
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-006.json",
+              "reasons": [
+                "moving_or_unstable_endplates",
+                "ambiguous_easing_or_family",
+                "ambiguous_transition_timing",
+                "unsupported_or_moving_content_residual"
+              ]
+            },
+            {
+              "id": "T007",
+              "kind": "unknown_motion",
+              "range": [
+                124,
+                126
+              ],
+              "window": [
+                119,
+                130
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-007.json",
+              "reasons": [
+                "moving_or_unstable_endplates",
+                "ambiguous_easing_or_family",
+                "ambiguous_transition_timing",
+                "unsupported_or_moving_content_residual"
+              ]
+            },
+            {
+              "id": "T008",
+              "kind": "unknown_motion",
+              "range": [
+                131,
+                151
+              ],
+              "window": [
+                126,
+                155
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-008.json",
+              "reasons": [
+                "too_few_mixed_frames_to_identify_ease",
+                "hard_cut_explains_window_too",
+                "ambiguous_easing_or_family",
+                "unsupported_or_moving_content_residual"
+              ]
+            },
+            {
+              "id": "T009",
+              "kind": "unknown_motion",
+              "range": [
+                156,
+                192
+              ],
+              "window": [
+                151,
+                201
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-009.json",
+              "reasons": [
+                "too_few_mixed_frames_to_identify_ease",
+                "hard_cut_explains_window_too",
+                "ambiguous_transition_family",
+                "ambiguous_easing_or_family",
+                "ambiguous_transition_timing",
+                "unsupported_or_moving_content_residual"
+              ]
+            },
+            {
+              "id": "T010",
+              "kind": "unknown_motion",
+              "range": [
+                166,
+                171
+              ],
+              "window": [
+                156,
+                180
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-010.json",
+              "reasons": [
+                "moving_or_unstable_endplates",
+                "ambiguous_transition_family",
+                "ambiguous_easing_or_family",
+                "ambiguous_transition_timing",
+                "unsupported_or_moving_content_residual"
+              ]
+            },
+            {
+              "id": "T011",
+              "kind": "unknown_motion",
+              "range": [
+                189,
+                192
+              ],
+              "window": [
+                179,
+                201
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-011.json",
+              "reasons": [
+                "too_few_mixed_frames_to_identify_ease",
+                "hard_cut_explains_window_too",
+                "unsupported_or_moving_content_residual"
+              ]
+            },
+            {
+              "id": "C003",
+              "kind": "hard_cut_candidate",
+              "range": [
+                143,
+                143
+              ],
+              "window": [
+                139,
+                147
+              ],
+              "signals": [
+                {
+                  "kind": "native_hard",
+                  "signal": "global_color_change"
+                }
+              ]
+            },
+            {
+              "id": "C004",
+              "kind": "hard_cut_candidate",
+              "range": [
+                192,
+                192
+              ],
+              "window": [
+                188,
+                196
+              ],
+              "signals": [
+                {
+                  "kind": "native_hard",
+                  "signal": "global_color_change"
+                }
+              ]
+            }
+          ],
+          "picture": "group-003.png",
+          "sampled_frames": [
+            97,
+            101,
+            116,
+            131,
+            142,
+            143,
+            146,
+            162,
+            177,
+            191,
+            192,
+            196
+          ],
+          "additional_pictures": [],
+          "picture_sha256": "ba56a6dc19cd66c5c7eff37601de3193d90333319d3019d9ff2beaab290cdb10"
+        }
+      ],
+      "limits": "All frames decoded. Native suggestions and gradual fits have different failure modes and can disagree. Hard-looking frames inside a dissolve remain in the same review group. Groups are not ground truth and do not prove every edit was nominated. Review original picture, especially at uncertain boundaries. Alpha/audio/semantic layer identity not inferred."
+    },
+    "native": {
+      "audio": {
+        "analysis": "not_performed",
+        "stream_present": false
+      },
+      "clock": {
+        "basis": "decoded_video_pts_relative_to_first_frame",
+        "first_pts": 0,
+        "nominal_fps_only": true,
+        "non_uniform_intervals": false,
+        "time_base_den": 12800,
+        "time_base_num": 1
+      },
+      "contacts": [
+        {
+          "col": 0,
+          "frame": 22,
+          "row": 0,
+          "shot": 0,
+          "time_s": 0.88
+        },
+        {
+          "col": 1,
+          "frame": 68,
+          "row": 0,
+          "shot": 1,
+          "time_s": 2.72
+        },
+        {
+          "col": 2,
+          "frame": 117,
+          "row": 0,
+          "shot": 2,
+          "time_s": 4.68
+        },
+        {
+          "col": 0,
+          "frame": 167,
+          "row": 1,
+          "shot": 3,
+          "time_s": 6.68
+        },
+        {
+          "col": 1,
+          "frame": 216,
+          "row": 1,
+          "shot": 4,
+          "time_s": 8.64
+        }
+      ],
+      "cuts": [
+        {
+          "changed_fraction": 0.962,
+          "delta_yuv": 64.207,
+          "frame": 45,
+          "kind": "hard_cut_candidate",
+          "signal": "global_color_change",
+          "time_s": 1.8
+        },
+        {
+          "changed_fraction": 0.712,
+          "delta_yuv": 51.578,
+          "frame": 91,
+          "kind": "hard_cut_candidate",
+          "signal": "global_color_change",
+          "time_s": 3.64
+        },
+        {
+          "changed_fraction": 0.917,
+          "delta_yuv": 63.936,
+          "frame": 143,
+          "kind": "hard_cut_candidate",
+          "signal": "global_color_change",
+          "time_s": 5.72
+        },
+        {
+          "changed_fraction": 0.96,
+          "delta_yuv": 62.757,
+          "frame": 192,
+          "kind": "hard_cut_candidate",
+          "signal": "global_color_change",
+          "time_s": 7.68
+        }
+      ],
+      "duration_s": 9.6,
+      "fps": {
+        "den": 1,
+        "num": 25
+      },
+      "frames": 240,
+      "geometry": {
+        "basis": "coded_pixels",
+        "contact_transform_applied": false,
+        "display_transform_identity": true,
+        "sample_aspect_den": 1,
+        "sample_aspect_num": 1
+      },
+      "height": 252,
+      "non_cuts": [],
+      "pixel_format": "yuv420p",
+      "review_candidates": [],
+      "schema": "rav.inspect.v1",
+      "shots": [
+        {
+          "end_exclusive": 45,
+          "end_s": 1.8,
+          "representative_frame": 22,
+          "start_frame": 0,
+          "start_s": 0.0
+        },
+        {
+          "end_exclusive": 91,
+          "end_s": 3.64,
+          "representative_frame": 68,
+          "start_frame": 45,
+          "start_s": 1.8
+        },
+        {
+          "end_exclusive": 143,
+          "end_s": 5.72,
+          "representative_frame": 117,
+          "start_frame": 91,
+          "start_s": 3.64
+        },
+        {
+          "end_exclusive": 192,
+          "end_s": 7.68,
+          "representative_frame": 167,
+          "start_frame": 143,
+          "start_s": 5.72
+        },
+        {
+          "end_exclusive": 240,
+          "end_s": 9.6,
+          "representative_frame": 216,
+          "start_frame": 192,
+          "start_s": 7.68
+        }
+      ],
+      "video_stream_index": 0,
+      "warnings": [
+        "Heuristic hard boundaries only; gradients, dissolves and tiny overlay changes may not be editorial cuts. Returning cutaways of up to three frames are ambiguous."
+      ],
+      "width": 448
+    },
+    "gradual": {
+      "schema": "raven.transition-scan/v1",
+      "source_sha256": "dd9b389cf1463fc94c58f6328913e043a630c515ce512918c862321288bda022",
+      "frames_read": 240,
+      "cadence": "25",
+      "coverage": [
+        0,
+        240
+      ],
+      "source_geometry": [
+        448,
+        252
+      ],
+      "fit_helper_sha256": "fe60d0685e4dcfb3807c1051eea7486ec9d81d111aaa3fe9100ded5509d031c8",
+      "noise_gates_rms_8bit": [
+        0.35,
+        0.7,
+        1.4,
+        2.8,
+        5.6
+      ],
+      "candidate_count": 11,
+      "candidates": [
+        {
+          "core": [
+            20,
+            61
+          ],
+          "window": [
+            16,
+            65
+          ],
+          "support_noise_gates": [
+            0.7,
+            1.4
+          ],
+          "endpoints_rms_8bit": 40.8588,
+          "shoulder_step_rms_8bit": 0.6432,
+          "fit_report": "candidate-001.json",
+          "status": "abstained",
+          "reasons": [
+            "too_few_mixed_frames_to_identify_ease",
+            "hard_cut_explains_window_too",
+            "ambiguous_easing_or_family",
+            "unsupported_or_moving_content_residual"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            44,
+            46
+          ],
+          "review_strip": "candidate-001.ppm",
+          "review_frames": [
+            16,
+            24,
+            32,
+            40,
+            49,
+            57,
+            65
+          ]
+        },
+        {
+          "core": [
+            56,
+            58
+          ],
+          "window": [
+            46,
+            67
+          ],
+          "support_noise_gates": [
+            1.4
+          ],
+          "endpoints_rms_8bit": 10.1187,
+          "shoulder_step_rms_8bit": 0.803,
+          "fit_report": "candidate-002.json",
+          "status": "abstained",
+          "reasons": [
+            "moving_or_unstable_endplates",
+            "ambiguous_easing_or_family",
+            "ambiguous_transition_timing",
+            "unsupported_or_moving_content_residual"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            49,
+            62
+          ],
+          "review_strip": "candidate-002.ppm",
+          "review_frames": [
+            46,
+            50,
+            53,
+            56,
+            60,
+            64,
+            67
+          ]
+        },
+        {
+          "core": [
+            66,
+            76
+          ],
+          "window": [
+            61,
+            80
+          ],
+          "support_noise_gates": [
+            0.7
+          ],
+          "endpoints_rms_8bit": 8.0442,
+          "shoulder_step_rms_8bit": 0.6432,
+          "fit_report": "candidate-003.json",
+          "status": "abstained",
+          "reasons": [
+            "ambiguous_easing_or_family",
+            "ambiguous_transition_timing",
+            "unsupported_or_moving_content_residual"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            65,
+            77
+          ],
+          "review_strip": "candidate-003.ppm",
+          "review_frames": [
+            61,
+            64,
+            67,
+            70,
+            74,
+            77,
+            80
+          ]
+        },
+        {
+          "core": [
+            91,
+            96
+          ],
+          "window": [
+            83,
+            100
+          ],
+          "support_noise_gates": [
+            0.7
+          ],
+          "endpoints_rms_8bit": 37.3946,
+          "shoulder_step_rms_8bit": 0.6029,
+          "fit_report": "candidate-004.json",
+          "status": "abstained",
+          "reasons": [
+            "too_few_mixed_frames_to_identify_ease",
+            "hard_cut_explains_window_too",
+            "unsupported_or_moving_content_residual"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            90,
+            92
+          ],
+          "review_strip": "candidate-004.ppm",
+          "review_frames": [
+            83,
+            86,
+            89,
+            92,
+            94,
+            97,
+            100
+          ]
+        },
+        {
+          "core": [
+            101,
+            192
+          ],
+          "window": [
+            96,
+            197
+          ],
+          "support_noise_gates": [
+            0.7
+          ],
+          "endpoints_rms_8bit": 36.8414,
+          "shoulder_step_rms_8bit": 0.6029,
+          "fit_report": "candidate-005.json",
+          "status": "abstained",
+          "reasons": [
+            "ambiguous_transition_family",
+            "ambiguous_easing_or_family",
+            "ambiguous_transition_timing",
+            "unsupported_or_moving_content_residual"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            128,
+            195
+          ],
+          "review_strip": "candidate-005.ppm",
+          "review_frames": [
+            96,
+            113,
+            130,
+            146,
+            163,
+            180,
+            197
+          ]
+        },
+        {
+          "core": [
+            116,
+            119
+          ],
+          "window": [
+            106,
+            123
+          ],
+          "support_noise_gates": [
+            1.4
+          ],
+          "endpoints_rms_8bit": 7.2803,
+          "shoulder_step_rms_8bit": 1.1546,
+          "fit_report": "candidate-006.json",
+          "status": "abstained",
+          "reasons": [
+            "moving_or_unstable_endplates",
+            "ambiguous_easing_or_family",
+            "ambiguous_transition_timing",
+            "unsupported_or_moving_content_residual"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            113,
+            121
+          ],
+          "review_strip": "candidate-006.ppm",
+          "review_frames": [
+            106,
+            109,
+            112,
+            114,
+            117,
+            120,
+            123
+          ]
+        },
+        {
+          "core": [
+            124,
+            126
+          ],
+          "window": [
+            119,
+            130
+          ],
+          "support_noise_gates": [
+            1.4
+          ],
+          "endpoints_rms_8bit": 8.4724,
+          "shoulder_step_rms_8bit": 1.1546,
+          "fit_report": "candidate-007.json",
+          "status": "abstained",
+          "reasons": [
+            "moving_or_unstable_endplates",
+            "ambiguous_easing_or_family",
+            "ambiguous_transition_timing",
+            "unsupported_or_moving_content_residual"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            122,
+            128
+          ],
+          "review_strip": "candidate-007.ppm",
+          "review_frames": [
+            119,
+            121,
+            123,
+            124,
+            126,
+            128,
+            130
+          ]
+        },
+        {
+          "core": [
+            131,
+            151
+          ],
+          "window": [
+            126,
+            155
+          ],
+          "support_noise_gates": [
+            1.4,
+            2.8
+          ],
+          "endpoints_rms_8bit": 41.7317,
+          "shoulder_step_rms_8bit": 1.2244,
+          "fit_report": "candidate-008.json",
+          "status": "abstained",
+          "reasons": [
+            "too_few_mixed_frames_to_identify_ease",
+            "hard_cut_explains_window_too",
+            "ambiguous_easing_or_family",
+            "unsupported_or_moving_content_residual"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            142,
+            144
+          ],
+          "review_strip": "candidate-008.ppm",
+          "review_frames": [
+            126,
+            131,
+            136,
+            140,
+            145,
+            150,
+            155
+          ]
+        },
+        {
+          "core": [
+            156,
+            192
+          ],
+          "window": [
+            151,
+            201
+          ],
+          "support_noise_gates": [
+            1.4
+          ],
+          "endpoints_rms_8bit": 40.1911,
+          "shoulder_step_rms_8bit": 1.2244,
+          "fit_report": "candidate-009.json",
+          "status": "abstained",
+          "reasons": [
+            "too_few_mixed_frames_to_identify_ease",
+            "hard_cut_explains_window_too",
+            "ambiguous_transition_family",
+            "ambiguous_easing_or_family",
+            "ambiguous_transition_timing",
+            "unsupported_or_moving_content_residual"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            191,
+            193
+          ],
+          "review_strip": "candidate-009.ppm",
+          "review_frames": [
+            151,
+            159,
+            168,
+            176,
+            184,
+            193,
+            201
+          ]
+        },
+        {
+          "core": [
+            166,
+            171
+          ],
+          "window": [
+            156,
+            180
+          ],
+          "support_noise_gates": [
+            2.8
+          ],
+          "endpoints_rms_8bit": 9.0122,
+          "shoulder_step_rms_8bit": 1.56,
+          "fit_report": "candidate-010.json",
+          "status": "abstained",
+          "reasons": [
+            "moving_or_unstable_endplates",
+            "ambiguous_transition_family",
+            "ambiguous_easing_or_family",
+            "ambiguous_transition_timing",
+            "unsupported_or_moving_content_residual"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            161,
+            178
+          ],
+          "review_strip": "candidate-010.ppm",
+          "review_frames": [
+            156,
+            160,
+            164,
+            168,
+            172,
+            176,
+            180
+          ]
+        },
+        {
+          "core": [
+            189,
+            192
+          ],
+          "window": [
+            179,
+            201
+          ],
+          "support_noise_gates": [
+            2.8
+          ],
+          "endpoints_rms_8bit": 40.0935,
+          "shoulder_step_rms_8bit": 1.8487,
+          "fit_report": "candidate-011.json",
+          "status": "abstained",
+          "reasons": [
+            "too_few_mixed_frames_to_identify_ease",
+            "hard_cut_explains_window_too",
+            "unsupported_or_moving_content_residual"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            191,
+            193
+          ],
+          "review_strip": "candidate-011.ppm",
+          "review_frames": [
+            179,
+            183,
+            186,
+            190,
+            194,
+            197,
+            201
+          ]
+        }
+      ],
+      "nested_proposals_explained_by_fitted_model": [],
+      "limits": "Whole-clip scan actually decoded every frame, but nominates only multi-frame changes between two relatively stable, visually distinct plateaus. Continuous camera motion, dissolves embedded in motion, very low contrast, consecutive effects without holds, same endpoints, intervals longer than 106, or tiny local UI changes may not be nominated. Examine original playback; zero candidates does not mean zero edits. PPM strips approximate color and do not replace native-resolution playback. No audio processing."
+    },
+    "whole_pipeline_wall_seconds_observed": 2.753
+  },
+  "case_b": {
+    "expected_hard_cuts": [
+      38,
+      40,
+      151
+    ],
+    "expected_gradual": {
+      "range": [
+        80,
+        90
+      ],
+      "type": "dissolve",
+      "ease": "linear",
+      "moving_endplates": true
+    },
+    "expected_no_hard_cut": [
+      119,
+      120
+    ],
+    "index": {
+      "schema": "raven.timeline-evidence/v1",
+      "source_sha256": "b34f177e70160c3aaa07ee10282c011cb179d2a7a560274750ba65516f11fed1",
+      "frames": 207,
+      "cadence": "25",
+      "native_report_sha256": "42f4423f10ed9264e3cca86c467da4dd57854ca0376382de33b9897236684dc0",
+      "gradual_report_sha256": "d4720fa7c3c3a12b699c065e4a71d257462b8d5eb363229223637372a0ead704",
+      "native_binary_sha256": "688d37fbfff11e9b2a2072d31216d3f9042653fcd87a5ea19dad5c4164f64636",
+      "source_geometry": [
+        448,
+        252
+      ],
+      "group_count": 2,
+      "picture_count": 2,
+      "picture_cell_geometry": [
+        192,
+        108
+      ],
+      "groups": [
+        {
+          "group": "G001",
+          "candidate_range": [
+            20,
+            90
+          ],
+          "review_window_inclusive": [
+            16,
+            99
+          ],
+          "evidence": [
+            {
+              "id": "T001",
+              "kind": "unknown_motion",
+              "range": [
+                20,
+                90
+              ],
+              "window": [
+                16,
+                99
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-001.json",
+              "reasons": [
+                "ambiguous_transition_family",
+                "ambiguous_easing_or_family",
+                "ambiguous_transition_timing",
+                "unsupported_or_moving_content_residual"
+              ]
+            },
+            {
+              "id": "T002",
+              "kind": "unknown_motion",
+              "range": [
+                38,
+                40
+              ],
+              "window": [
+                28,
+                49
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-002.json",
+              "reasons": [
+                "moving_or_unstable_endplates",
+                "hard_cut_explains_window_too",
+                "ambiguous_transition_family",
+                "ambiguous_easing_or_family",
+                "ambiguous_transition_timing",
+                "unsupported_or_moving_content_residual"
+              ]
+            },
+            {
+              "id": "T003",
+              "kind": "unknown_motion",
+              "range": [
+                58,
+                90
+              ],
+              "window": [
+                54,
+                99
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-003.json",
+              "reasons": [
+                "ambiguous_easing_or_family",
+                "ambiguous_transition_timing"
+              ]
+            },
+            {
+              "id": "T004",
+              "kind": "unknown_motion",
+              "range": [
+                65,
+                70
+              ],
+              "window": [
+                55,
+                74
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-004.json",
+              "reasons": [
+                "moving_or_unstable_endplates",
+                "ambiguous_easing_or_family",
+                "ambiguous_transition_timing",
+                "unsupported_or_moving_content_residual"
+              ]
+            },
+            {
+              "id": "C001",
+              "kind": "weak_cut_candidate",
+              "range": [
+                38,
+                38
+              ],
+              "window": [
+                34,
+                42
+              ],
+              "signals": [
+                {
+                  "kind": "transient_enter",
+                  "paired": 40
+                }
+              ]
+            },
+            {
+              "id": "C002",
+              "kind": "weak_cut_candidate",
+              "range": [
+                40,
+                40
+              ],
+              "window": [
+                36,
+                44
+              ],
+              "signals": [
+                {
+                  "kind": "transient_exit",
+                  "paired": 38
+                }
+              ]
+            }
+          ],
+          "picture": "group-001.png",
+          "sampled_frames": [
+            16,
+            20,
+            32,
+            37,
+            38,
+            39,
+            40,
+            55,
+            67,
+            78,
+            90,
+            94
+          ],
+          "additional_pictures": [],
+          "picture_sha256": "5707145a4ad09f22b778a20a0284446354a668bc4c00a966bbad7c14e0033d26"
+        },
+        {
+          "group": "G002",
+          "candidate_range": [
+            100,
+            178
+          ],
+          "review_window_inclusive": [
+            90,
+            182
+          ],
+          "evidence": [
+            {
+              "id": "T005",
+              "kind": "unknown_motion",
+              "range": [
+                100,
+                114
+              ],
+              "window": [
+                90,
+                118
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-005.json",
+              "reasons": [
+                "hard_cut_explains_window_too",
+                "ambiguous_transition_family",
+                "ambiguous_easing_or_family",
+                "ambiguous_transition_timing",
+                "unsupported_or_moving_content_residual"
+              ]
+            },
+            {
+              "id": "T006",
+              "kind": "unknown_motion",
+              "range": [
+                119,
+                178
+              ],
+              "window": [
+                114,
+                182
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-006.json",
+              "reasons": [
+                "too_few_mixed_frames_to_identify_ease",
+                "hard_cut_explains_window_too",
+                "ambiguous_transition_family",
+                "ambiguous_easing_or_family",
+                "ambiguous_transition_timing",
+                "unsupported_or_moving_content_residual"
+              ]
+            },
+            {
+              "id": "T007",
+              "kind": "unknown_motion",
+              "range": [
+                125,
+                130
+              ],
+              "window": [
+                120,
+                137
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-007.json",
+              "reasons": [
+                "ambiguous_easing_or_family",
+                "ambiguous_transition_timing",
+                "unsupported_or_moving_content_residual"
+              ]
+            },
+            {
+              "id": "T008",
+              "kind": "unknown_motion",
+              "range": [
+                148,
+                160
+              ],
+              "window": [
+                138,
+                164
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-008.json",
+              "reasons": [
+                "too_few_mixed_frames_to_identify_ease",
+                "hard_cut_explains_window_too",
+                "ambiguous_easing_or_family",
+                "unsupported_or_moving_content_residual"
+              ]
+            },
+            {
+              "id": "T009",
+              "kind": "unknown_motion",
+              "range": [
+                165,
+                173
+              ],
+              "window": [
+                160,
+                182
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-009.json",
+              "reasons": [
+                "ambiguous_easing_or_family",
+                "ambiguous_transition_timing",
+                "unsupported_or_moving_content_residual"
+              ]
+            },
+            {
+              "id": "C003",
+              "kind": "weak_cut_candidate",
+              "range": [
+                119,
+                119
+              ],
+              "window": [
+                115,
+                123
+              ],
+              "signals": [
+                {
+                  "kind": "transient_enter",
+                  "paired": 120
+                }
+              ]
+            },
+            {
+              "id": "C004",
+              "kind": "weak_cut_candidate",
+              "range": [
+                120,
+                120
+              ],
+              "window": [
+                116,
+                124
+              ],
+              "signals": [
+                {
+                  "kind": "transient_exit",
+                  "paired": 119
+                }
+              ]
+            },
+            {
+              "id": "C005",
+              "kind": "hard_cut_candidate",
+              "range": [
+                151,
+                151
+              ],
+              "window": [
+                147,
+                155
+              ],
+              "signals": [
+                {
+                  "kind": "native_hard",
+                  "signal": "global_color_change"
+                }
+              ]
+            }
+          ],
+          "picture": "group-002.png",
+          "sampled_frames": [
+            96,
+            100,
+            118,
+            119,
+            120,
+            126,
+            139,
+            150,
+            151,
+            165,
+            178,
+            182
+          ],
+          "additional_pictures": [],
+          "picture_sha256": "20f06e9c05f89a1e5fdeeee671f69149a28ec81a68d048f1c4e8dc49ecbe9146"
+        }
+      ],
+      "limits": "All frames decoded. Native suggestions and gradual fits have different failure modes and can disagree. Hard-looking frames inside a dissolve remain in the same review group. Groups are not ground truth and do not prove every edit was nominated. Review original picture, especially at uncertain boundaries. Alpha/audio/semantic layer identity not inferred."
+    },
+    "native": {
+      "audio": {
+        "analysis": "not_performed",
+        "stream_present": false
+      },
+      "clock": {
+        "basis": "decoded_video_pts_relative_to_first_frame",
+        "first_pts": 0,
+        "nominal_fps_only": true,
+        "non_uniform_intervals": false,
+        "time_base_den": 12800,
+        "time_base_num": 1
+      },
+      "contacts": [
+        {
+          "col": 0,
+          "frame": 75,
+          "row": 0,
+          "shot": 0,
+          "time_s": 3.0
+        },
+        {
+          "col": 1,
+          "frame": 179,
+          "row": 0,
+          "shot": 1,
+          "time_s": 7.16
+        }
+      ],
+      "cuts": [
+        {
+          "changed_fraction": 0.762,
+          "delta_yuv": 45.111,
+          "frame": 151,
+          "kind": "hard_cut_candidate",
+          "signal": "global_color_change",
+          "time_s": 6.04
+        }
+      ],
+      "duration_s": 8.28,
+      "fps": {
+        "den": 1,
+        "num": 25
+      },
+      "frames": 207,
+      "geometry": {
+        "basis": "coded_pixels",
+        "contact_transform_applied": false,
+        "display_transform_identity": true,
+        "sample_aspect_den": 1,
+        "sample_aspect_num": 1
+      },
+      "height": 252,
+      "non_cuts": [
+        {
+          "changed_fraction": 0.964,
+          "delta_yuv": 63.902,
+          "frame": 38,
+          "kind": "transient_return",
+          "return_frame": 40,
+          "return_time_s": 1.6,
+          "time_s": 1.52
+        },
+        {
+          "changed_fraction": 0.964,
+          "delta_yuv": 120.461,
+          "frame": 119,
+          "kind": "transient_return",
+          "return_frame": 120,
+          "return_time_s": 4.8,
+          "time_s": 4.76
+        }
+      ],
+      "pixel_format": "yuv420p",
+      "review_candidates": [],
+      "schema": "rav.inspect.v1",
+      "shots": [
+        {
+          "end_exclusive": 151,
+          "end_s": 6.04,
+          "representative_frame": 75,
+          "start_frame": 0,
+          "start_s": 0.0
+        },
+        {
+          "end_exclusive": 207,
+          "end_s": 8.28,
+          "representative_frame": 179,
+          "start_frame": 151,
+          "start_s": 6.04
+        }
+      ],
+      "video_stream_index": 0,
+      "warnings": [
+        "Heuristic hard boundaries only; gradients, dissolves and tiny overlay changes may not be editorial cuts. Returning cutaways of up to three frames are ambiguous."
+      ],
+      "width": 448
+    },
+    "gradual": {
+      "schema": "raven.transition-scan/v1",
+      "source_sha256": "b34f177e70160c3aaa07ee10282c011cb179d2a7a560274750ba65516f11fed1",
+      "frames_read": 207,
+      "cadence": "25",
+      "coverage": [
+        0,
+        207
+      ],
+      "source_geometry": [
+        448,
+        252
+      ],
+      "fit_helper_sha256": "fe60d0685e4dcfb3807c1051eea7486ec9d81d111aaa3fe9100ded5509d031c8",
+      "noise_gates_rms_8bit": [
+        0.35,
+        0.7,
+        1.4,
+        2.8,
+        5.6
+      ],
+      "candidate_count": 9,
+      "candidates": [
+        {
+          "core": [
+            20,
+            90
+          ],
+          "window": [
+            16,
+            99
+          ],
+          "support_noise_gates": [
+            0.7,
+            1.4
+          ],
+          "endpoints_rms_8bit": 41.8292,
+          "shoulder_step_rms_8bit": 0.6026,
+          "fit_report": "candidate-001.json",
+          "status": "abstained",
+          "reasons": [
+            "ambiguous_transition_family",
+            "ambiguous_easing_or_family",
+            "ambiguous_transition_timing",
+            "unsupported_or_moving_content_residual"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            80,
+            90
+          ],
+          "review_strip": "candidate-001.ppm",
+          "review_frames": [
+            16,
+            30,
+            44,
+            58,
+            71,
+            85,
+            99
+          ]
+        },
+        {
+          "core": [
+            38,
+            40
+          ],
+          "window": [
+            28,
+            49
+          ],
+          "support_noise_gates": [
+            2.8,
+            5.6
+          ],
+          "endpoints_rms_8bit": 6.8386,
+          "shoulder_step_rms_8bit": 1.9998,
+          "fit_report": "candidate-002.json",
+          "status": "abstained",
+          "reasons": [
+            "moving_or_unstable_endplates",
+            "hard_cut_explains_window_too",
+            "ambiguous_transition_family",
+            "ambiguous_easing_or_family",
+            "ambiguous_transition_timing",
+            "unsupported_or_moving_content_residual"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            31,
+            47
+          ],
+          "review_strip": "candidate-002.ppm",
+          "review_frames": [
+            28,
+            32,
+            35,
+            38,
+            42,
+            46,
+            49
+          ]
+        },
+        {
+          "core": [
+            58,
+            90
+          ],
+          "window": [
+            54,
+            99
+          ],
+          "support_noise_gates": [
+            1.4,
+            2.8
+          ],
+          "endpoints_rms_8bit": 42.2405,
+          "shoulder_step_rms_8bit": 1.1273,
+          "fit_report": "candidate-003.json",
+          "status": "abstained",
+          "reasons": [
+            "ambiguous_easing_or_family",
+            "ambiguous_transition_timing"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            80,
+            90
+          ],
+          "review_strip": "candidate-003.ppm",
+          "review_frames": [
+            54,
+            62,
+            69,
+            76,
+            84,
+            92,
+            99
+          ]
+        },
+        {
+          "core": [
+            65,
+            70
+          ],
+          "window": [
+            55,
+            74
+          ],
+          "support_noise_gates": [
+            2.8
+          ],
+          "endpoints_rms_8bit": 7.6229,
+          "shoulder_step_rms_8bit": 1.8492,
+          "fit_report": "candidate-004.json",
+          "status": "abstained",
+          "reasons": [
+            "moving_or_unstable_endplates",
+            "ambiguous_easing_or_family",
+            "ambiguous_transition_timing",
+            "unsupported_or_moving_content_residual"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            60,
+            72
+          ],
+          "review_strip": "candidate-004.ppm",
+          "review_frames": [
+            55,
+            58,
+            61,
+            64,
+            68,
+            71,
+            74
+          ]
+        },
+        {
+          "core": [
+            100,
+            114
+          ],
+          "window": [
+            90,
+            118
+          ],
+          "support_noise_gates": [
+            0.7,
+            1.4
+          ],
+          "endpoints_rms_8bit": 8.8228,
+          "shoulder_step_rms_8bit": 0.5352,
+          "fit_report": "candidate-005.json",
+          "status": "abstained",
+          "reasons": [
+            "hard_cut_explains_window_too",
+            "ambiguous_transition_family",
+            "ambiguous_easing_or_family",
+            "ambiguous_transition_timing",
+            "unsupported_or_moving_content_residual"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            105,
+            114
+          ],
+          "review_strip": "candidate-005.ppm",
+          "review_frames": [
+            90,
+            95,
+            99,
+            104,
+            109,
+            113,
+            118
+          ]
+        },
+        {
+          "core": [
+            119,
+            178
+          ],
+          "window": [
+            114,
+            182
+          ],
+          "support_noise_gates": [
+            0.7
+          ],
+          "endpoints_rms_8bit": 29.5283,
+          "shoulder_step_rms_8bit": 0.596,
+          "fit_report": "candidate-006.json",
+          "status": "abstained",
+          "reasons": [
+            "too_few_mixed_frames_to_identify_ease",
+            "hard_cut_explains_window_too",
+            "ambiguous_transition_family",
+            "ambiguous_easing_or_family",
+            "ambiguous_transition_timing",
+            "unsupported_or_moving_content_residual"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            150,
+            152
+          ],
+          "review_strip": "candidate-006.ppm",
+          "review_frames": [
+            114,
+            125,
+            137,
+            148,
+            159,
+            171,
+            182
+          ]
+        },
+        {
+          "core": [
+            125,
+            130
+          ],
+          "window": [
+            120,
+            137
+          ],
+          "support_noise_gates": [
+            1.4
+          ],
+          "endpoints_rms_8bit": 12.8698,
+          "shoulder_step_rms_8bit": 0.9375,
+          "fit_report": "candidate-007.json",
+          "status": "abstained",
+          "reasons": [
+            "ambiguous_easing_or_family",
+            "ambiguous_transition_timing",
+            "unsupported_or_moving_content_residual"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            123,
+            133
+          ],
+          "review_strip": "candidate-007.ppm",
+          "review_frames": [
+            120,
+            123,
+            126,
+            128,
+            131,
+            134,
+            137
+          ]
+        },
+        {
+          "core": [
+            148,
+            160
+          ],
+          "window": [
+            138,
+            164
+          ],
+          "support_noise_gates": [
+            1.4
+          ],
+          "endpoints_rms_8bit": 28.1746,
+          "shoulder_step_rms_8bit": 1.0216,
+          "fit_report": "candidate-008.json",
+          "status": "abstained",
+          "reasons": [
+            "too_few_mixed_frames_to_identify_ease",
+            "hard_cut_explains_window_too",
+            "ambiguous_easing_or_family",
+            "unsupported_or_moving_content_residual"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            150,
+            152
+          ],
+          "review_strip": "candidate-008.ppm",
+          "review_frames": [
+            138,
+            142,
+            147,
+            151,
+            155,
+            160,
+            164
+          ]
+        },
+        {
+          "core": [
+            165,
+            173
+          ],
+          "window": [
+            160,
+            182
+          ],
+          "support_noise_gates": [
+            1.4
+          ],
+          "endpoints_rms_8bit": 13.6515,
+          "shoulder_step_rms_8bit": 1.0216,
+          "fit_report": "candidate-009.json",
+          "status": "abstained",
+          "reasons": [
+            "ambiguous_easing_or_family",
+            "ambiguous_transition_timing",
+            "unsupported_or_moving_content_residual"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            164,
+            179
+          ],
+          "review_strip": "candidate-009.ppm",
+          "review_frames": [
+            160,
+            164,
+            167,
+            171,
+            175,
+            178,
+            182
+          ]
+        }
+      ],
+      "nested_proposals_explained_by_fitted_model": [],
+      "limits": "Whole-clip scan actually decoded every frame, but nominates only multi-frame changes between two relatively stable, visually distinct plateaus. Continuous camera motion, dissolves embedded in motion, very low contrast, consecutive effects without holds, same endpoints, intervals longer than 106, or tiny local UI changes may not be nominated. Examine original playback; zero candidates does not mean zero edits. PPM strips approximate color and do not replace native-resolution playback. No audio processing."
+    },
+    "compact_zip_sha256": "2c16bd051cfc8e9bab4e7945e6429c4828c9144ffc0568e8be6e539aa30a3f7b",
+    "prior_visual_bug": "Fixed missing first frame f40 in the old generic 12-sample thinning. In current every hard-like candidate shows exact predecessor and candidate frame; supplemental sheets for >8 critical frames. Multiple events inside one group can be preserved via mixed keep/block decisions."
+  },
+  "case_continuous": {
+    "truth_scope": "Single original FourPeople sequence, no introduced cuts or transitions; genuine ordinary object/camera motion. 250 actual frames (file shorter than requested 320).",
+    "source_derivation": "ffmpeg -threads 1 -i FourPeople_1280x720_60.webm -an -filter_threads 1 -vf fps=25,scale=448:252 -frames:v 320 -c:v libx264 -threads 1 -crf 17 -pix_fmt yuv420p continuous.mp4",
+    "original_sha256": "1e4a5df7e67ae985370321cc2c91b8595f7e3433ad8ee1e84da7a26ff5254deb",
+    "derived_sha256": "e745ca7c3359b91ccc405c2ee287c507bb024a24876c4feafd96c797eeaaf953",
+    "index": {
+      "schema": "raven.timeline-evidence/v1",
+      "source_sha256": "e745ca7c3359b91ccc405c2ee287c507bb024a24876c4feafd96c797eeaaf953",
+      "frames": 250,
+      "cadence": "25",
+      "native_report_sha256": "71cb24ceaa45839769ad8148e06a23cc7eb2096104a46e5c47a4418201a5cbb5",
+      "gradual_report_sha256": "fe1bc5c5c9d408ffab8b453cb116c64586d74551ea640f2c26e25b1c8a41df0b",
+      "native_binary_sha256": "688d37fbfff11e9b2a2072d31216d3f9042653fcd87a5ea19dad5c4164f64636",
+      "source_geometry": [
+        448,
+        252
+      ],
+      "group_count": 3,
+      "picture_count": 3,
+      "picture_cell_geometry": [
+        192,
+        108
+      ],
+      "groups": [
+        {
+          "group": "G001",
+          "candidate_range": [
+            21,
+            80
+          ],
+          "review_window_inclusive": [
+            11,
+            89
+          ],
+          "evidence": [
+            {
+              "id": "T001",
+              "kind": "unknown_motion",
+              "range": [
+                21,
+                54
+              ],
+              "window": [
+                11,
+                57
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-001.json",
+              "reasons": [
+                "moving_or_unstable_endplates",
+                "hard_cut_explains_window_too",
+                "ambiguous_transition_family",
+                "ambiguous_easing_or_family",
+                "ambiguous_transition_timing",
+                "unsupported_or_moving_content_residual"
+              ]
+            },
+            {
+              "id": "T002",
+              "kind": "unknown_motion",
+              "range": [
+                58,
+                80
+              ],
+              "window": [
+                54,
+                84
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-002.json",
+              "reasons": [
+                "moving_or_unstable_endplates",
+                "ambiguous_transition_family",
+                "ambiguous_easing_or_family",
+                "ambiguous_transition_timing",
+                "unsupported_or_moving_content_residual"
+              ]
+            },
+            {
+              "id": "T003",
+              "kind": "unknown_motion",
+              "range": [
+                65,
+                70
+              ],
+              "window": [
+                55,
+                74
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-003.json",
+              "reasons": [
+                "moving_or_unstable_endplates",
+                "ambiguous_easing_or_family",
+                "ambiguous_transition_timing",
+                "unsupported_or_moving_content_residual"
+              ]
+            },
+            {
+              "id": "T004",
+              "kind": "unknown_motion",
+              "range": [
+                75,
+                80
+              ],
+              "window": [
+                70,
+                89
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-004.json",
+              "reasons": [
+                "moving_or_unstable_endplates",
+                "ambiguous_easing_or_family",
+                "ambiguous_transition_timing",
+                "unsupported_or_moving_content_residual"
+              ]
+            }
+          ],
+          "picture": "group-001.png",
+          "sampled_frames": [
+            17,
+            21,
+            31,
+            40,
+            50,
+            61,
+            70,
+            80,
+            84
+          ],
+          "additional_pictures": [],
+          "picture_sha256": "8f013bf1af67240d65315b8a63ca30f8963f74558e7774cdd5835fa16999d151"
+        },
+        {
+          "group": "G002",
+          "candidate_range": [
+            85,
+            163
+          ],
+          "review_window_inclusive": [
+            80,
+            169
+          ],
+          "evidence": [
+            {
+              "id": "T005",
+              "kind": "unknown_motion",
+              "range": [
+                85,
+                122
+              ],
+              "window": [
+                80,
+                127
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-005.json",
+              "reasons": [
+                "moving_or_unstable_endplates",
+                "hard_cut_explains_window_too",
+                "ambiguous_transition_family",
+                "ambiguous_easing_or_family",
+                "ambiguous_transition_timing",
+                "unsupported_or_moving_content_residual"
+              ]
+            },
+            {
+              "id": "T006",
+              "kind": "unknown_motion",
+              "range": [
+                95,
+                100
+              ],
+              "window": [
+                85,
+                109
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-006.json",
+              "reasons": [
+                "moving_or_unstable_endplates",
+                "ambiguous_transition_family",
+                "ambiguous_easing_or_family",
+                "ambiguous_transition_timing",
+                "unsupported_or_moving_content_residual"
+              ]
+            },
+            {
+              "id": "T007",
+              "kind": "unknown_motion",
+              "range": [
+                118,
+                120
+              ],
+              "window": [
+                108,
+                127
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-007.json",
+              "reasons": [
+                "moving_or_unstable_endplates",
+                "ambiguous_easing_or_family",
+                "ambiguous_transition_timing",
+                "unsupported_or_moving_content_residual"
+              ]
+            },
+            {
+              "id": "T008",
+              "kind": "unknown_motion",
+              "range": [
+                128,
+                130
+              ],
+              "window": [
+                120,
+                139
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-008.json",
+              "reasons": [
+                "moving_or_unstable_endplates",
+                "ambiguous_transition_family",
+                "ambiguous_easing_or_family",
+                "ambiguous_transition_timing",
+                "unsupported_or_moving_content_residual"
+              ]
+            },
+            {
+              "id": "T009",
+              "kind": "unknown_motion",
+              "range": [
+                128,
+                135
+              ],
+              "window": [
+                122,
+                139
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-009.json",
+              "reasons": [
+                "moving_or_unstable_endplates",
+                "ambiguous_transition_family",
+                "ambiguous_easing_or_family",
+                "ambiguous_transition_timing",
+                "unsupported_or_moving_content_residual"
+              ]
+            },
+            {
+              "id": "T010",
+              "kind": "unknown_motion",
+              "range": [
+                140,
+                143
+              ],
+              "window": [
+                135,
+                147
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-010.json",
+              "reasons": [
+                "moving_or_unstable_endplates",
+                "ambiguous_easing_or_family",
+                "ambiguous_transition_timing",
+                "unsupported_or_moving_content_residual"
+              ]
+            },
+            {
+              "id": "T011",
+              "kind": "unknown_motion",
+              "range": [
+                148,
+                163
+              ],
+              "window": [
+                143,
+                169
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-011.json",
+              "reasons": [
+                "moving_or_unstable_endplates",
+                "ambiguous_transition_family",
+                "ambiguous_easing_or_family",
+                "ambiguous_transition_timing",
+                "unsupported_or_moving_content_residual"
+              ]
+            }
+          ],
+          "picture": "group-002.png",
+          "sampled_frames": [
+            81,
+            85,
+            98,
+            111,
+            124,
+            137,
+            150,
+            163,
+            167
+          ],
+          "additional_pictures": [],
+          "picture_sha256": "56bbf4ca2cb6f2aee81881c183ff8dbdd63546a52de3674c7afc7e0345359373"
+        },
+        {
+          "group": "G003",
+          "candidate_range": [
+            170,
+            213
+          ],
+          "review_window_inclusive": [
+            163,
+            222
+          ],
+          "evidence": [
+            {
+              "id": "T012",
+              "kind": "unknown_motion",
+              "range": [
+                170,
+                213
+              ],
+              "window": [
+                163,
+                222
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-012.json",
+              "reasons": [
+                "moving_or_unstable_endplates",
+                "hard_cut_explains_window_too",
+                "ambiguous_transition_family",
+                "ambiguous_easing_or_family",
+                "ambiguous_transition_timing",
+                "unsupported_or_moving_content_residual"
+              ]
+            },
+            {
+              "id": "T013",
+              "kind": "unknown_motion",
+              "range": [
+                175,
+                178
+              ],
+              "window": [
+                165,
+                187
+              ],
+              "incoming_clip_transition": null,
+              "fit_report": "gradual/candidate-013.json",
+              "reasons": [
+                "moving_or_unstable_endplates",
+                "ambiguous_transition_family",
+                "ambiguous_easing_or_family",
+                "ambiguous_transition_timing",
+                "unsupported_or_moving_content_residual"
+              ]
+            }
+          ],
+          "picture": "group-003.png",
+          "sampled_frames": [
+            166,
+            170,
+            177,
+            184,
+            192,
+            199,
+            206,
+            213,
+            217
+          ],
+          "additional_pictures": [],
+          "picture_sha256": "b75b2a4b7fe454c4c1a07fac18e5edf7ffaeed0c8d84653a41dc244d65ac4881"
+        }
+      ],
+      "limits": "All frames decoded. Native suggestions and gradual fits have different failure modes and can disagree. Hard-looking frames inside a dissolve remain in the same review group. Groups are not ground truth and do not prove every edit was nominated. Review original picture, especially at uncertain boundaries. Alpha/audio/semantic layer identity not inferred."
+    },
+    "native": {
+      "audio": {
+        "analysis": "not_performed",
+        "stream_present": false
+      },
+      "clock": {
+        "basis": "decoded_video_pts_relative_to_first_frame",
+        "first_pts": 0,
+        "nominal_fps_only": true,
+        "non_uniform_intervals": false,
+        "time_base_den": 12800,
+        "time_base_num": 1
+      },
+      "contacts": [
+        {
+          "col": 0,
+          "frame": 125,
+          "row": 0,
+          "shot": 0,
+          "time_s": 5.0
+        }
+      ],
+      "cuts": [],
+      "duration_s": 10.0,
+      "fps": {
+        "den": 1,
+        "num": 25
+      },
+      "frames": 250,
+      "geometry": {
+        "basis": "coded_pixels",
+        "contact_transform_applied": false,
+        "display_transform_identity": true,
+        "sample_aspect_den": 1,
+        "sample_aspect_num": 1
+      },
+      "height": 252,
+      "non_cuts": [],
+      "pixel_format": "yuv420p",
+      "review_candidates": [],
+      "schema": "rav.inspect.v1",
+      "shots": [
+        {
+          "end_exclusive": 250,
+          "end_s": 10.0,
+          "representative_frame": 125,
+          "start_frame": 0,
+          "start_s": 0.0
+        }
+      ],
+      "video_stream_index": 0,
+      "warnings": [
+        "Heuristic hard boundaries only; gradients, dissolves and tiny overlay changes may not be editorial cuts. Returning cutaways of up to three frames are ambiguous."
+      ],
+      "width": 448
+    },
+    "gradual": {
+      "schema": "raven.transition-scan/v1",
+      "source_sha256": "e745ca7c3359b91ccc405c2ee287c507bb024a24876c4feafd96c797eeaaf953",
+      "frames_read": 250,
+      "cadence": "25",
+      "coverage": [
+        0,
+        250
+      ],
+      "source_geometry": [
+        448,
+        252
+      ],
+      "fit_helper_sha256": "fe60d0685e4dcfb3807c1051eea7486ec9d81d111aaa3fe9100ded5509d031c8",
+      "noise_gates_rms_8bit": [
+        0.35,
+        0.7,
+        1.4,
+        2.8,
+        5.6
+      ],
+      "candidate_count": 13,
+      "candidates": [
+        {
+          "core": [
+            21,
+            54
+          ],
+          "window": [
+            11,
+            57
+          ],
+          "support_noise_gates": [
+            1.4
+          ],
+          "endpoints_rms_8bit": 8.1503,
+          "shoulder_step_rms_8bit": 1.1487,
+          "fit_report": "candidate-001.json",
+          "status": "abstained",
+          "reasons": [
+            "moving_or_unstable_endplates",
+            "hard_cut_explains_window_too",
+            "ambiguous_transition_family",
+            "ambiguous_easing_or_family",
+            "ambiguous_transition_timing",
+            "unsupported_or_moving_content_residual"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            34,
+            55
+          ],
+          "review_strip": "candidate-001.ppm",
+          "review_frames": [
+            11,
+            19,
+            26,
+            34,
+            42,
+            49,
+            57
+          ]
+        },
+        {
+          "core": [
+            58,
+            80
+          ],
+          "window": [
+            54,
+            84
+          ],
+          "support_noise_gates": [
+            1.4
+          ],
+          "endpoints_rms_8bit": 9.053,
+          "shoulder_step_rms_8bit": 1.241,
+          "fit_report": "candidate-002.json",
+          "status": "abstained",
+          "reasons": [
+            "moving_or_unstable_endplates",
+            "ambiguous_transition_family",
+            "ambiguous_easing_or_family",
+            "ambiguous_transition_timing",
+            "unsupported_or_moving_content_residual"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            59,
+            82
+          ],
+          "review_strip": "candidate-002.ppm",
+          "review_frames": [
+            54,
+            59,
+            64,
+            69,
+            74,
+            79,
+            84
+          ]
+        },
+        {
+          "core": [
+            65,
+            70
+          ],
+          "window": [
+            55,
+            74
+          ],
+          "support_noise_gates": [
+            2.8
+          ],
+          "endpoints_rms_8bit": 7.6505,
+          "shoulder_step_rms_8bit": 1.8604,
+          "fit_report": "candidate-003.json",
+          "status": "abstained",
+          "reasons": [
+            "moving_or_unstable_endplates",
+            "ambiguous_easing_or_family",
+            "ambiguous_transition_timing",
+            "unsupported_or_moving_content_residual"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            60,
+            72
+          ],
+          "review_strip": "candidate-003.ppm",
+          "review_frames": [
+            55,
+            58,
+            61,
+            64,
+            68,
+            71,
+            74
+          ]
+        },
+        {
+          "core": [
+            75,
+            80
+          ],
+          "window": [
+            70,
+            89
+          ],
+          "support_noise_gates": [
+            2.8
+          ],
+          "endpoints_rms_8bit": 8.5114,
+          "shoulder_step_rms_8bit": 1.8604,
+          "fit_report": "candidate-004.json",
+          "status": "abstained",
+          "reasons": [
+            "moving_or_unstable_endplates",
+            "ambiguous_easing_or_family",
+            "ambiguous_transition_timing",
+            "unsupported_or_moving_content_residual"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            73,
+            87
+          ],
+          "review_strip": "candidate-004.ppm",
+          "review_frames": [
+            70,
+            73,
+            76,
+            80,
+            83,
+            86,
+            89
+          ]
+        },
+        {
+          "core": [
+            85,
+            122
+          ],
+          "window": [
+            80,
+            127
+          ],
+          "support_noise_gates": [
+            1.4
+          ],
+          "endpoints_rms_8bit": 8.6193,
+          "shoulder_step_rms_8bit": 1.241,
+          "fit_report": "candidate-005.json",
+          "status": "abstained",
+          "reasons": [
+            "moving_or_unstable_endplates",
+            "hard_cut_explains_window_too",
+            "ambiguous_transition_family",
+            "ambiguous_easing_or_family",
+            "ambiguous_transition_timing",
+            "unsupported_or_moving_content_residual"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            83,
+            125
+          ],
+          "review_strip": "candidate-005.ppm",
+          "review_frames": [
+            80,
+            88,
+            96,
+            104,
+            111,
+            119,
+            127
+          ]
+        },
+        {
+          "core": [
+            95,
+            100
+          ],
+          "window": [
+            85,
+            109
+          ],
+          "support_noise_gates": [
+            2.8
+          ],
+          "endpoints_rms_8bit": 9.0669,
+          "shoulder_step_rms_8bit": 1.5958,
+          "fit_report": "candidate-006.json",
+          "status": "abstained",
+          "reasons": [
+            "moving_or_unstable_endplates",
+            "ambiguous_transition_family",
+            "ambiguous_easing_or_family",
+            "ambiguous_transition_timing",
+            "unsupported_or_moving_content_residual"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            90,
+            107
+          ],
+          "review_strip": "candidate-006.ppm",
+          "review_frames": [
+            85,
+            89,
+            93,
+            97,
+            101,
+            105,
+            109
+          ]
+        },
+        {
+          "core": [
+            118,
+            120
+          ],
+          "window": [
+            108,
+            127
+          ],
+          "support_noise_gates": [
+            2.8
+          ],
+          "endpoints_rms_8bit": 7.7062,
+          "shoulder_step_rms_8bit": 1.8154,
+          "fit_report": "candidate-007.json",
+          "status": "abstained",
+          "reasons": [
+            "moving_or_unstable_endplates",
+            "ambiguous_easing_or_family",
+            "ambiguous_transition_timing",
+            "unsupported_or_moving_content_residual"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            111,
+            123
+          ],
+          "review_strip": "candidate-007.ppm",
+          "review_frames": [
+            108,
+            111,
+            114,
+            118,
+            121,
+            124,
+            127
+          ]
+        },
+        {
+          "core": [
+            128,
+            130
+          ],
+          "window": [
+            120,
+            139
+          ],
+          "support_noise_gates": [
+            2.8
+          ],
+          "endpoints_rms_8bit": 7.3581,
+          "shoulder_step_rms_8bit": 1.5269,
+          "fit_report": "candidate-008.json",
+          "status": "abstained",
+          "reasons": [
+            "moving_or_unstable_endplates",
+            "ambiguous_transition_family",
+            "ambiguous_easing_or_family",
+            "ambiguous_transition_timing",
+            "unsupported_or_moving_content_residual"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            125,
+            137
+          ],
+          "review_strip": "candidate-008.ppm",
+          "review_frames": [
+            120,
+            123,
+            126,
+            130,
+            133,
+            136,
+            139
+          ]
+        },
+        {
+          "core": [
+            128,
+            135
+          ],
+          "window": [
+            122,
+            139
+          ],
+          "support_noise_gates": [
+            1.4
+          ],
+          "endpoints_rms_8bit": 6.9892,
+          "shoulder_step_rms_8bit": 1.1424,
+          "fit_report": "candidate-009.json",
+          "status": "abstained",
+          "reasons": [
+            "moving_or_unstable_endplates",
+            "ambiguous_transition_family",
+            "ambiguous_easing_or_family",
+            "ambiguous_transition_timing",
+            "unsupported_or_moving_content_residual"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            126,
+            137
+          ],
+          "review_strip": "candidate-009.ppm",
+          "review_frames": [
+            122,
+            125,
+            128,
+            130,
+            133,
+            136,
+            139
+          ]
+        },
+        {
+          "core": [
+            140,
+            143
+          ],
+          "window": [
+            135,
+            147
+          ],
+          "support_noise_gates": [
+            1.4
+          ],
+          "endpoints_rms_8bit": 5.3666,
+          "shoulder_step_rms_8bit": 1.1424,
+          "fit_report": "candidate-010.json",
+          "status": "abstained",
+          "reasons": [
+            "moving_or_unstable_endplates",
+            "ambiguous_easing_or_family",
+            "ambiguous_transition_timing",
+            "unsupported_or_moving_content_residual"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            138,
+            145
+          ],
+          "review_strip": "candidate-010.ppm",
+          "review_frames": [
+            135,
+            137,
+            139,
+            141,
+            143,
+            145,
+            147
+          ]
+        },
+        {
+          "core": [
+            148,
+            163
+          ],
+          "window": [
+            143,
+            169
+          ],
+          "support_noise_gates": [
+            1.4
+          ],
+          "endpoints_rms_8bit": 6.9889,
+          "shoulder_step_rms_8bit": 0.9725,
+          "fit_report": "candidate-011.json",
+          "status": "abstained",
+          "reasons": [
+            "moving_or_unstable_endplates",
+            "ambiguous_transition_family",
+            "ambiguous_easing_or_family",
+            "ambiguous_transition_timing",
+            "unsupported_or_moving_content_residual"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            146,
+            167
+          ],
+          "review_strip": "candidate-011.ppm",
+          "review_frames": [
+            143,
+            147,
+            152,
+            156,
+            160,
+            165,
+            169
+          ]
+        },
+        {
+          "core": [
+            170,
+            213
+          ],
+          "window": [
+            163,
+            222
+          ],
+          "support_noise_gates": [
+            1.4
+          ],
+          "endpoints_rms_8bit": 7.3184,
+          "shoulder_step_rms_8bit": 0.9725,
+          "fit_report": "candidate-012.json",
+          "status": "abstained",
+          "reasons": [
+            "moving_or_unstable_endplates",
+            "hard_cut_explains_window_too",
+            "ambiguous_transition_family",
+            "ambiguous_easing_or_family",
+            "ambiguous_transition_timing",
+            "unsupported_or_moving_content_residual"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            166,
+            216
+          ],
+          "review_strip": "candidate-012.ppm",
+          "review_frames": [
+            163,
+            173,
+            183,
+            192,
+            202,
+            212,
+            222
+          ]
+        },
+        {
+          "core": [
+            175,
+            178
+          ],
+          "window": [
+            165,
+            187
+          ],
+          "support_noise_gates": [
+            2.8
+          ],
+          "endpoints_rms_8bit": 8.2424,
+          "shoulder_step_rms_8bit": 1.9034,
+          "fit_report": "candidate-013.json",
+          "status": "abstained",
+          "reasons": [
+            "moving_or_unstable_endplates",
+            "ambiguous_transition_family",
+            "ambiguous_easing_or_family",
+            "ambiguous_transition_timing",
+            "unsupported_or_moving_content_residual"
+          ],
+          "incoming_clip_transition": null,
+          "best_mixed_source_range": [
+            168,
+            184
+          ],
+          "review_strip": "candidate-013.ppm",
+          "review_frames": [
+            165,
+            169,
+            172,
+            176,
+            180,
+            183,
+            187
+          ]
+        }
+      ],
+      "nested_proposals_explained_by_fitted_model": [],
+      "limits": "Whole-clip scan actually decoded every frame, but nominates only multi-frame changes between two relatively stable, visually distinct plateaus. Continuous camera motion, dissolves embedded in motion, very low contrast, consecutive effects without holds, same endpoints, intervals longer than 106, or tiny local UI changes may not be nominated. Examine original playback; zero candidates does not mean zero edits. PPM strips approximate color and do not replace native-resolution playback. No audio processing."
+    },
+    "whole_pipeline_wall_seconds_observed": 2.6364
+  },
+  "interpretation": "A recovers all4 hard boundaries but produces11 noneditorial/misleading gradual proposals grouped into3 visual groups. B recovers 3 candidate hard boundaries only when transient return edges included; 9 ambiguous moving-plate proposals compacted into2 visual groups, no trustworthy gradual effect. Continuous C produces13 review-only motion proposals/3 visual groups, 0 false fits and 0 hard points. This is a negative stress case: reducing images does not prove every group is easy to decide. Native detector heuristics and stable-plate fitting are not general camera transition understanding."
+}

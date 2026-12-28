@@ -83,8 +83,8 @@ inline Json preview(const std::string &file, int frame,
                     const std::string &output,
                     std::optional<std::array<int,4>> crop = std::nullopt) {
   require(frame >= 0 && frame < 1000000, "preview frame outside allowed range");
-  auto dest = std::filesystem::path(output);
-  auto ext = dest.extension().string();
+  auto dest = ravio::from(output);
+  auto ext = ravio::to(dest.extension());
   for (auto &c : ext)
     c = char(std::tolower(static_cast<unsigned char>(c)));
   require(ext == ".png" || ext == ".ppm", "frame preview requires .png or .ppm");

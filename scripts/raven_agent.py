@@ -24,13 +24,30 @@ def require(ok, msg):
         raise ValueError(msg)
 
 
+def exit_detail(code, detail):
+    """Translate common loader failures without guessing missing library names."""
+    windows = {0xc0000135:"Windows loader could not find a required DLL.",
+               0xc000007b:"Windows loader rejected a DLL/executable (often a mismatched architecture).",
+               0xc0000142:"Windows loader could not initialize a required DLL."}
+    if code & 0xffffffff in windows:
+        note=windows[code & 0xffffffff]+" Use matching compiler/FFmpeg runtime DLLs on this agent's actual loader PATH."
+    elif any(item in detail.lower() for item in ("error while loading shared libraries","library not loaded","dyld[")):
+        note="Native runtime library loading failed; match the FFmpeg/optional font shared libraries to this binary."
+    elif "JSON_INCLUDE" in detail:
+        note="CMake could not find nlohmann/json development headers; install or point CMake at the existing header package."
+    elif any(k in detail for k in ("avcodec_LIBRARY","avformat_LIBRARY","avutil_LIBRARY","avcodec_INCLUDE","avformat_INCLUDE","avutil_INCLUDE")):
+        note="CMake needs FFmpeg development headers and matching avcodec/avformat/avutil libraries, not just a media CLI."
+    else:
+        note=""
+    return "\n".join(x for x in (note,detail) if x) or "No diagnostic text was returned; verify this executable and runtime."
+
 def run(binary, args, cwd=None, timeout=45, env=None):
     cmd = [str(binary), *map(str, args)]
     proc = subprocess.run(cmd, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                           stderr=subprocess.PIPE, text=True, errors="replace", timeout=timeout)
     if proc.returncode:
         detail = "\n".join(x for x in (proc.stdout.strip()[-1000:], proc.stderr.strip()[-1600:]) if x)
-        raise ValueError(f"{Path(binary).name} {args[0]} returned {proc.returncode}: {detail}")
+        raise ValueError(f"{Path(binary).name} {args[0]} returned {proc.returncode}: {exit_detail(proc.returncode,detail)}")
     return proc.stdout.strip()
 
 
@@ -69,7 +86,10 @@ def trusted_binary(value):
     if value is None:
         value = shutil.which("rav")
     require(value, "No Raven executable: build it and pass --binary /absolute/path/to/rav.")
-    result = Path(value).expanduser().resolve(strict=True)
+    try:
+        result=Path(value).expanduser().resolve(strict=True)
+    except FileNotFoundError as exc:
+        raise ValueError(f"Raven executable path not found: {value}. Use the actual binary path from a verified installation receipt.") from exc
     require(result.is_file() and os.access(result, os.X_OK), f"Not an executable file: {result}")
     return result
 
@@ -328,6 +348,8 @@ def diagnose(args):
             "commands": sorted(written), "detector_selftest":"passed",
             "capabilities":capabilities or "not_advertised",
             "edit_schema_has_transition":has_transition,"edit_schema_has_restore":has_restore,
+            "native_render_smoke_requested":bool(args.smoke),
+            "audio_edit_smoke":"not_run_no_compatible_aac_fixture" if "source" in schema["properties"].get("audio",{}).get("enum",[]) else "not_advertised",
             "media_smoke":smoke(exe,written,capabilities,has_transition,"--crop-px" in help_text,has_restore)
                           if args.smoke else "not_run"}
     return info
@@ -549,7 +571,11 @@ def local_install(args):
                        "transfer-transitions.py":["ffprobe"],
                        "cut-contact-windows.py":["ffmpeg","ffprobe"],
                        "review-to-plan.py":["ffprobe"],
-                       "crosscheck-cuts.py":["ffprobe","hyperframes"]}.items():
+                       "crosscheck-cuts.py":["ffprobe","hyperframes"],
+                       "import-svg.py":[],
+                       "propose-transitions.py":["ffmpeg","ffprobe"],
+                       "timeline-evidence.py":["ffmpeg","ffprobe"],
+                       "timeline-pack.py":[]}.items():
         installed=helper.parent/name
         optional[name]={"installed_script":str(installed) if installed.is_file() else None,
                         "checkout_script":str(source/"scripts"/name) if (source/"scripts"/name).is_file() else None,

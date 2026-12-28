@@ -1,6 +1,7 @@
 // Raven native edit primitives. Original implementation; decoded YUV420 planes
 // only.
 #pragma once
+#include "utf8_io.hpp"
 #include "native_media.hpp"
 #include "png_asset.hpp"
 #include "vector_asset.hpp"
@@ -374,7 +375,7 @@ inline ravvector::Raster vector_file(const std::filesystem::path &path,
 inline Image read_asset(const std::string &path, const AVCodecContext *d,
                         size_t remaining_pixels = 16777216U) {
   if (path.ends_with(".vector.json")) {
-    auto v = vector_file(path, remaining_pixels);
+    auto v = vector_file(ravio::from(path), remaining_pixels);
     RgbMatrix matrix(d);
     Image image{v.width, v.height, {}, false, true};
     size_t pixels = size_t(v.width) * v.height;
@@ -386,7 +387,7 @@ inline Image read_asset(const std::string &path, const AVCodecContext *d,
     }
     return image;
   }
-  std::ifstream in(path, std::ios::binary);
+  std::ifstream in(ravio::from(path), std::ios::binary);
   insist(bool(in), "cannot open raster asset");
   std::array<uint8_t, 8> head{};
   in.read(reinterpret_cast<char *>(head.data()), head.size());

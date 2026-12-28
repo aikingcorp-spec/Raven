@@ -41,7 +41,7 @@ valid shape-only asset.
 - `rect`: `x,y,width,height,fill`. `roundrect`: same plus `radius`, limited to half the shorter side automatically. `circle`: `cx,cy,radius,fill`.
 - Shape order is painter order. Rectangles use left/top inclusive and right/bottom exclusive sampling; circle boundary samples are included. Antialiasing uses the deterministic 4×4 midpoint coverage grid; source-over operates on straight RGBA with sufficient integer intermediate precision before each quantization. Transparent pixels have zero RGB.
 - Negative initial coordinates and off-canvas shapes clip predictably. No writing outside the allocated canvas. Shape geometry is in an RGB byte color space, not a linear-light, ICC-managed or HDR vector renderer.
-- `text`: `x,y,size,font,text,fill`, optional `direction` (`auto`, `ltr` or `rtl`). Size in pixels, x is the left-side glyph-run pen origin (not a centre or right anchor), y is **baseline**, positive down. Render only one horizontal line/run per text item. Split mixed scripts/directional runs into separately positioned nodes. No bidi paragraph layout, line wrapping, align/anchor magic, automatic font fallback, emoji bitmap font, vertical type or HTML/CSS. A missing glyph is an error; mixed strong scripts are rejected rather than silently guessed.
+- `text`: `x,y,size,font,text,fill`, optional `direction` (`auto`, `ltr` or `rtl`), `align` (`left` default, `center`, `right`) and `max_width`. Size in pixels; y is **baseline**, positive down. x anchors the **physical horizontal advance span**: left endpoint, midpoint or right endpoint, respectively, independent of logical RTL order. Default left preserves existing rendering. This is advance alignment, not ink-bound alignment. Render only one horizontal line/run per text item. Split mixed scripts/directional runs into separately positioned nodes. In particular, embedded decimal numerals in an RTL run and bidi control marks are refused; use a separate LTR numeral node rather than silently reversing digits. No bidi paragraph layout, automatic line wrapping, resizing, ellipsis, automatic font fallback, emoji bitmap font, vertical type or HTML/CSS. Optional max_width must be positive and at most 32768 px; its bound is the measured shaped horizontal advance (including spaces), not glyph ink overhang. If the measured advance exceeds it, the entire render fails before producing an asset. There is no automatic shrink or clipping to satisfy the width. A missing glyph is an error; mixed strong scripts are rejected rather than silently guessed.
 - Repeat font paths to reuse a face within one asset. Loaded font path is relative to the spec file's directory; absolute paths, escape paths and symlinks resolving outside that directory fail.
 - Canvas dimensions ≤8192 each, total ≤16,777,216 px. At most 4096 items and 200 million bounded raster-work units. Text line ≤16384 UTF-8 bytes, ≤8192 shaped glyphs per line, ≤65536 per asset; font bytes ≤32 MiB per file, ≤32 distinct faces / 96 MiB per asset. Host FreeType and HarfBuzz still process complex font files, so use trusted fonts; arithmetic/I/O limits are not a sandbox for an arbitrary malformed font.
 - The direct file CLI also enforces a 1 MiB spec cap and refuses overwriting existing output. The compositor caches distinct artwork under its separate layer allocation ceiling.
@@ -126,3 +126,47 @@ median 1.051s direct, 1.034s already-generated PAM (shared CPU and codec
 affect timing). The first run took 1.795s vs .747s. No claim of render
 throughput superiority on this workload. The generic Raven feature ships
 neither those VNBot fonts nor the footage.
+
+
+### Native button label re-edit: alignment is an explicit policy
+
+Example text shape (the surrounding button geometry is a separate native
+rounded rectangle):
+
+~~~json
+{"type":"text","x":68,"y":43,"align":"center","max_width":110,
+ "size":25.75,"font":"fonts/Regular.ttf","text":"Duyệt",
+ "fill":[253,255,254,255]}
+~~~
+
+Text measurement and rasterization share one HarfBuzz shaping procedure with
+the same font/size, script inference, direction, glyph advances and no
+hinting flags. Embedders with the optional text backend can call
+ravvector::advance_px(FontBook&, base_directory, text_shape), which reports
+the absolute full horizontal advance in pixels (26.6 fixed-point input).
+For an existing left-aligned label, a center anchor can be reconstructed
+without changing its original pixels: round the old x to 1/64px, then
+add ceil(advance * 32)/64. Right anchor adds the full advance. This
+reproduces the explicit font pen positioning; it does not discover CSS or
+infer layout policy from a single image.
+
+Independent actual fitted VNBot button test: Gửi at 25.75px had measured
+advance 43.84375px; replacing with Duyệt had advance 73.890625px. Both
+widths exactly matched independent Pillow RAQM using the same supplied
+font. The original left-positioned label converted to explicit center
+anchor x=67.921875px with byte-identical RGBA, and the new label retained
+that anchor; their ink midpoints differed from it by −0.422px and +0.078px.
+With a caller-selected max_width=110px, Đã duyệt (114.953125px), Xác nhận
+(117.359375px) and Duyệt báo giá hoàn chỉnh (318.40625px) **failed**
+instead of silently shrinking or clipping. A max_width exactly equal to
+the measured advance succeeded; 1/64px smaller failed. Six earlier
+legacy caption fixtures (including Arabic, negative x clipping, varying
+font sizes and Vietnamese) compared byte-identically before/after adding
+this behavior; converting those original positions to center policy also
+preserved the exact raster.
+
+Independent long Vietnamese and Arabic centered/right anchor comparisons
+against RAQM showed maximum bounding-edge error 1 px, with mask IoUs
+.8003–.9614 across the four cases. Glyph hinting/sample coverage differ;
+advance anchor does not imply the entire Web/OS typography stack is
+reproduced.

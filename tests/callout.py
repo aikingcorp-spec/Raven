@@ -72,6 +72,21 @@ def main():
             # Use the fitted editable vector, not a flattened screenshot.
             spec['shapes'][1]['text']='Mở'; target=T/'edited.vector.json'
             target.write_text(json.dumps(spec),encoding='utf8');cmd([rav,'vector',target,T/'edited.pam'])
+            outq=T/'guarded.vector.json';inp=T/'known-label.vector.json'
+            old_doc=json.loads(inp.read_text())
+            report=json.loads(cmd([rav,'relabel',inp,outq,'--from',text,'--to','Mở']).stdout)
+            got_doc=json.loads(outq.read_text());assert report['changed_json_pointer']=='/shapes/1/text'
+            assert report['preserved_baseline_px']==old_doc['shapes'][1]['y']
+            assert got_doc['shapes'][1]['text']=='Mở';got_doc['shapes'][1]['text']=text;assert got_doc==old_doc
+            assert cmd([rav,'relabel',inp,outq,'--from',text,'--to','Mở'],False).returncode
+            for kind in ('ambiguous','width','missing'):
+                recipe=json.loads(inp.read_text());node=recipe['shapes'][1]
+                if kind=='ambiguous':recipe['shapes'].append(node.copy())
+                if kind=='width':node['max_width']=80
+                path=T/(kind+'-guard.vector.json');path.write_text(json.dumps(recipe))
+                outpath=T/(kind+'-output.vector.json')
+                r=cmd([rav,'relabel',path,outpath,'--from',text if kind!='missing' else 'not present','--to','Mở cửa hàng mới, nhãn dài'],False)
+                assert r.returncode and not outpath.exists(),kind
             origShape=units(w,h,[p0,txt],T,rav)
             got=(T/'edited.pam').read_bytes().split(b'ENDHDR\n',1)[1]
             assert len(got)==len(origShape) and sum(u!=v for u,v in zip(got,origShape))>100

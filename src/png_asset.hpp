@@ -2,6 +2,7 @@
 // unprofiled or sRGB graphics are accepted. Not an animation, EXIF or ICC
 // interpreter.
 #pragma once
+#include "utf8_io.hpp"
 #include "native_media.hpp"
 #include <array>
 #include <memory>
@@ -32,7 +33,7 @@ struct Decoder {
   }
 };
 inline Raster decode(const std::string &path, size_t remaining) {
-  std::ifstream in(path, std::ios::binary | std::ios::ate);
+  std::ifstream in(ravio::from(path), std::ios::binary | std::ios::ate);
   auto length = in.tellg();
   require(length >= 8 && length <= 72 * 1024 * 1024,
           "PNG must be a local still of at most 72 MiB");

@@ -376,7 +376,8 @@ inline Fit pixels(const std::vector<uint8_t> &rgb, int w, int h,
 }
 inline Fit fit(const std::string &source, int ordinal, Rect roi,
                const std::filesystem::path &base, std::string text,
-               std::string font) {
+               std::string font, const std::string &align = "left",
+               double max_width = 0) {
   require(roi[2] >= 16 && roi[3] >= 14 && roi[2] <= 768 && roi[3] <= 384,
           "callout ROI must be 16..768 by 14..384 coded pixels");
   require(text.empty() == font.empty() && text.size() <= 256,
@@ -413,6 +414,32 @@ inline Fit fit(const std::string &source, int ordinal, Rect roi,
         std::vector<uint8_t> rgb(size_t(roi[2]) * roi[3] * 3);
         ravinspect::sample_rgb(f, rgb, roi[2], 0, 0, roi[2], roi[3], roi);
         out = pixels(rgb, roi[2], roi[3], base, text, font);
+#ifdef RAV_VECTOR_TEXT
+        if (!out.asset.is_null() && !text.empty()) {
+          auto &label = out.asset.at("shapes").at(1);
+          ravvector::FontBook book;
+          double advance = ravvector::advance_px(book, base, label);
+          out.evidence["observed_text_advance_px"] = advance;
+          out.evidence["replacement_anchor_policy"] = align;
+          if (max_width > 0 && advance > max_width) {
+            out.evidence["status"] = "abstained";
+            out.evidence["reason"] =
+                "observed run already exceeds caller maximum width";
+            out.asset = nullptr;
+          } else {
+            double shift = align == "center"
+                               ? std::ceil(advance * 32.) / 64.
+                               : (align == "right" ? advance : 0.);
+            label["x"] = label.at("x").get<double>() + shift;
+            label["align"] = align;
+            if (max_width > 0)
+              label["max_width"] = max_width;
+          }
+        }
+#else
+        (void)align;
+        (void)max_width;
+#endif
         out.evidence["source_frame"] = ordinal;
         out.evidence["source_pts"] = f->best_effort_timestamp;
         out.evidence["time_base"] = {media.v->time_base.num,

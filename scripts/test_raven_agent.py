@@ -126,6 +126,17 @@ class AgentIntegrationTests(unittest.TestCase):
         self.assertIn("absent cmake", out["error"])
         self.assert_no_installer_side_effects()
 
+    def test_loader_error_messages_without_fake_platform_claim(self):
+        import importlib.util
+        spec=importlib.util.spec_from_file_location("raven_helper",HELPER)
+        mod=importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        self.assertIn("could not find a required DLL",mod.exit_detail(0xc0000135,""))
+        self.assertIn("mismatched architecture",mod.exit_detail(-1073741701,""))
+        self.assertIn("runtime library loading failed",mod.exit_detail(127,"error while loading shared libraries: libavcodec.so"))
+        self.assertIn("nlohmann/json",mod.exit_detail(1,"Could not find JSON_INCLUDE"))
+        self.assertIn("development headers",mod.exit_detail(1,"Could not find avcodec_LIBRARY"))
+
     def test_non_cmake_no_build_or_install(self):
         out = self.install("--cmake", sys.executable)
         self.assertIn("3.20+", out["error"])

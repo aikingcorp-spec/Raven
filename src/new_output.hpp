@@ -1,4 +1,5 @@
 #pragma once
+#include "utf8_io.hpp"
 #include <atomic>
 #include <chrono>
 #include <filesystem>
@@ -10,6 +11,8 @@ class NewOutput {
   std::filesystem::path dest_, dir_, temp_;
 
 public:
+  explicit NewOutput(const char *p) : NewOutput(ravio::from(p)) {}
+  explicit NewOutput(const std::string &p) : NewOutput(ravio::from(p)) {}
   explicit NewOutput(std::filesystem::path dest) : dest_(std::move(dest)) {
     namespace fs = std::filesystem;
     if (fs::symlink_status(dest_).type() != fs::file_type::not_found)

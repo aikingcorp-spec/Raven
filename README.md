@@ -2,6 +2,8 @@
 
 [Native edit/inspection workflow](docs/EDITING.md) · [Machine-readable schema](schemas/edit-v1.json) · [Agent skill](skills/raven/SKILL.md) · [Measured tracking benchmark](benchmarks/results/track-linux.json)
 
+[Reproducible engineering evidence](docs/PROOF.md) · [Current source-to-replacement editing contract](docs/EDITING.md)
+
 Linux-first experiment in recovering editable motion from finished videos. One C++20 CLI links FFmpeg directly. It samples decoded YUV planes to infer solid horizontal wipes and isolated luminance cuts, serializes the animation, and paints measured keyframes or animated rectangles into a target video. CPU only. No browser, Python runtime, model server or intermediate PNG sequence.
 
 ## Native editing path (0.2)
@@ -58,7 +60,7 @@ The source media remains external. Keyframes store frame, coverage fraction and 
 
 ## Scope
 
-For rendering, use trusted local CFR inputs of constant even size, 8-bit yuv420p. Legacy renders and stamps pass through the FFmpeg-selected audio stream if AAC (or accept no audio); other tracks are not preserved. Source A/V offsets are applied at mux precision, not rounded to a full video frame. For progressive delivery, append `--faststart`. Compose is explicitly silent. Output is H.264 MP4, veryfast CRF 18. No subtitle or chapter preservation. Rotated/mirrored inputs are refused for rendering; normalize them first. Mixed sample aspect ratios are rejected. The inspector can analyze VFR and other native pixel formats, subject to documented limits. Match input and project fps. The analyzer samples up to 240 columns by 36 rows per frame and stores column summaries for the duration of the clip. Designed for short clips. Analysis and export are separate passes. There is no full-resolution layer solver. Similar colored backgrounds can skew the edge, and plain flashes, dissolves, vertical wipes or wipes without a fully covered frame can be missed.
+For rendering, use trusted local CFR inputs of constant even size, 8-bit yuv420p. Legacy renders and stamps pass through the FFmpeg-selected audio stream if AAC (or accept no audio); other tracks are not preserved. Source A/V offsets are applied at mux precision, not rounded to a full video frame. For progressive delivery, append `--faststart`. Compose is **muted by default**; set `"audio":"source"` for [verified AAC-LC trims and crossfades](docs/EDITING.md#source-audio-in-a-multi-clip-edit) on supported media. Output is H.264 MP4, veryfast CRF 18. No subtitle or chapter preservation. Rotated/mirrored inputs are refused for rendering; normalize them first. Mixed sample aspect ratios are rejected. The inspector can analyze VFR and other native pixel formats, subject to documented limits. Match input and project fps. The analyzer samples up to 240 columns by 36 rows per frame and stores column summaries for the duration of the clip. Designed for short clips. Analysis and export are separate passes. There is no full-resolution layer solver. Similar colored backgrounds can skew the edge, and plain flashes, dissolves, vertical wipes or wipes without a fully covered frame can be missed.
 
 ## Engineering direction
 

@@ -1,6 +1,7 @@
 // Hard-cut edit decision list, optional keyframed layers. All sources resolve
 // under the plan directory.
 #pragma once
+#include "compose_audio.hpp"
 #include "plate_reader.hpp"
 #include "resample.hpp"
 #include "restore.hpp"
@@ -25,12 +26,13 @@ struct Plan {
   int frames;
   std::vector<Clip> clips;
   std::vector<Layer> layers;
+  bool source_audio = false;
 };
 inline std::filesystem::path asset_path(const std::filesystem::path &root,
                                         const Json &value) {
   namespace fs = std::filesystem;
   auto s = value.get<std::string>();
-  fs::path p(s);
+  auto p = ravio::from(s);
   insist(!s.empty() && s.find('\0') == std::string::npos && !p.is_absolute() &&
              !p.has_root_name(),
          "expected a project-relative asset path");
@@ -42,15 +44,15 @@ inline std::filesystem::path asset_path(const std::filesystem::path &root,
 }
 inline Plan plan(const std::string &file) {
   namespace fs = std::filesystem;
-  auto j = Json::parse(std::ifstream(file));
+  auto j = Json::parse(std::ifstream(ravio::from(file)));
   ravtrack::fields(j, {"schema", "fps", "audio", "clips", "layers"}, "plan");
-  auto root = fs::canonical(file).parent_path();
+  auto root = fs::canonical(ravio::from(file)).parent_path();
   insist(j.at("schema") == "raven.edit/v1", "expected raven.edit/v1");
   auto fps = j.at("fps").get<double>();
   insist(std::isfinite(fps) && fps > 0 && fps <= 240, "invalid fps");
-  insist(j.value("audio", std::string("mute")) == "mute",
-         "composition currently supports audio=mute only");
-  Plan p{fps, 0, {}, {}};
+  auto audio = j.value("audio", std::string("mute"));
+  insist(audio == "mute" || audio == "source", "audio must be mute or source");
+  Plan p{fps, 0, {}, {}, audio == "source"};
   const auto &clips = j.at("clips");
   insist(clips.is_array() && !clips.empty() && clips.size() <= 512,
          "plan requires 1..512 clips");
@@ -121,7 +123,7 @@ inline Stats render_impl(const Plan &p, const std::string &output,
   int at = 0;
   {
     Media dest;
-    dest.open(p.clips[0].file.string().c_str());
+    dest.open(ravio::to(p.clips[0].file).c_str());
     dest.audio = nullptr;
     insist(std::abs(av_q2d(dest.fps) - p.fps) < .0001,
            "clip/plan fps mismatch");
@@ -133,7 +135,7 @@ inline Stats render_impl(const Plan &p, const std::string &output,
       auto &im = cache[l.asset];
       if (!im) {
         im = std::make_shared<ravtrack::Image>(
-            ravtrack::read_asset(l.asset.string(), dest.dec, remaining));
+            ravtrack::read_asset(ravio::to(l.asset), dest.dec, remaining));
         remaining -= im->pixels.size();
       }
       insist(!l.restore || im->alpha_declared,
@@ -141,7 +143,27 @@ inline Stats render_impl(const Plan &p, const std::string &output,
              "asset); RGB luminance is not alpha");
       images.push_back(im);
     }
-    dest.output(result.path().string().c_str(), false, faststart);
+    std::unique_ptr<ravaudio::Mixer> mixer;
+    if (p.source_audio) {
+      mixer = std::make_unique<ravaudio::Mixer>();
+      std::vector<ravaudio::Clip> timeline;
+      int next = 0;
+      for (auto &c : p.clips) {
+        next -= c.transition.frames;
+        int end = next + c.end - c.start;
+        timeline.push_back(
+            {c.file, c.start, c.end, next, end, c.transition.frames});
+        next = end;
+      }
+      mixer->prepare(std::move(timeline), dest.fps, p.frames);
+      stats.audio_rate = mixer->rate;
+      stats.audio_channels = mixer->channels;
+      stats.audio_samples = mixer->total;
+    }
+    dest.output(ravio::to(result.path()).c_str(), false, faststart,
+                mixer ? mixer->encoder : nullptr);
+    if (mixer)
+      mixer->bind(dest.out, dest.oa);
     std::map<fs::path, int> furthest;
     for (const auto &clip : p.clips)
       furthest[clip.file] = std::max(furthest[clip.file], clip.start);
@@ -190,6 +212,10 @@ inline Stats render_impl(const Plan &p, const std::string &output,
             ravtrack::stamp(f, *images[l], b, opacity);
         }
       }
+      if (mixer) {
+        Timer audio_clock(profiled ? &stats.audio_ns : nullptr);
+        mixer->advance_frame(at);
+      }
       Timer elapsed(profiled ? &stats.encode_ns : nullptr);
       f->pts = at++;
       f->pict_type = AV_PICTURE_TYPE_NONE;
@@ -223,6 +249,10 @@ inline Stats render_impl(const Plan &p, const std::string &output,
       }
     }
     insist(at == p.frames, "output length mismatch");
+    if (mixer) {
+      Timer audio_clock(profiled ? &stats.audio_ns : nullptr);
+      mixer->finish();
+    }
     {
       Timer elapsed(profiled ? &stats.encode_ns : nullptr);
       dest.encode(nullptr);

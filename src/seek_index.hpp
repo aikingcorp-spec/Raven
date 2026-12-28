@@ -97,7 +97,7 @@ inline std::optional<Index> inspect(const std::filesystem::path &source,
       std::filesystem::file_size(source) > 512ULL * 1024 * 1024)
     return {};
   Media m;
-  m.open(source.string().c_str());
+  m.open(ravio::to(source).c_str());
   auto *c = m.v->codecpar;
   if (m.v->nb_frames < 1 || m.v->nb_frames > 1000000 ||
       furthest < m.v->nb_frames / 16 || c->codec_id != AV_CODEC_ID_H264 ||
