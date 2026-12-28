@@ -55,7 +55,7 @@ def source(name, count, index, timebase, start):
 
 def labels(name):
     data = run("ffmpeg", "-v", "error", "-nostdin", "-threads", "1", "-i", name,
-               "-map", "0:v:0", "-vsync", "0", "-filter_threads", "1", "-f", "rawvideo",
+               "-map", "0:v:0", "-fps_mode", "passthrough", "-filter_threads", "1", "-f", "rawvideo",
                "-pix_fmt", "gray", "-").stdout
     area = W * H
     check(len(data) % area == 0, "incomplete decoded output frame")
@@ -81,7 +81,7 @@ def anomaly(name, filt):
     codec = (["libx264", "-g", "73", "-bf", "0", "-enc_time_base", "1:90000",
               "-video_track_timescale", "90000"] if name.endswith(".mp4") else ["ffv1"])
     run("ffmpeg", "-v", "error", "-nostdin", "-y", "-threads", "1", "-i", "a.mp4",
-        "-vf", filt, "-vsync", "passthrough", "-an", "-c:v", *codec, "-threads", "1", name)
+        "-vf", filt, "-fps_mode", "passthrough", "-an", "-c:v", *codec, "-threads", "1", name)
 
 
 def case(binary, require_index=False):
@@ -124,6 +124,37 @@ def case(binary, require_index=False):
         index_witness = {"indexed":observed, "linear":ctrl, "decoded_frame_sha256": d1}
         print(f"PASS verified indexed runs={observed['indexed_runs']}, decoded "
               f"{observed['decoded_frames']} vs {ctrl['decoded_frames']} frames; full output pixels identical")
+
+    # The visible overlay uses output time, not source time; most source indices
+    # above are hundreds of frames ahead. Every input is gray, so a saturated red
+    # patch is an independent observation of the authored layer, not a label.
+    Path("marker.ppm").write_bytes(b"P6\n4 4\n255\n" + bytes([255, 0, 0]) * 16)
+    decorated = json.loads(Path("edit.json").read_text())
+    def box(x): return [x, .65, .15, .20]
+    def key(i, x): return {"frame": i, "box": box(x), "ease": "hold"}
+    decorated["layers"] = [{"asset": "marker.ppm", "segments": [
+        {"keys": [key(3, .08), key(10, .62), key(11, .62)]},
+        {"keys": [key(26, .33), key(40, .33)]}]}]
+    Path("decorated.json").write_text(json.dumps(decorated), encoding="utf-8")
+    run(binary, "compose", "decorated.json", "decorated.mp4")
+    rgb = run("ffmpeg", "-v", "error", "-threads", "1", "-i", "decorated.mp4", "-map", "0:v:0",
+              "-fps_mode", "passthrough", "-filter_threads", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-").stdout
+    area = W * H
+    check(len(rgb) == len(expected) * area * 3, "wrong decorated frame count")
+    for i in range(len(expected)):
+        frame = rgb[i*area*3:(i+1)*area*3]
+        red = [n for n in range(area) if frame[n*3] > 150 and frame[n*3] - frame[n*3+1] > 100
+               and frame[n*3] - frame[n*3+2] > 100]
+        x = .08 if 3<=i<10 else .62 if 10<=i<=11 else .33 if 26<=i<=40 else None
+        if x is None:
+            check(not red, f"red layer in hidden gap at output frame {i}")
+        else:
+            check(len(red) > 50, f"red layer missing at output frame {i}")
+            cx=sum(n % W + .5 for n in red)/len(red); cy=sum(n // W + .5 for n in red)/len(red)
+            check(abs(cx-W*(x+.075)) < 3 and abs(cy-H*.75) < 3,
+                  f"wrong layer location at global frame {i}: {cx}, {cy}")
+    check(labels("decorated.mp4") == expected, "overlay changed source-frame selection")
+    print(f"PASS global-time layer independently decoded on all {len(expected)} reordered output frames, hold/gap/endpoints")
 
     bad = {}
     for tag, ext, filt in [("gap-mkv", ".mkv", "select='not(eq(n,80))'"),

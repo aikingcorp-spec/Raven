@@ -112,7 +112,7 @@ def run_suite(binary):
     reject("EDL past duration: no partial file", "compose", f, "short.mp4", output="short.mp4")
 
     legacy = dump("legacy.json", {"version": 1, "fps": 30, "wipes": [], "rects": [], "cut_candidates": []})
-    ff("-i", "base.mp4", "-vf", "select='not(eq(n,14))'", "-vsync", "vfr", "-an",
+    ff("-i", "base.mp4", "-vf", "select='not(eq(n,14))'", "-fps_mode", "vfr", "-an",
        "-c:v", "libx264", "-threads", "1", "-pix_fmt", "yuv420p", "vfr.mp4")
     pts = [float(f["best_effort_timestamp_time"]) for f in json.loads(command(
         "ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",

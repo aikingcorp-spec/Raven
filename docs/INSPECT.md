@@ -33,3 +33,41 @@ Tiny input magnifies startup. On the long clip, the resident ratio is **1.28×**
 ## Upstream research, not a vendored RAV service
 
 Original native implementation. At [HyperFrames f02db133](https://github.com/heygen-com/hyperframes/tree/f02db1338e9a4c9ead4dd6132cd2658b6555841c), the [local cut detector](https://github.com/heygen-com/hyperframes/blob/f02db1338e9a4c9ead4dd6132cd2658b6555841c/packages/cli/src/measure/cuts.ts) uses grayscale scene signatures and neighborhood changes; [curve analysis](https://github.com/heygen-com/hyperframes/blob/f02db1338e9a4c9ead4dd6132cd2658b6555841c/packages/cli/src/measure/curve.ts) measures ROI geometry/easing; [frame diff](https://github.com/heygen-com/hyperframes/blob/f02db1338e9a4c9ead4dd6132cd2658b6555841c/packages/cli/src/measure/diff.ts) checks corresponding frames and weak tiles. The [RAV workflow](https://github.com/heygen-com/hyperframes/blob/f02db1338e9a4c9ead4dd6132cd2658b6555841c/skills/reverse-any-video/SKILL.md) and [Pro session bootstrap](https://github.com/heygen-com/hyperframes/blob/f02db1338e9a4c9ead4dd6132cd2658b6555841c/packages/cli/src/commands/reverse/start.ts) are distinct from the local public measurement commands. The project's [Apache-2.0 license](https://github.com/heygen-com/hyperframes/blob/f02db1338e9a4c9ead4dd6132cd2658b6555841c/LICENSE) does not automatically cover third-party assets or hosted service access.
+
+## What an editor should do with a borderline result
+
+1. Start with `cuts` (conservative automatic hard boundaries) and `non_cuts` (a transient return can also be a very short intentional cutaway). A cut's `signal` distinguishes a global color change from a distributed layout change.
+2. Inspect `review_candidates` separately. Up to 24 windows are ranked by relative change versus the surrounding decoded frames. These are **not calibrated probabilities**. A `relative_change_below_cut_gate` is *not* auto-split. A `hard_candidate_or_exposure` is already present among cuts and might be changing light, not a new shot.
+3. Look at the **actual before / on / after pictures**, not only the scores. Example, with installed `rav` and FFmpeg (no network, Python packages, or cloud accounts):
+   ```sh
+   python3 scripts/cut-contact-windows.py ref.mp4 review-new --native /path/to/rav --include-hard
+   # Or specify just the frames the editor wants to check:
+   python3 scripts/cut-contact-windows.py ref.mp4 review-selected --frames 41,97,140
+   ```
+   Read the PNGs with `index.json`. Columns are frame offsets **−8, −2, −1, 0, +2, +8**; the **fourth** is the proposed first frame. A blank post-EOF cell is marked null. Stable animation inside the same scene is usually not a cut. If the six samples are insufficient, play the actual excerpt or abstain. There is no automatic audio analysis: `audio.stream_present` only says whether a stream exists, not whether it contains audible material.
+4. Optional independently installed, public `hyperframes@0.10.80`:
+   ```sh
+   python3 scripts/crosscheck-cuts.py ref.mp4 cross-new.json --rav /path/to/rav --hyperframes /path/to/hyperframes
+   python3 scripts/cut-contact-windows.py ref.mp4 cross-review-new --report cross-new.json --include-hard
+   ```
+   Native frame-vs-HF comparison refuses variable/intermittent video timestamps, different extents/rates or multiple video streams. Each tool processes the same local bytes; SHA-256 ties the two reports and optional sheet to the clip. Agreement is **not** correctness: both previously miscalled a shared exposure change in C. A union is a **review list**, not an EDL.
+5. Only after visual adjudication use trusted shot edges to seed and trim an independent component track. A correct cut says nothing about the identity of an element, its precise opacity, transforms, or easing. Verify rendered positions **inside** each shot before trusting the transfer.
+
+### Evidence by task, not one headline
+
+Exact frame matches; entries are **TP / FP / FN**, not a perceptual score. None of these tests involves protected music.
+
+| Corpus / protocol | Native | Public HF 0.10.80 | Interpretation |
+| --- | --- | --- | --- |
+| Promo A, first→after development | 4/3/1 → 5/0/0 | 5/0/0 | Tuning clip, not blind |
+| Motion B, v2 blind→after v4 | 4/1/0 → 4/0/0 | 4/0/0 | Do not report tuned result as blind |
+| Same-palette C, v4 blind; subsequently v5 | 2/3/2 | 4/2/0 | HF recovered more of the actual edits |
+| Three new ordinary procedural layouts, **calibration** | 12/0/0 | 6/0/6 | Not unseen data |
+| Three new procedural layouts, withheld seeds/shape mapping | 11/1/1 | 6/0/6 | One generator, not three separate commercial projects |
+| Real mounted VNBot UI film D, 506 frames, predictions sealed before EDL | 4/0/0 | 4/1/0 | Single newly edited film. HF's extra at frame 284 was a headline easing in |
+
+[Source fixture hashes, raw predictions & blind visual observations](../benchmarks/results/inspect). On D, a fresh Sol 6.2 Low reviewer and a fresh High reviewer both classified 8/8 **preselected** strip centers correctly (4 true cuts / 4 non-cuts). They did not have to discover which windows to inspect. The same film was used for one tracker subclip; do not count it as an independent second production.
+
+Current v6 **resident**, 7 interleaved pairs after warmup: Raven / public HF **0.055 / 0.303s** on the six-second clip, **2.530 / 3.692s** on the 60s 1080p clip, **0.658 / 1.085s** on the actual 506-frame vertical promo. No contacts or visual agent included. These are different run dates/loads from the earlier v2 row; do not infer a version-to-version speed gain from their ratios. [Raw times, hashes and individual cut outputs](../benchmarks/results/inspect/resident-v6.json).
+
+Reproduce layout samples with `python3 tests/inspect_layout_corpus.py NEW_CORPUS` and `python3 tests/inspect_score_corpus.py NEW_CORPUS /path/to/rav out.json --hyperframes /path/to/hyperframes`. This generator uses Pillow and the Debian DejaVu Sans path; it is **not** required to use Raven. Additional regression: `tests/inspect_clock.py` (B-frame presentation order, rotation/SAR warnings, long-held VFR frame, duplicated PTS), `tests/inspect_crosscheck.py`, and `tests/inspect_contacts.py` (actual before/after pixel reads, source binding, no overwrites).

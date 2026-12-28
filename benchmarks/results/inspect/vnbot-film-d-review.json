@@ -1,0 +1,104 @@
+{
+  "protocol": "506-frame genuine VNBot mounted-app film, whole-file detectors frozen before labels. EDL revealed after separate low-effort reviewer judged 8 preselected strips (all hard candidates in union + 3 chosen controls), 6 sampled frames per row. Not a free search by agent, no general model ranking. The follow-coordinate benchmark D is a derived subclip of the same project, not another independent asset.",
+  "source_sha256": "9be23f8642b1f7cc7848b69461f4ea3fde801159b195c31b4703931c64f0a560",
+  "frames": 506,
+  "reference": "VNBot-Sen-Bao-Gia.mp4",
+  "raven_header_git_blob": "fe77284ed504c4fe996d2a95b0e812ca40ebd167",
+  "native_harness_sha256": "f48544fade57dac671696dd3a520bbffed5cbd2d9a180137943a146b584ba953",
+  "ground_truth": [
+    88,
+    181,
+    278,
+    400
+  ],
+  "source_of_truth": "author EDL start frames; dark fourth-shot headline/workspace ease-in around 284 confirmed not an edit",
+  "raven": [
+    88,
+    181,
+    278,
+    400
+  ],
+  "hyperframes_0_10_80": [
+    88,
+    181,
+    278,
+    284,
+    400
+  ],
+  "png_review_sha256": {
+    "page-01.png": "ede8b7fd48e5588803e52d32b4b1fac18efa91f2e5ef5f1a1602103876b6ddcc",
+    "page-02.png": "597f3fbd1fab83adf54677c7cd1cfdbc4e778517c92cd77a9ea0984f6fd568a1"
+  },
+  "sol_6_2_low": {
+    "elapsed_s": 9,
+    "timer_scope": "reported read-and-review work, attachment excluded",
+    "rows": [
+      {
+        "row_id": "R01",
+        "frame": 88,
+        "verdict": "hard_cut",
+        "observed": "cream to dark question"
+      },
+      {
+        "row_id": "R02",
+        "frame": 181,
+        "verdict": "hard_cut",
+        "observed": "dark to lime lookup"
+      },
+      {
+        "row_id": "R03",
+        "frame": 400,
+        "verdict": "hard_cut",
+        "observed": "draft to pink approval"
+      },
+      {
+        "row_id": "R04",
+        "frame": 284,
+        "verdict": "no_cut",
+        "observed": "same dark draft"
+      },
+      {
+        "row_id": "R05",
+        "frame": 318,
+        "verdict": "no_cut",
+        "observed": "same dialog"
+      },
+      {
+        "row_id": "R06",
+        "frame": 278,
+        "verdict": "hard_cut",
+        "observed": "lime price to dark draft"
+      },
+      {
+        "row_id": "R07",
+        "frame": 48,
+        "verdict": "no_cut",
+        "observed": "same cream mascot"
+      },
+      {
+        "row_id": "R08",
+        "frame": 450,
+        "verdict": "no_cut",
+        "observed": "same pink approval with logo fade"
+      }
+    ],
+    "selected_window_accuracy": 8,
+    "window_count": 8
+  },
+  "sol_6_2_high": {
+    "elapsed_s": 6,
+    "timer_scope": "reported read-and-review, setup excluded; not an inference-latency benchmark",
+    "selected_window_accuracy": 8,
+    "window_count": 8,
+    "verdicts_by_row": {
+      "R01": "hard_cut",
+      "R02": "hard_cut",
+      "R03": "hard_cut",
+      "R04": "no_cut",
+      "R05": "no_cut",
+      "R06": "hard_cut",
+      "R07": "no_cut",
+      "R08": "no_cut"
+    }
+  }
+}

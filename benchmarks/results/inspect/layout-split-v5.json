@@ -1,0 +1,224 @@
+{
+  "protocol": "Six original 203-frame 480x270 24fps local motions. Three calibration seeds inspected, then rule and hash frozen; last three withheld seeds with modified mapping scored once. One generator/style family, not natural footage or commercial parity. Exact 0-frame tolerance. Reproducible with tests/inspect_layout_corpus.py.",
+  "native_header_git_blob": "c0614506d8c1a096c175802a793264c5a7c4b468",
+  "native_test_cli_sha256": "78b55057d3b3e9ca4c214b33a527e4071c11e0773d057d7acc0bd4c338f8d527",
+  "public_hyperframes": "0.10.80 measure cuts",
+  "results": [
+    {
+      "id": "natural-337",
+      "split": "calibrate",
+      "hard": [
+        35,
+        81,
+        134,
+        161
+      ],
+      "pulses": [
+        21,
+        107,
+        150
+      ],
+      "sha256": "c59c0878be74d493a35744e9b98cc3c539a56fade116b2ec6d3e9f20a5b4adf3",
+      "raven": [
+        35,
+        81,
+        134,
+        161
+      ],
+      "hyperframes": [
+        134,
+        161
+      ],
+      "raven_counts": {
+        "TP": 4,
+        "FP": 0,
+        "FN": 0
+      },
+      "hf_counts": {
+        "TP": 2,
+        "FP": 0,
+        "FN": 2
+      }
+    },
+    {
+      "id": "natural-441",
+      "split": "calibrate",
+      "hard": [
+        34,
+        88,
+        135,
+        165
+      ],
+      "pulses": [
+        20,
+        111,
+        148
+      ],
+      "sha256": "02201c3bc5b5ca66f7871fb11c5c67bc81cdcff5d4535c2ac05cad6c6743e59a",
+      "raven": [
+        34,
+        88,
+        135,
+        165
+      ],
+      "hyperframes": [
+        135,
+        165
+      ],
+      "raven_counts": {
+        "TP": 4,
+        "FP": 0,
+        "FN": 0
+      },
+      "hf_counts": {
+        "TP": 2,
+        "FP": 0,
+        "FN": 2
+      }
+    },
+    {
+      "id": "natural-113",
+      "split": "calibrate",
+      "hard": [
+        32,
+        84,
+        131,
+        161
+      ],
+      "pulses": [
+        20,
+        107,
+        150
+      ],
+      "sha256": "cb7b8a560171d1a1e18e9a8451df089fb6e6be1825f9d9e2a54a6ed248c05af4",
+      "raven": [
+        32,
+        84,
+        131,
+        161
+      ],
+      "hyperframes": [
+        131,
+        161
+      ],
+      "raven_counts": {
+        "TP": 4,
+        "FP": 0,
+        "FN": 0
+      },
+      "hf_counts": {
+        "TP": 2,
+        "FP": 0,
+        "FN": 2
+      }
+    },
+    {
+      "id": "natural-819",
+      "split": "holdout",
+      "hard": [
+        37,
+        87,
+        128,
+        165
+      ],
+      "pulses": [
+        17,
+        104,
+        147
+      ],
+      "sha256": "0972de8b68bd6bbba73ee34ad108b6101bee1672fcdf4dbea19496017d7b20b5",
+      "raven": [
+        37,
+        128,
+        130,
+        165
+      ],
+      "hyperframes": [
+        128,
+        165
+      ],
+      "raven_counts": {
+        "TP": 3,
+        "FP": 1,
+        "FN": 1
+      },
+      "hf_counts": {
+        "TP": 2,
+        "FP": 0,
+        "FN": 2
+      }
+    },
+    {
+      "id": "natural-1013",
+      "split": "holdout",
+      "hard": [
+        39,
+        86,
+        131,
+        166
+      ],
+      "pulses": [
+        22,
+        108,
+        145
+      ],
+      "sha256": "86ea29bf949802e744c1fa8d5ac55bfdc65dadbd10b8b290b3bd50a8a3f2ea17",
+      "raven": [
+        39,
+        86,
+        131,
+        166
+      ],
+      "hyperframes": [
+        131,
+        166
+      ],
+      "raven_counts": {
+        "TP": 4,
+        "FP": 0,
+        "FN": 0
+      },
+      "hf_counts": {
+        "TP": 2,
+        "FP": 0,
+        "FN": 2
+      }
+    },
+    {
+      "id": "natural-3517",
+      "split": "holdout",
+      "hard": [
+        39,
+        84,
+        135,
+        175
+      ],
+      "pulses": [
+        21,
+        106,
+        151
+      ],
+      "sha256": "57cbe2fcc77ea433e0c679a0a5f6b47ea9d735ee42562e3c050ba1abb9c6cad3",
+      "raven": [
+        39,
+        84,
+        135,
+        175
+      ],
+      "hyperframes": [
+        135,
+        175
+      ],
+      "raven_counts": {
+        "TP": 4,
+        "FP": 0,
+        "FN": 0
+      },
+      "hf_counts": {
+        "TP": 2,
+        "FP": 0,
+        "FN": 2
+      }
+    }
+  ]
+}

@@ -1,7 +1,7 @@
 // Native editorial cut inspector, intentionally independent implementation.
 // Reference (concept, not copied source): HeyGen HyperFrames measure/cuts.ts
 // https://github.com/heygen-com/hyperframes/blob/f02db1338e9a4c9ead4dd6132cd2658b6555841c/packages/cli/src/measure/cuts.ts
-// Uses Raven's Media decoder: include after struct Media, at global scope.
+// Uses the shared native Media decoder with relaxed input rules for inspection only.
 #pragma once
 #include "native_media.hpp"
 #include "new_output.hpp"
@@ -122,22 +122,86 @@ inline bool widespread(const Sig& a,const Sig& b) {
   }
   return std::count_if(bins.begin(),bins.end(),[](int n){return n>=4;})>=5;
 }
+// Coarse spatial structure, resilient to whole-frame exposure changes and subpixel camera drift.
+// Compare signed tile luminance and local detail separately after centering; constant-color
+// images have no usable structure and are not evidence of correspondence.
+struct Layout {
+  std::array<double,32> light{},detail{};
+};
+inline Layout layout(const Sig& s) {
+  Layout l{};
+  for(int y=0;y<sh;++y)for(int x=0;x<sw;++x){
+    int k=(y*4/sh)*8+x*8/sw;
+    const auto& p=s[y*sw+x];l.light[k]+=p[0];
+    if(x&&y){
+      auto q=s[y*sw+x-1],r=s[(y-1)*sw+x];
+      l.detail[k]+=std::abs(int(p[0])-q[0])+std::abs(int(p[0])-r[0]);
+    }
+  }
+  for(int gy=0;gy<4;++gy)for(int gx=0;gx<8;++gx){
+    int k=gy*8+gx;const int rows=((gy+1)*sh+3)/4-(gy*sh+3)/4; // ceil endpoints
+    l.light[k]/=rows*(sw/8);l.detail[k]/=rows*(sw/8);
+  }
+  return l;
+}
+inline double correlation(const std::array<double,32>& a,const std::array<double,32>& b) {
+  double ax=0,bx=0,aa=0,bb=0,ab=0;for(int i=0;i<32;i++){ax+=a[i];bx+=b[i];aa+=a[i]*a[i];bb+=b[i]*b[i];ab+=a[i]*b[i];}
+  double va=aa-ax*ax/32.,vb=bb-bx*bx/32.;
+  if(va<32.||vb<32.)return -2.;
+  return std::clamp((ab-ax*bx/32.)/std::sqrt(va*vb),-1.,1.);
+}
+
+inline bool layout_edit(const Sig& a,const Sig& b,const Delta& d) {
+  // A new slide can have the same paper background and very little changed ink.
+  // A merely appearing badge normally adds (or removes) ink in one region only.
+  int pos=0,neg=0;std::array<unsigned,32> bins{},energy{};
+  for(int i=0;i<cells;++i){
+    int dy=int(b[i][0])-a[i][0];pos+=std::max(0,dy-5);neg+=std::max(0,-dy-5);
+    int tile=((i/sw)*4/sh)*8+(i%sw)*8/sw;
+    if(std::abs(dy)>9)++bins[tile];
+    energy[tile]+=std::max(0,std::abs(dy)-5);
+  }
+  if(std::min(pos,neg)<.22*(pos+neg) || pos+neg==0) return false;
+  int ntiles=0,rows=0,cols=0;
+  for(int j=0;j<32;j++)if(bins[j]>=2){++ntiles;rows|=1<<(j/8);cols|=1<<(j%8);}
+  auto pop=[](int n){int k=0;while(n){n&=n-1;++k;}return k;};
+  // Do not promote one animated widget merely because compression/noise also touches distant tiles.
+  if(ntiles<7||pop(rows)<3||pop(cols)<4||*std::max_element(energy.begin(),energy.end())>(pos+neg)/3.)return false;
+  auto l=layout(a),r=layout(b);double light=correlation(l.light,r.light),detail=correlation(l.detail,r.detail);
+  return light>=-1 && detail>=-1 && light<.76 && detail<.76 && d.coverage>=.025;
+}
 struct Sample {int i; Sig sig; Delta d;};
 struct Timeline {
   // Keep the symmetric noise window plus a small transient-return window. RAM does not grow with frames.
   std::deque<Sample> ring;
   int next=1,last=-1;
-  J cuts=J::array(),non=J::array(); double rate;
+  J cuts=J::array(),non=J::array();
+  // Top bounded review signals, not automatic cuts or probabilities.
+  std::vector<std::pair<double,J>> review; double rate;
   explicit Timeline(double fps):rate(fps){}
   const Sample& at(int n) const {return ring.at(size_t(n-ring.front().i));}
   static double r3(double n){return std::round(n*1000.)/1000.;}
   J event(int i,const Delta& d,const char* kind) const {
     return {{"frame",i},{"time_s",i/rate},{"kind",kind},{"delta_yuv",r3(d.score)},{"changed_fraction",r3(d.coverage)}};
   }
+  void propose_review(int i,const Delta& d,const char* why,double z,double noise,double layout_corr) {
+    auto q=event(i,d,why);
+    q["local_baseline_yuv"]=r3(noise);q["local_spike_score"]=r3(z);
+    if(layout_corr>=-1.)q["tile_layout_correlation"]=r3(layout_corr);
+    double priority=std::min(100.,z)+std::min(8.,d.score/10.);
+    if(review.size()>=24){
+      auto weakest=std::min_element(review.begin(),review.end(),[](const auto& a,const auto& b){return a.first<b.first;});
+      if(weakest->first>=priority)return;
+      *weakest={priority,std::move(q)};
+    }else review.emplace_back(priority,std::move(q));
+  }
   void evaluate(int i) {
     const Delta d=at(i).d;
-    const bool cut_size=d.score>=8.0 && (d.coverage>=.20 ||
+    const bool large=d.score>=8.0 && (d.coverage>=.20 ||
       (d.coverage>=.09 && widespread(at(i-1).sig,at(i).sig)));
+    const bool subtle=!large && d.score>=2.5 && d.coverage>=.025 &&
+      layout_edit(at(i-1).sig,at(i).sig,d);
+    const bool cut_size=large||subtle;
     const bool possible_flash=d.score>=4.0 &&
       (flat_extreme(at(i).sig)||flat_extreme(at(i-1).sig));
     if(!cut_size && !possible_flash) return;
@@ -146,7 +210,20 @@ struct Timeline {
       if(k!=i) env.push_back(at(k).d.score);
     std::sort(env.begin(),env.end());
     const double floor=env.empty()?0.:env[env.size()/2];
-    if(d.score<(cut_size?3.1:3.5)*floor+(cut_size?4.:2.)) return;
+    // A relative score is useful on busy moving footage where an absolute-ratio gate
+    // can miss a cut. It nominates a narrow review window; it never adds an automatic cut.
+    std::vector<double> deviations;deviations.reserve(env.size());
+    for(auto v:env)deviations.push_back(std::abs(v-floor));
+    std::sort(deviations.begin(),deviations.end());
+    double mad=deviations.empty()?0.:deviations[deviations.size()/2];
+    double z=(d.score-floor)/(1.+1.4826*mad);
+    if(d.score<(subtle?3.8:cut_size?3.1:3.5)*floor+(subtle?1.65:cut_size?4.:2.)){
+      if(large && z>=3.5 && widespread(at(i-1).sig,at(i).sig)){
+        auto l=layout(at(i-1).sig),r=layout(at(i).sig);
+        propose_review(i,d,"relative_change_below_cut_gate",z,floor,correlation(l.light,r.light));
+      }
+      return;
+    }
     // If the source returns after a brief excursion, keep evidence of both edges,
     // but do not manufacture two editorial scenes. A true short cutaway is ambiguous.
     for(int dur=1;dur<=3;++dur) {
@@ -163,11 +240,15 @@ struct Timeline {
           distance(at(start-1).sig,at(i).sig).score<=std::max(3.,d.score*.16)) return;
     }
     if(!cut_size) return;
-    if(!cuts.empty()) {
-      const auto& prev=cuts.back();
-      if(i-prev.at("frame").get<int>()<=3 && prev.at("delta_yuv").get<double>()>d.score*2.5 &&
-         same_exposed_layout(at(i-1).sig,at(i).sig)) {
-        non.push_back(event(i,d,"post_cut_exposure"));return;
+    if(!cuts.empty() && i-cuts.back().at("frame").get<int>()<=4) {
+      const auto& old=at(i-1).sig;const auto& cur=at(i).sig;
+      auto l=layout(old),r=layout(cur);const double detail=correlation(l.detail,r.detail);
+      const bool exposure_shape=same_exposed_layout(old,cur,.90) || detail>.91 || (correlation(l.light,r.light)>.90 && detail>.78);
+      if(exposure_shape){
+        auto [shift,resid]=light_shift(old,cur);
+        if(std::abs(shift)>=4 && resid<=std::max(3.,.34*std::abs(shift))){
+          non.push_back(event(i,d,"post_cut_exposure"));return;
+        }
       }
     }
     // A brief unipolar illumination pulse changes brightness while preserving edges.
@@ -193,7 +274,19 @@ struct Timeline {
       const double side=distance(at(i-2).sig,at(i+1).sig).score;
       if(side<d.score*.45) {non.push_back(event(i,d,"short_motion"));return;}
     }
-    cuts.push_back(event(i,d,"hard_cut_candidate"));
+    // Two highly correlated coarse layouts with almost one-way global luminance
+    // movement can be the same scene under exposure. Keep the hard candidate, but
+    // flag it for the agent's before/after verification rather than asserting truth.
+    if(large && d.coverage>.15){
+      auto l=layout(at(i-1).sig),r=layout(at(i).sig);
+      double lc=correlation(l.light,r.light),tc=correlation(l.detail,r.detail);
+      if(lc>.90 && tc>.80){
+        unsigned pos=0,neg=0;
+        for(int k=0;k<cells;++k){int dy=int(at(i).sig[k][0])-at(i-1).sig[k][0];pos+=std::max(0,dy-4);neg+=std::max(0,-dy-4);}
+        if(pos+neg>cells && std::min(pos,neg)<.16*(pos+neg))propose_review(i,d,"hard_candidate_or_exposure",z,floor,lc);
+      }
+    }
+    auto e=event(i,d,"hard_cut_candidate");e["signal"]=subtle?"distributed_layout_change":"global_color_change";cuts.push_back(std::move(e));
   }
   void process(bool eof) {
     while(next<=last&&(eof||last-next>=7)){
@@ -241,11 +334,12 @@ inline J inspect_file(const std::string& source,const std::string& contact_dir={
     hdr|=f->color_trc==AVCOL_TRC_SMPTE2084||f->color_trc==AVCOL_TRC_ARIB_STD_B67;
     t.add(signature(v));
   },INT_MAX,false);t.process(true);
+  if(t.cuts.size()+t.non.size()>max_report_events)throw std::runtime_error("inspect: more than 20,000 events; split into shorter excerpts");
   auto seconds=[&](int n){return double((static_cast<long double>(pts.at(size_t(n)))-pts.front())*tick);};
   const double final_duration=last_duration>0?last_duration*tick:(pts.size()>1?seconds(m.count-1)-seconds(m.count-2):1./rate);
   const double duration=seconds(m.count-1)+final_duration;
   bool irregular=false;
-  for(int i=2;i<m.count;++i)if(pts[i]-pts[i-1]!=pts[1]-pts[0]){irregular=true;break;}
+  for(int i=2;i<m.count;++i)if(uint64_t(pts[i])-uint64_t(pts[i-1])!=uint64_t(pts[1])-uint64_t(pts[0])){irregular=true;break;}
   for(J* es:{&t.cuts,&t.non})for(auto& e:*es){
     e["time_s"]=seconds(e.at("frame").get<int>());
     if(e.contains("return_frame"))e["return_time_s"]=seconds(e["return_frame"].get<int>());
@@ -260,7 +354,11 @@ inline J inspect_file(const std::string& source,const std::string& contact_dir={
     unstable.emplace_back(i,n.value("return_frame",i+1)); // return frame itself is stable
   }
   auto stable_center=[&](int a,int b){
-    int n=a+(b-a)/2;
+    // Choose by elapsed presentation time, *not* by index when a shot is VFR.
+    double start=seconds(a),finish=b<m.count?seconds(b):duration;
+    const double center=start+(finish-start)*.5;int left=a,right=b;
+    while(left<right){int mid=left+(right-left)/2;if(seconds(mid)<=center+1e-12)left=mid+1;else right=mid;}
+    int n=std::clamp(left-1,a,b-1);
     auto it=std::upper_bound(unstable.begin(),unstable.end(),std::pair<int,int>{n,INT_MAX});
     if(it!=unstable.begin()){
       auto [lo,hi]=*std::prev(it);
@@ -285,6 +383,18 @@ inline J inspect_file(const std::string& source,const std::string& contact_dir={
     {"duration_s",duration},{"pixel_format",format},{"clock",{{"basis","decoded_video_pts_relative_to_first_frame"},{"time_base_num",m.v->time_base.num},{"time_base_den",m.v->time_base.den},{"first_pts",pts.front()},{"nominal_fps_only",true},{"non_uniform_intervals",irregular}}},{"cuts",std::move(t.cuts)},{"non_cuts",std::move(t.non)},
     {"shots",std::move(shots)},{"contacts",std::move(contacts)},
     {"warnings",J::array({"Heuristic hard boundaries only; gradients, dissolves and tiny overlay changes may not be editorial cuts. Returning cutaways of up to three frames are ambiguous."})}};
+  std::sort(t.review.begin(),t.review.end(),[](const auto& a,const auto& b){
+    if(a.first!=b.first)return a.first>b.first;
+    return a.second.at("frame").template get<int>()<b.second.at("frame").template get<int>();
+  });
+  J review=J::array();for(auto& ranked:t.review){
+    auto &e=ranked.second;int n=e.at("frame").get<int>();e["time_s"]=seconds(n);
+    e["window_inclusive"]={std::max(0,n-2),std::min(m.count-1,n+2)};
+    review.push_back(std::move(e));
+  }
+  result["review_candidates"]=std::move(review);result["video_stream_index"]=m.v->index;
+  result["audio"]={{"stream_present",m.audio!=nullptr},{"analysis","not_performed"}};
+  if(m.audio)result["audio"]["selected_codec"]=avcodec_get_name(m.audio->codecpar->codec_id);
   auto sar=m.sample_aspect();
   result["geometry"]={{"basis","coded_pixels"},{"sample_aspect_num",sar.num},{"sample_aspect_den",sar.den},
       {"display_transform_identity",m.identity_display()},{"contact_transform_applied",false}};

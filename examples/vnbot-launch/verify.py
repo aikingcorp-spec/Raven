@@ -7,7 +7,7 @@ from render_native import OUT,CUT,FPS,probe
 W,H=1280,720
 def read_frames(file,seq):
  seq=sorted(set(seq));filter='select='+('+'.join('eq(n\\,%d)'%n for n in seq))
- raw=sp.check_output(['ffmpeg','-loglevel','error','-threads','2','-i',str(file),'-vf',filter,'-vsync','0','-f','rawvideo','-pix_fmt','rgb24','-threads','1','pipe:1'])
+ raw=sp.check_output(['ffmpeg','-loglevel','error','-threads','2','-i',str(file),'-vf',filter,'-fps_mode','passthrough','-f','rawvideo','-pix_fmt','rgb24','-threads','1','pipe:1'])
  ary=np.frombuffer(raw,np.uint8).reshape((len(seq),H,W,3))
  return {n:a for n,a in zip(seq,ary)}
 def im(x):return Image.fromarray(x)
