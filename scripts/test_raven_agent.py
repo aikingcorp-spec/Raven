@@ -83,6 +83,60 @@ class AgentIntegrationTests(unittest.TestCase):
         self.call("connect", "--skills-root", self.root, "--skill", source, ok=False)
         self.assertEqual(list(self.root.iterdir()), [])
 
+    def install(self, *extra, source=None, build=None, prefix=None, env=None, ok=False):
+        return self.call("install", "--source", source or HERE.parent,
+                         "--build-dir", build or self.root / "build path",
+                         "--prefix", prefix or self.root / "install path", *extra, ok=ok, env=env)
+
+    def assert_no_installer_side_effects(self):
+        self.assertEqual(list(self.root.iterdir()), [])
+
+    def test_missing_cmake_no_build_or_install(self):
+        out = self.install("--cmake", self.root / "absent cmake")
+        self.assertIn("absent cmake", out["error"])
+        self.assert_no_installer_side_effects()
+
+    def test_non_cmake_no_build_or_install(self):
+        out = self.install("--cmake", sys.executable)
+        self.assertIn("3.20+", out["error"])
+        self.assert_no_installer_side_effects()
+
+    def test_missing_source_no_fallback(self):
+        self.install(source=self.root, ok=False)
+        self.assert_no_installer_side_effects()
+
+    def test_existing_install_not_touched(self):
+        prefix = self.root / "install path"
+        prefix.mkdir()
+        old = prefix / "existing.txt"
+        old.write_bytes(b"keep the previous installation")
+        out = self.install(prefix=prefix)
+        self.assertIn("already exists", out["error"])
+        self.assertEqual(old.read_bytes(), b"keep the previous installation")
+        self.assertFalse((self.root / "build path").exists())
+
+    def test_same_build_and_prefix_refused(self):
+        both = self.root / "both"
+        out = self.install(build=both, prefix=both)
+        self.assertIn("separate", out["error"])
+        self.assert_no_installer_side_effects()
+
+    def test_dangling_install_link_refused(self):
+        path = self.root / "install link"
+        try:
+            path.symlink_to(self.root / "nonexistent", target_is_directory=True)
+        except OSError as err:
+            self.skipTest(str(err))
+        out = self.install(prefix=path)
+        self.assertIn("already exists", out["error"])
+        self.assertTrue(path.is_symlink())
+        self.assertFalse((self.root / "nonexistent").exists())
+
+    def test_no_implicit_parent_creation(self):
+        out = self.install(build=self.root / "not here" / "build")
+        self.assertIn("not here", out["error"])
+        self.assert_no_installer_side_effects()
+
 
 if __name__ == "__main__":
     unittest.main()

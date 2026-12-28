@@ -85,6 +85,13 @@ constexpr const char* raven_edit_schema=R"RAVEN({
           },
           "segments": {
             "$ref": "#/$defs/segments"
+          },
+          "sampling": {
+            "enum": [
+              "nearest",
+              "quality"
+            ],
+            "description": "Default nearest; quality uses area minification, bilinear enlargement and premultiplied alpha."
           }
         }
       }

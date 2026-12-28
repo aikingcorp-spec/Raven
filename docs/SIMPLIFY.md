@@ -19,3 +19,12 @@ To rerun independent sampling, gap/easing/opacity cases and decoded-pixel equali
 ```sh
 python3 tests/simplify.py ./build/rav --keep /tmp/raven-simplify-test
 ```
+
+## What the bound buys
+
+For initial editorial work try **0.75 source pixels / 0.01 opacity**, not as a perceptual guarantee. For a crisp logo/UI outline compare real frames, then reduce tolerance or retain the input when exactness matters.
+
+- Smooth 300-key synthetic move: 25 keys, compact JSON 43,843→4,211 bytes; observed maximum 0.734 px edge and 0.005983 opacity.
+- Constant gapped witness: 29→4 keys, all 32 decoded rendered YUV frames were byte-identical (SHA-256 `95784c3f81c04e65a294101789bf4025922a7aba23b538d6864dde26bc7f2ff0`).
+- Actual unmarked VNBot B component: **127→106 keys**, compact JSON 43,153→36,564 bytes (15.3% fewer); max edge deviation 0.701 px on the native 640×360 canvas. In separate H.264 renders with the same transparent/opaque calibration decal, 29/144 decoded frames were identical. Mean absolute YUV code difference 0.364/255; 0.625% of samples differed by >4; **worst individual sample difference: 166**. No universal 10× compression or byte-identical visual output.
+- Byte comparisons use identical minified serialization. Raven's pretty JSON output can be larger than a minified source.

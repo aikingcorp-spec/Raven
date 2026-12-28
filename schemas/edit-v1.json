@@ -83,6 +83,13 @@
           },
           "segments": {
             "$ref": "#/$defs/segments"
+          },
+          "sampling": {
+            "enum": [
+              "nearest",
+              "quality"
+            ],
+            "description": "Default nearest; quality uses area minification, bilinear enlargement and premultiplied alpha."
           }
         }
       }

@@ -1,6 +1,7 @@
 // Hard-cut edit decision list, optional keyframed layers. All sources resolve
 // under the plan directory.
 #pragma once
+#include "resample.hpp"
 #include "seek_index.hpp"
 #include "track.hpp"
 #include <memory>
@@ -13,6 +14,7 @@ struct Clip {
 struct Layer {
   std::filesystem::path asset;
   ravtrack::Project track;
+  bool quality = false;
 };
 struct Plan {
   double fps;
@@ -60,7 +62,7 @@ inline Plan plan(const std::string &file) {
   const auto &layers = j.value("layers", Json::array());
   insist(layers.is_array() && layers.size() <= 64, "invalid layers");
   for (const auto &l : layers) {
-    ravtrack::fields(l, {"track", "asset", "segments"}, "layer");
+    ravtrack::fields(l, {"track", "asset", "segments", "sampling"}, "layer");
     insist(l.contains("track") != l.contains("segments"),
            "layer needs track or inline segments, not both");
     Json tj = l.contains("track")
@@ -72,7 +74,11 @@ inline Plan plan(const std::string &file) {
     auto t = ravtrack::parse(tj);
     insist(t.frames == p.frames && std::abs(t.fps - p.fps) < .0001,
            "layer timing mismatch");
-    p.layers.push_back({asset_path(root, l.at("asset")), std::move(t)});
+    auto sampling = l.value("sampling", std::string("nearest"));
+    insist(sampling == "nearest" || sampling == "quality",
+           "sampling must be nearest or quality");
+    p.layers.push_back(
+        {asset_path(root, l.at("asset")), std::move(t), sampling == "quality"});
   }
   return p;
 }
@@ -95,6 +101,7 @@ inline Stats render_impl(const Plan &p, const std::string &output,
     std::map<fs::path, std::shared_ptr<ravtrack::Image>> cache;
     std::vector<std::shared_ptr<ravtrack::Image>> images;
     size_t remaining = 32U * 1024 * 1024;
+    std::vector<ravresample::Cache> scales(p.layers.size());
     for (const auto &l : p.layers) {
       auto &im = cache[l.asset];
       if (!im) {
@@ -165,7 +172,10 @@ inline Stats render_impl(const Plan &p, const std::string &output,
                 check(av_frame_make_writable(f));
                 writable = true;
               }
-              ravtrack::stamp(f, *images[l], b, opacity);
+              if (p.layers[l].quality)
+                scales[l].apply(f, *images[l], b, opacity);
+              else
+                ravtrack::stamp(f, *images[l], b, opacity);
             }
             f->pts = at++;
             f->pict_type = AV_PICTURE_TYPE_NONE;

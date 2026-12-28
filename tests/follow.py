@@ -3,7 +3,7 @@
 python3 tests/follow.py /path/to/rav [--keep DIR] [--seed 20261229]
 Requires Python 3 and ffmpeg with libx264; only stdlib is imported.
 """
-import argparse, json, math, pathlib, random, statistics, subprocess, tempfile, time
+import argparse, json, math, pathlib, random, statistics, subprocess, sys, tempfile, time
 
 def card(w,h,seed,low=False):
     rng=random.Random(seed); lo,hi=(99,119) if low else (52,207)
@@ -148,10 +148,14 @@ def main():
     ap.add_argument('--box', nargs=4,type=float);ap.add_argument('--keep',type=pathlib.Path)
     ap.add_argument('--seed',type=int,default=20261229);args=ap.parse_args()
     if args.opencv:
+        if args.output and pathlib.Path(args.output).exists():ap.error('output exists; choose a new filename')
         if not (args.input and args.output and args.box):ap.error('--opencv requires --input --output --box X Y W H')
         opencv_baseline(args.opencv,args.input,args.output,args.box);return
     if not args.rav:ap.error('provide the path to rav')
-    scratch=tempfile.TemporaryDirectory();folder=args.keep or pathlib.Path(scratch.name);folder.mkdir(parents=True,exist_ok=True)
+    scratch=tempfile.TemporaryDirectory();folder=pathlib.Path(scratch.name)
+    if args.keep:
+        args.keep.mkdir(parents=True,exist_ok=True);folder=pathlib.Path(tempfile.mkdtemp(prefix='follow-',dir=args.keep))
+        print(f'fixtures: {folder}',file=sys.stderr)
     records=[run(str(pathlib.Path(args.rav).resolve()),folder,case,args.seed+i*327 if i else args.seed,start)
              for i,(case,start) in enumerate([('low-ui',4),('edge-return',0),('ambiguity',0),('flat',0),('chroma-ui',0)])]
     print(json.dumps(records,indent=2),flush=True)

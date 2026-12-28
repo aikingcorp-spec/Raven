@@ -2,7 +2,7 @@
 """Original, deterministic simplify oracle. Python stdlib and ffmpeg with libx264.
 python3 tests/simplify.py ./build/rav [--keep DIR]
 """
-import argparse, bisect, hashlib, json, math, pathlib, random, subprocess, tempfile, time
+import argparse, bisect, hashlib, json, math, pathlib, random, subprocess, sys, tempfile, time
 
 def sample(seg,n):
     keys=seg['keys'];idx=bisect.bisect_left(keys,n,key=lambda k:k['frame']);b=keys[idx]
@@ -36,7 +36,10 @@ def main():
     ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('rav');ap.add_argument('--keep',type=pathlib.Path)
     ap.add_argument('--skip-render',action='store_true'); args=ap.parse_args()
     rav=str(pathlib.Path(args.rav).resolve());scratch=tempfile.TemporaryDirectory()
-    d=args.keep or pathlib.Path(scratch.name);d.mkdir(parents=True,exist_ok=True)
+    d=pathlib.Path(scratch.name)
+    if args.keep:
+        args.keep.mkdir(parents=True,exist_ok=True);d=pathlib.Path(tempfile.mkdtemp(prefix='simplify-',dir=args.keep))
+        print(f'fixtures: {d}',file=sys.stderr)
     def write(path,obj):path.write_text(json.dumps(obj,separators=(',',':'))+'\n')
     def raw(case,segments,width=960,height=540):
         return {'schema':'raven.track/v1','fps':24,'source_size':[width,height],

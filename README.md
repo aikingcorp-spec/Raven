@@ -6,7 +6,7 @@ Linux-first experiment in recovering editable motion from finished videos. One C
 
 ## Native editing path (0.2)
 
-Inspect hard cuts vs flashes, recover a colored component’s motion, reorder clips and keyframe product artwork. `rav compose` performs a single final encode of the video-only edit. Existing wipe commands stay compatible. Feed a frozen reference, proposed JSON and reviewable evidence to your agent; this does **not** reconstruct arbitrary original design layers or claim HyperFrames parity. See the [worked schema](docs/EDITING.md), [inspection evidence and limitations](docs/INSPECT.md) and [clean agent install](docs/agent-integration.md). The default raster compositor uses nearest sampling, including when reducing text: use full-size artwork if small type is critical.
+Inspect hard cuts vs flashes, recover a colored component’s motion, reorder clips and keyframe product artwork. `rav compose` performs a single final encode of the video-only edit. Existing wipe commands stay compatible. Feed a frozen reference, proposed JSON and reviewable evidence to your agent; this does **not** reconstruct arbitrary original design layers or claim HyperFrames parity. See the [worked schema](docs/EDITING.md), [inspection evidence and limitations](docs/INSPECT.md) and [clean agent install](docs/agent-integration.md). For small lettering or logos set `sampling: "quality"` per layer to area-filter downscales, or use `rav stamp ... --quality`. Default nearest sampling remains suitable for pixel art. [Rebuild the 24-second VNBot product video](examples/vnbot-launch/) from the pinned public components and a six-clip native edit.
 
 ## Build and test
 
