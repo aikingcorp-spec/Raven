@@ -10,6 +10,9 @@ extern "C" {
 #include <libavformat/avformat.h>
 #include <libavutil/opt.h>
 }
+#ifdef RAV_BLOOD
+#include "kernel.h"
+#endif
 using namespace std;
 void require(bool ok, const string &s) {
   if (!ok)
@@ -175,8 +178,16 @@ void paint(AVFrame *f, double x, double y, double w, double h, Color c) {
     int l = pos(x, W), r = pos(x + w, W);
     if (r <= l)
       continue;
+#ifdef RAV_BLOOD
+    int stride = f->linesize[k];
+    require(stride >= W, "invalid stride for Blood");
+    auto status = rav_fill(f->data[k], size_t(H - 1) * stride + W, stride, l, r,
+                           pos(y, H), pos(y + h, H), c[k]);
+    require(!blood_last_trap_code() && status == 1, "Blood fill failed");
+#else
     for (int row = pos(y, H); row < pos(y + h, H); row++)
       memset(f->data[k] + row * f->linesize[k] + l, c[k], r - l);
+#endif
   }
 }
 void composite(Json &j, AVFrame *f, int n) {
@@ -291,11 +302,45 @@ int main(int argc, char **argv) try {
     require(!filesystem::exists(argv[3]), "project exists");
     Detector d;
     m.run([&](AVFrame *f, int) {
+#ifdef RAV_BLOOD
+      Sample sample;
+      int cols = min(f->width, 240);
+      sample.cols.resize(cols);
+      vector<int> curr;
+      curr.reserve(cols * 36);
+      vector<uint8_t> data(cols * 38);
+      for (int k = 0; k < 3; k++) {
+        int sub = k ? 2 : 1, stride = f->linesize[k];
+        require(stride >= f->width / sub, "invalid stride for Blood");
+        size_t length = size_t(f->height / sub - 1) * stride + f->width / sub;
+        auto status =
+            rav_columns(f->data[k], length, stride, f->width, f->height, sub,
+                        cols, data.data(), data.size());
+        require(!blood_last_trap_code() && status == 1,
+                "Blood sampling failed");
+        for (int i = 0; i < cols; i++) {
+          auto &c = sample.cols[i];
+          c.mean[k] = data[i * 38 + 36];
+          c.spread = max(c.spread, int(data[i * 38 + 37]));
+          if (k == 0)
+            for (int j = 0; j < 36; j++) {
+              int value = data[i * 38 + j];
+              if (!d.previous.empty())
+                sample.delta += abs(value - d.previous[curr.size()]);
+              curr.push_back(value);
+            }
+        }
+      }
+      sample.delta /= curr.size();
+      d.previous.swap(curr);
+      d.frames.push_back(std::move(sample));
+#else
       d.push(f->width, f->height, [&](int x, int y) {
         return Color{f->data[0][y * f->linesize[0] + x],
                      f->data[1][y / 2 * f->linesize[1] + x / 2],
                      f->data[2][y / 2 * f->linesize[2] + x / 2]};
       });
+#endif
     });
     auto j = d.result(fps);
     ofstream file(argv[3]);

@@ -12,3 +12,31 @@ The first command measures sparse analysis of all frames. The second decodes exi
 Five wipes in the known source between six scenes. Detected full-coverage intervals, inclusive, were 88–90, 201, 303, 394, 463–464. This tests event count and approximate timing on one known clip. The detector was developed with access to the reference, so this is not a blind evaluation.
 
 Transferred indices 1 and 2 onto a second 360-frame VNBot clip. Reanalysis recovered full frames 120 and 255 as requested. The independent smoke test uses FFmpeg testsrc2 and recovers frames 30 and 60. Both source and edited 18 s clips have 540 frames and matching AAC packet payload hashes.
+
+## Paired experiment with Blood 0.0.25
+
+Same input, same encoder settings. The pairs below use the CLI's internal elapsed clock, from entry to the end of the analysis or encode loop including the mux trailer, excluding process startup and final cleanup. Run tests/compare.sh for this protocol. The initial wall-clock smoke test above was separate and runs on this shared host can vary substantially. These timings measure end-to-end commands and cannot isolate compiler speed.
+
+```
+build round 1
+wipes=5 cuts=0 frames=540 elapsed_s=0.553872
+frames=540 elapsed_s=3.69423
+build-blood round 1
+wipes=5 cuts=0 frames=540 elapsed_s=0.579626
+frames=540 elapsed_s=4.41116
+identical JSON and MP4
+build-blood round 2
+wipes=5 cuts=0 frames=540 elapsed_s=0.627189
+frames=540 elapsed_s=3.81944
+build round 2
+wipes=5 cuts=0 frames=540 elapsed_s=0.604069
+frames=540 elapsed_s=4.2365
+identical JSON and MP4
+build round 3
+wipes=5 cuts=0 frames=540 elapsed_s=0.679505
+frames=540 elapsed_s=4.57854
+build-blood round 3
+wipes=5 cuts=0 frames=540 elapsed_s=0.870916
+frames=540 elapsed_s=4.84309
+identical JSON and MP4
+ ```

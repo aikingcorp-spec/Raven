@@ -12,3 +12,22 @@ foreach(lib avformat avcodec avutil)
 endforeach()
 enable_testing()
 add_test(NAME detector COMMAND rav selftest)
+
+option(RAV_BLOOD "Use Blood 0.0.25 for frame sampling and overlay fills on Linux" OFF)
+if(RAV_BLOOD)
+  if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    message(FATAL_ERROR "Experimental Blood backend currently tested only on Linux")
+  endif()
+  find_program(BLOOD_BIN blood REQUIRED)
+  set(KERNEL "${CMAKE_CURRENT_BINARY_DIR}/libravkernel.so")
+  add_custom_command(OUTPUT "${KERNEL}" "${CMAKE_CURRENT_BINARY_DIR}/kernel.h"
+    COMMAND "${BLOOD_BIN}" build ravkernel --emit cdylib --emit-header "${CMAKE_CURRENT_BINARY_DIR}/kernel.h" -o "${KERNEL}"
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/blood"
+    DEPENDS blood/columns.blood blood/package.blood VERBATIM)
+  add_custom_target(kernel ALL DEPENDS "${KERNEL}" "${CMAKE_CURRENT_BINARY_DIR}/kernel.h")
+  add_dependencies(rav kernel)
+  target_include_directories(rav PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+  target_compile_definitions(rav PRIVATE RAV_BLOOD=1)
+  target_link_libraries(rav PRIVATE "${KERNEL}")
+  set_target_properties(rav PROPERTIES BUILD_RPATH_USE_ORIGIN TRUE)
+endif()
