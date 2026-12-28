@@ -222,6 +222,8 @@
                   ],
                   "items": false
                 },
+                "angle": {"type":"number","minimum":-36000,"maximum":36000,"default":0,"description":"Continuous clockwise degrees in output pixel space; use 350 to 370 for a positive 20-degree turn."},
+                "anchor": {"type":"array","minItems":2,"maxItems":2,"items":{"type":"number","minimum":0,"maximum":1},"default":[0.5,0.5],"description":"Pivot in normalized unrotated layer coordinates."},
                 "opacity": {
                   "type": "number",
                   "minimum": 0,

@@ -4,11 +4,16 @@
 
 [Reproducible engineering evidence](docs/PROOF.md) · [Current source-to-replacement editing contract](docs/EDITING.md)
 
-Linux-first experiment in recovering editable motion from finished videos. One C++20 CLI links FFmpeg directly. It samples decoded YUV planes to infer solid horizontal wipes and isolated luminance cuts, serializes the animation, and paints measured keyframes or animated rectangles into a target video. CPU only. No browser, Python runtime, model server or intermediate PNG sequence.
+**Raven is a local video workbench for coding agents.** Give it an authorized reference and replacement assets. It can find shot boundaries, measure supported transitions and component motion, create and validate an editable timeline, and render an MP4. No API key or paid video model is required. It **does not** reconstruct arbitrary videos or claim to match HyperFrames across its feature set.
+
+- **Analyze:** `rav inspect` returns frame times, cuts, uncertain review windows and a contact sheet. See [what it misses](docs/INSPECT.md).
+- **Measure and author:** follow a marked or unmarked component; use [authorized source plates](docs/FIT_TRANSITION.md) to fit a supported wipe or dissolve. Supply [editable vectors, captions or SVG paths](docs/VECTOR_ASSET.md). Graphics can [rotate around an authored pivot](docs/ROTATE.md).
+- **Edit:** [normalize mismatched camera/phone sources](docs/PREPARE.md) into new silent working plates, then trim, reorder, transition and composite on one timeline. Matching AAC input can instead use the direct source-audio editing path. The normalizer is an optional build capability; inspect `rav capabilities`.
+- **Use with an agent:** [install the CLI and skill](docs/agent-integration.md), check the local binary with the included doctor, save the JSON plan and inspect the rendered result. The native commands run in-process with FFmpeg; optional research/installer scripts use Python, some call a local FFmpeg CLI. No model provider is integrated into the core.
 
 ## Native editing path (0.2)
 
-Inspect hard cuts vs flashes, recover a colored component’s motion, reorder clips and keyframe product artwork. `rav compose` performs a single final encode of the video-only edit. Existing wipe commands stay compatible. Feed a frozen reference, proposed JSON and reviewable evidence to your agent; this does **not** reconstruct arbitrary original design layers or claim HyperFrames parity. See the [worked schema](docs/EDITING.md), [inspection evidence and limitations](docs/INSPECT.md) and [clean agent install](docs/agent-integration.md). For small lettering or logos set `sampling: "quality"` per layer to area-filter downscales, or use `rav stamp ... --quality`. Default nearest sampling remains suitable for pixel art. [Rebuild the 24-second VNBot product video](examples/vnbot-launch/) from the pinned public components and a six-clip native edit.
+Inspect hard cuts vs flashes, recover a colored component’s motion, reorder clips and keyframe product artwork. `rav compose` performs a single final picture encode, with mute or explicit source audio. Existing wipe commands stay compatible. Feed a frozen reference, proposed JSON and reviewable evidence to your agent; this does **not** reconstruct arbitrary original design layers or claim HyperFrames parity. See the [worked schema](docs/EDITING.md), [inspection evidence and limitations](docs/INSPECT.md) and [clean agent install](docs/agent-integration.md). For small lettering or logos set `sampling: "quality"` per layer to area-filter downscales, or use `rav stamp ... --quality`. Default nearest sampling remains suitable for pixel art. [Rebuild the 24-second VNBot product video](examples/vnbot-launch/) from the pinned public components and a six-clip native edit.
 
 [Rebuild the alternative cut](examples/vnbot-launch/README-transition.md): two intentional overlaps across the same six real product plates, with a new 554-frame output and decoded-pixel verification. Raven supports horizontal/vertical wipes and dissolves between actual clips, then reapplies artwork on the final output clock. [Transition details](docs/EDITING.md#transitions-between-two-real-clips).
 
@@ -21,7 +26,7 @@ Reference transitions: [measure a supported wipe/dissolve on authorized footage 
 Debian / Ubuntu
 
 ```sh
-sudo apt-get install g++ cmake make ffmpeg libavcodec-dev libavformat-dev libavutil-dev nlohmann-json3-dev
+sudo apt-get install g++ cmake make ffmpeg libavcodec-dev libavformat-dev libavutil-dev libswscale-dev nlohmann-json3-dev
 bash tests/smoke.sh
 ```
 
@@ -41,7 +46,7 @@ pacman -S --needed mingw-w64-ucrt-x86_64-{gcc,cmake,ninja,ffmpeg,nlohmann-json}
 bash tests/smoke.sh
 ```
 
-Portable Windows (MSYS2 UCRT64), Ubuntu and Linux Blood have passed [hosted native jobs at 0b969a6](https://github.com/tonynak04-source/Raven/actions/runs/52369193556). macOS is a CI target; check the job on the particular commit, not a different checkout. The Linux test includes a 90-frame synthetic video, AAC payload comparison, both wipe directions, an isolated cut and an invalid time check. The executable needs a shared FFmpeg build with libx264. Check the licensing of your chosen FFmpeg and encoder build before redistributing binaries.
+Windows (MSYS2 UCRT64), macOS, Ubuntu and the Linux Blood build [all passed hosted CI on cc17319](https://github.com/tonynak04-source/Raven/actions/runs/52373696790). That identifies a particular commit, not every optional feature or a guarantee about later code. Check the jobs on the SHA you install. The Linux test includes a 90-frame synthetic video, AAC payload comparison, both wipe directions, an isolated cut and an invalid time check. The executable needs a shared FFmpeg build with libx264. Check the licensing of your chosen FFmpeg and encoder build before redistributing binaries.
 
 ## Use
 
@@ -60,7 +65,7 @@ The source media remains external. Keyframes store frame, coverage fraction and 
 
 ## Scope
 
-For rendering, use trusted local CFR inputs of constant even size, 8-bit yuv420p. Legacy renders and stamps pass through the FFmpeg-selected audio stream if AAC (or accept no audio); other tracks are not preserved. Source A/V offsets are applied at mux precision, not rounded to a full video frame. For progressive delivery, append `--faststart`. Compose is **muted by default**; set `"audio":"source"` for [verified AAC-LC trims and crossfades](docs/EDITING.md#source-audio-in-a-multi-clip-edit) on supported media. Output is H.264 MP4, veryfast CRF 18. No subtitle or chapter preservation. Rotated/mirrored inputs are refused for rendering; normalize them first. Mixed sample aspect ratios are rejected. The inspector can analyze VFR and other native pixel formats, subject to documented limits. Match input and project fps. The analyzer samples up to 240 columns by 36 rows per frame and stores column summaries for the duration of the clip. Designed for short clips. Analysis and export are separate passes. There is no full-resolution layer solver. Similar colored backgrounds can skew the edge, and plain flashes, dissolves, vertical wipes or wipes without a fully covered frame can be missed.
+For rendering, use trusted local CFR inputs of constant even size, 8-bit yuv420p. Legacy renders and stamps pass through the FFmpeg-selected audio stream if AAC (or accept no audio); other tracks are not preserved. Source A/V offsets are applied at mux precision, not rounded to a full video frame. For progressive delivery, append `--faststart`. Compose is **muted by default**; set `"audio":"source"` for [verified AAC-LC trims and crossfades](docs/EDITING.md#source-audio-in-a-multi-clip-edit) on supported media. Delivery output is H.264 MP4, veryfast CRF 18. `rav compose … --encode preview` is a separate faster, lower-fidelity layout draft; never judge final small type from it. No subtitle or chapter preservation. Rotated/mirrored inputs are refused for rendering; normalize them first. Mixed sample aspect ratios are rejected. The inspector can analyze VFR and other native pixel formats, subject to documented limits. Match input and project fps. The analyzer samples up to 240 columns by 36 rows per frame and stores column summaries for the duration of the clip. Designed for short clips. Analysis and export are separate passes. There is no full-resolution layer solver. Similar colored backgrounds can skew the edge, and plain flashes, dissolves, vertical wipes or wipes without a fully covered frame can be missed.
 
 ## Engineering direction
 

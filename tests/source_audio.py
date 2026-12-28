@@ -2,7 +2,7 @@
 python3 tests/source_audio.py /path/to/rav [--evidence-dir NEW_DIR]
 Requires Python stdlib and FFmpeg + ffprobe with libx264, native AAC and ALAC.
 """
-import argparse,array,bisect,hashlib,json,math,os,random,statistics,subprocess as sp,sys,tempfile,wave
+import argparse,array,bisect,hashlib,json,math,os,random,shutil,statistics,subprocess as sp,sys,tempfile,wave
 from fractions import Fraction as F
 from pathlib import Path
 def run(*a,ok=True):
@@ -205,12 +205,32 @@ def exercise(rv,root,calibrate):
    require(res['equal_bitrate_control_correlation']>.99,'native decode differs from equal-bitrate known sample cut')
    return res
   row('trim entirely after real timestamp gap; equal-bitrate independent PCM oracle',after_gap)
+  # Replaying covered parts on *both* sides is valid; a cache must not
+  # require samples in the unselected gap between clipped windows.
+  def gap_union():
+   clips=[cl('gap.mp4',fe+2,fe+17),cl('gap.mp4',fs-15,fs-2),cl('gap.mp4',fe+3,fe+12)]
+   q=spec(fps,clips);xx,fr,rr=oracle(q,{'gap.mp4':(gap,vg)},sr)
+   return compare(invoke(d,'disjoint-across-gap',q)[0],xx,fr,rr,fps,sr,ch,.84)
+  row('reordered covered windows straddle but do not select timestamp gap',gap_union)
+  row('repeated source clean refusal when exactly one requested window crosses gap',
+   lambda:reject('one-bad-window',[cl('gap.mp4',fe+3,fe+15),cl('gap.mp4',fs-2,fe+1),cl('gap.mp4',fs-15,fs-2)]))
+  def basename_collision():
+   sub=d/'different';sub.mkdir();shutil.copyfile(d/'b.mp4',sub/'a.mp4')
+   q=spec(fps,[cl('a.mp4',18,35),cl('different/a.mp4',18,35),cl('a.mp4',18,35)])
+   xx,fr,rr=oracle(q,{'a.mp4':sources['a.mp4'],'different/a.mp4':sources['b.mp4']},sr)
+   return compare(invoke(d,'same-name',q)[0],xx,fr,rr,fps,sr,ch,.84)
+  row('distinct source files sharing basename must not share cached PCM',basename_collision)
   ff('-i',d/'a.mp4','-map','0:v','-an','-c','copy',d/'silent.mp4')
   ff('-i',d/'a.mp4','-c:v','copy','-c:a','alac',d/'alac.mp4')
   ff('-i',d/'a.mp4','-map','0:v','-map','0:a','-map','0:a','-c','copy',d/'two.mp4')
   ff('-i',d/'a.mp4','-c','copy',d/'other.mkv')
   ff('-i',d/'a.mp4','-c:v','copy','-c:a','aac','-ar','44100',d/'rate.mp4')
   ff('-i',d/'a.mp4','-c:v','copy','-c:a','aac','-ac','2',d/'layout.mp4')
+  for name,flags,key,expected in [('aac-main',['-profile:a','aac_main','-strict','-2'],'profile','Main'),('32khz',['-ar','32000'],'sample_rate','32000'),('surround',['-ac','6'],'channels',6)]:
+   bad=d/(name+'.mp4');ff('-i',d/'a.mp4','-c:v','copy','-c:a','aac',*flags,bad)
+   info=probe(bad,'-select_streams','a:0','-show_streams')['streams'][0]
+   require(info['codec_name']=='aac' and info[key]==expected,f'invalid control {name}: {info.get(key)}')
+   row('single-source unsupported '+name,lambda name=name:reject('unsupported-'+name,[cl(name+'.mp4',18,36)]))
   for name in ['silent.mp4','alac.mp4','two.mp4','other.mkv','rate.mp4','layout.mp4']:
    row('refuse '+name,lambda name=name:reject('reject-'+name.split('.')[0],[cl('a.mp4',12,24),cl(name,12,24)]))
  return rows

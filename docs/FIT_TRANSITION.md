@@ -219,3 +219,218 @@ general motion graphics reverse-engineering:
 
 Reproduce the original-fixture workflow and compact packet guard tests:
 `python3 tests/timeline_evidence.py /path/to/rav`.
+
+### Review less without quietly approving omitted pictures
+
+    python3 scripts/timeline-pack.py new-scan/index.json reviewer.zip --max-groups 4
+
+The optional fixed visual budget ranks groups before truth is known:
+supported native fits/hard-looking candidates first, weak native points second,
+unresolved motion next. Among unknown-motion groups, stronger endpoint change
+relative to neighboring motion and agreement across noise floors provides a
+heuristic rank. Use the maximum constituent evidence, not count of redundant
+hypotheses. This is a ranking aid, not a calibrated probability. Every deferred
+row is explicitly uncertain; omitted images cannot be treated as no_edit.
+Archive bytes are not LLM token counts.
+
+Post-hoc R07 ranking: top4 includes the four valid supported events but defers
+the unsupported flip; top5 adds the flip, top6 adds same-shot zoom. Budget-4
+archive 235,810 bytes versus all six images 453,535 bytes.
+
+R08 independent full moving-browser film (197 frames, zero hard cuts, one true
+19f smoothstep dissolve between continuously moving app screens): 9 uncertain
+motion nominations compact to4 groups, no editable fit. Both preregistered
+budgets4 and8 saturate at4 groups (337,533-byte archive). Fresh Sol Low reviewer
+rejected three same-shot motion groups, observed overlapping different UI in
+the fourth and refused an unsupported transfer. The real editable event was
+nominated with an atom having IoU .25, but exact native effect recovery was
+**0/1 from the flattened-only video**. No false primitive was exported. Reported
+visual review approximately8s +11s setup. [Frozen full scan, fixed budget scores,
+review and actual labels](../benchmarks/results/whole-timeline-moving-r08.json).
+
+**Versioned unresolved guard.** A candidate bracket may start after the real
+transition or end too early. New timeline evidence v2 blocks8 additional frames
+at each end of any unresolved bracket by default; scan accepts --guard-frames N
+(0..96), and plan accepts --extra-guard-frames N without shrinking its frozen
+rule. R08 raw [105,155) missed the true start103; v2 guard [97,163) covers this
+particular event. V1 frozen receipts retain prior zero-guard semantics. A guard
+is still **not proof** a partial selection outside it is clean. Watch source
+and render near chosen boundaries.
+
+The joined scan verifies monotonic decoded timestamps at nominal cadence within
+one container tick, even for Matroska 1ms quantization alternating 41/42-step
+PTS at24fps. Native inspect's nonuniform physical interval flag is retained;
+genuine variable-rate timing is refused. A real continuous 70-frame product
+scroll produced 0 hard cuts, 0 fitted effects, 2 unknown-motion groups
+([negative evidence](../benchmarks/results/inspect/real-scroll-control.json)).
+
+## If you have original moving source clips
+
+Flattened endpoint pixels do not reveal how hidden original footage moved. If
+you actually have both original clean clips, align them in time and measure
+each composite using the two changing original source frames:
+
+    python3 scripts/fit-known-transition.py authorized-reference.mp4 \
+      --left original-outgoing.mkv --right original-incoming.mkv \
+      --from 24 --to 71 --out known-fit.json
+
+Inputs explicitly authorized local assets. Same actual constant frame cadence,
+coded geometry, display aspect and SDR color metadata. First/last three frames
+in the inclusive rough bracket must be unblended pictures of the outgoing and
+incoming source. Their positions in those source files need not be supplied.
+No crop, perspective change, retimed playback, interpolation, audio
+reconstruction or search over undisclosed files is attempted.
+
+1. Decode both originals and selected bracket onto the same sample lattice;
+   compare three-frame shoulders to every allowable integer source offset.
+   Current exact best-and-runner-up search uses nonnegative squared error over
+   nested subsets as rigorous lower bounds; no closer match can be lost by the
+   pruning. Identical decoded sequences are computed once but distinct offset
+   aliases remain (near-duplicate timing abstains).
+2. Refuse weak/ambiguous source matches. Measure every actual composite against
+   aligned original changing source pixels. Search integer starts/durations,
+   native direction/type/ease. Do not emit a primitive if residual is high or a
+   runner-up is too close.
+3. Known-source report binds reference and both source hashes, exact offsets
+   relative to the reference-zero clock, ranked residuals, source overlap
+   ranges and recommended source trims for **the measured bracket only**. On
+   abstained result the effect is null. For repeating constant still plates
+   use endpoint-only fitter if exact original trim is unknowable/irrelevant.
+4. Pass accepted report as --fit to transfer-transitions.py. The editor
+   explicitly chooses new target in-points. For same-source reconstruction,
+   use the measured recommended original in-points. Target geometry may
+   differ from reference, but inputs must be mutually compatible. Never
+   silently reinterpret declared display aspect.
+
+If neither source is identified, rank an **explicit** local manifest (2..16
+project-relative media paths) against the pure shoulders first:
+
+    # candidates.json = ["take-01.mkv","take-02.mkv","take-03.mp4"]
+    python3 scripts/rank-known-sources.py authorized-reference.mp4 \
+      --manifest candidates.json --from 24 --to 71 --out source-ranking.json
+
+This selects candidates, not edits. Explicit files only, default4,096 frames
+per source and 32,768 cumulative conservative frame budget. Near-identical
+source takes can make selection ambiguous even when byte hashes differ.
+Repeated exact-file aliases do not vote twice. Potentially compatible sources
+which were not fully examined inhibit claimed unique selection. Normalize
+different cadence, display rotation, coded geometry or color metadata only via
+explicit copies. If budget exhausted, narrow approved list or explicitly revise
+limits. No directory crawl, retrieval, upload or remote model. A selected pair
+still needs known-source fit and actual-render QC.
+
+**Measured evidence.**
+
+- R08 post-unseal regression: reversed original source order rejected. Actual
+  clean moving sources and rough [97,162] bracket recovered exactly19f
+  smoothstep dissolve [103,122), offsets0/−93. Actual native Blood66f
+  original-bracket reconstruction mean absolute YUV error **0.504848/255**,
+  overlap .593131 vs independently edited flattened original.
+- R09 independent blind moving reference: exactly16f RTL smoothstep wipe
+  [38,54), source offsets +19/−13, original overlap A[57,73), B[25,41), before
+  unseal. Deliberate 0.72×/1.24× time-warp and wrong source controls abstained.
+  Actual transfer to two additional independently authored moving target clips:
+  initial native plan correctly refused incompatible SAR20:21 vs3:7; author
+  confirmed square-coded pixel oracle, so new lossless FFV1 setsar=1 target
+  copies explicitly generated, without resizing or mutating originals.
+  48-frame Blood native output vs independently rendered target oracle:
+  **0.905330/255** mean absolute YUV error (overlap16f .954361, worst whole-frame
+  mean1.062114, peak sample169), PSNR41.91dB. Not lossless pixel equivalence.
+- Post-label exact branch-bound search reproduced R09 offsets, trim fields and
+  effect. Five compatible real candidate files ranked on both shoulders (533
+  decoded source frames), including three distractors, selected correct two.
+  Two synthetic moving-source controls at24 and30000/1001fps recover exact
+  offset/family/timing, actual native new-target renders and reject wrong,
+  reversed, same-rate-retimed and repeated-frame source identity ambiguity.
+  Different file bytes with identical picture content inhibit cross-file selection.
+
+[Raw original/blind fits, exact schedules, actual frame metrics, target
+normalization hashes and explicit source ranking](../benchmarks/results/known-moving-plates.json).
+Reproduce with python3 tests/fit_known_transition.py /path/to/rav.
+
+### Measured anchor search cost (not full video render)
+
+The exact lower-bound matcher was paired with an independent exhaustive
+pure-Python search over identical decoded UI thumbnails. At 12,000 candidate
+frames with repeated moving distractors and a unique matching anchor, new
+alignment 0.0601s versus exhaustive24.44s; both return the exact same nearest
+and runner-up offsets and residuals. At4,096 frames with deliberately
+near-identical UI sample perturbations outside the coarse subset, new 0.35286s
+versus exhaustive11.57s, exact same top two and truthful ambiguity.
+These are sampled-pixel alignment kernel timings on the same worker, not
+full real-video decode, optimized native C++, search of the internet, or total
+editor speed. Repeated decoded sequences are deduplicated for computation only;
+all distinct time offsets remain. The source-seed decode is separately timed.
+[Full sizes, exact brute results, peak RSS and adverse near-tie cases](../benchmarks/results/known-anchor-search.json).
+
+### Complete source-manifest to actual video workflow
+
+Instead of manually copying pair names from a ranking result, use the original
+manifest and bound ranking receipt directly:
+
+    python3 scripts/fit-known-transition.py authorized-reference.mp4 \
+      --ranked-sources source-ranking.json --manifest candidates.json \
+      --out known-fit.json
+
+It validates the ranking/manifest/reference hashes and **all** listed source
+candidate bytes, including unselected distractors; a changed take requires
+ranking again. The same pure-anchor bracket is retained. Then generate a
+targets JSON for the new creative assets with chosen in-frame anchors (e.g.
+same ordinals as recommended original source ranges for an exact transfer
+test), pass the known fit receipt to transfer-transitions.py, and compose.
+
+On the post-label R09 integration test, two complete runs started from the
+same five compatible real UI source candidates (533 decoded source frames),
+selected the two originals automatically, measured the fit, built a new plan
+for separately authored moving targets, encoded a real Blood native MP4,
+and decoded every frame against the independent oracle. Rank, fit, plan,
+transfer receipt, result MP4 and comparison hashes were **identical across
+the two repeats**. Actual 48-frame target MAE .905330/255, as before.
+
+Whole wall through actual output file: **12.825s / 12.139s**.
+By stage, fresh processes on the same worker:
+rank6.63/6.19s, known fit2.67/2.62s, transfer validation2.39/2.44s and
+native compose0.91/0.71s. Independent full-frame oracle QA afterward1.08/1.29s.
+Linux child peak RSS from wait-reported stage measurements about39.6 MiB
+for rank,40 MiB for fit,59.2 MiB for native render (not aggregate concurrent RAM).
+These results cover a finite clip/source library, not cloud LLM inference or
+arbitrary-duration editing. The measured bottleneck here is candidate
+decode/matching and repeated verification; the native compositor itself is not
+where most workflow time went.
+
+[Repeatable per-stage timings, exact artifact fingerprints and full quality
+metrics](../benchmarks/results/known-workflow-timing.json). Reproducer:
+benchmarks/known-workflow.py (explicit local source manifest, normalized
+independent fresh target clips, and target-oracle bracket required).
+
+### Faster single-process source rank and fit (optional)
+
+    python3 scripts/rank-known-sources.py authorized-reference.mp4 \
+      --manifest candidates.json --from 24 --to 71 --out source-ranking.json \
+      --fit-out known-fit.json
+
+Keeps only the current winning at most two decoded source thumbnail arrays in
+the same invocation, with an explicit 64MiB retained-source allowance by
+default, plus the bounded reference bracket. Use --max-reuse-mib 0 to verify
+or run with no retained source arrays; larger clips over the allowance are
+decoded fresh during fit. The total live working set also includes the current
+source under inspection, exact search and actual decoded input buffers; the
+reuse cap is not a total-process RAM cap. No thumbnail disk cache or network
+access. Bounded proof JSON is written separately. Unresolved source selection
+writes a valid ranking with no fit file. Recheck all original candidate SHA-256
+before and after fitting, including unselected distractors; same deterministic
+fit/plan receipts as separate calls.
+
+Five interleaved complete R09 executions (separate, combined64, combined0,
+combined64, separate) produced **identical rank, fit, target plan, transfer
+receipt, encoded file and independent decoded comparison bytes**. Actual wall
+through the native 48-frame MP4: 12.163s / 9.301s / 10.105s / 9.170s / 11.842s.
+Median of two separate calls 12.003s, median of two bounded-reuse calls9.236s
+(23.1% observed reduction); zero-cap fallback10.105s. About990,720 bytes of
+chosen source thumbnail data/accounting retained in this real clip test.
+Linux peak child RSS for the combined rank+fit stage about40MiB, similar to
+separate stages. All stages include actual media read/hash verification and plan
+validation; independent oracle QA follows. Single worker, two repeats per
+main mode, not a universal performance promise.
+
+[Actual interleaved timing, reuse diagnostics, RSS and identical artifacts](../benchmarks/results/known-workflow-memory-reuse.json).

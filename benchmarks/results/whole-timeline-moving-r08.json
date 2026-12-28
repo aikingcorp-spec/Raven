@@ -1,0 +1,2306 @@
+{
+  "schema": "raven.moving-ui-blind-timeline/v1",
+  "frozen_source_sha256": "ed997c364ccfa002363eae82730ee1c58882d1631f42faa9a1d58310b96d52a1",
+  "frozen_index_sha256": "292e1c607854487b748f624c3e6b3de092e98c00d099dd9b93348a61fa551d65",
+  "frozen_tool_hashes": {
+    "proposal": "c4d661f72a7ec45e1c5ad6aa747a0b4d88f3641661718b5a76e2d4d4a34d9bd7",
+    "timeline": "e6e76cb7acaa8d64158eb1f37683347dc6b7666411c1741ffdf6d39e9eacb824",
+    "ranker": "9873f3663a592f5c2e09f7fdaeb2907f4f12efb8b02ecf57213a95e2e537e1df",
+    "packet": "d7fdca5980cb5f14f4a39590ce04a8e6ecb1aefcfbc6b2e251c8b9a53308fab5"
+  },
+  "frozen_evidence": {
+    "schema": "raven.timeline-evidence/v1",
+    "source_sha256": "ed997c364ccfa002363eae82730ee1c58882d1631f42faa9a1d58310b96d52a1",
+    "frames": 197,
+    "cadence": "24",
+    "native_report_sha256": "f24a1e41345f250f5e0af211591d49439bc7339416fccec3ecee4484b857e2a6",
+    "gradual_report_sha256": "9e6e9fcabedd23690ff41ddb88c0d2b42a78239f1b747bea14a6e7466b363a4f",
+    "native_binary_sha256": "688d37fbfff11e9b2a2072d31216d3f9042653fcd87a5ea19dad5c4164f64636",
+    "source_geometry": [
+      896,
+      480
+    ],
+    "group_count": 4,
+    "picture_count": 4,
+    "picture_cell_geometry": [
+      192,
+      103
+    ],
+    "groups": [
+      {
+        "group": "G001",
+        "candidate_range": [
+          12,
+          59
+        ],
+        "review_window_inclusive": [
+          4,
+          68
+        ],
+        "evidence": [
+          {
+            "id": "T001",
+            "kind": "unknown_motion",
+            "range": [
+              12,
+              59
+            ],
+            "window": [
+              4,
+              68
+            ],
+            "incoming_clip_transition": null,
+            "fit_report": "gradual/candidate-001.json",
+            "reasons": [
+              "ambiguous_easing_or_family",
+              "ambiguous_transition_timing",
+              "unsupported_or_moving_content_residual"
+            ]
+          },
+          {
+            "id": "T002",
+            "kind": "unknown_motion",
+            "range": [
+              56,
+              59
+            ],
+            "window": [
+              51,
+              68
+            ],
+            "incoming_clip_transition": null,
+            "fit_report": "gradual/candidate-002.json",
+            "reasons": [
+              "insufficient_distinct_endplates"
+            ]
+          }
+        ],
+        "picture": "group-001.png",
+        "sampled_frames": [
+          8,
+          12,
+          20,
+          28,
+          36,
+          43,
+          51,
+          59,
+          63
+        ],
+        "additional_pictures": [],
+        "picture_sha256": "ba0de431e2a7c1297352fd2fa948eba88dda79c3a5482d131d4646e0b3f77dc9"
+      },
+      {
+        "group": "G002",
+        "candidate_range": [
+          69,
+          83
+        ],
+        "review_window_inclusive": [
+          59,
+          92
+        ],
+        "evidence": [
+          {
+            "id": "T003",
+            "kind": "unknown_motion",
+            "range": [
+              69,
+              73
+            ],
+            "window": [
+              59,
+              76
+            ],
+            "incoming_clip_transition": null,
+            "fit_report": "gradual/candidate-003.json",
+            "reasons": [
+              "moving_or_unstable_endplates",
+              "too_few_mixed_frames_to_identify_ease",
+              "hard_cut_explains_window_too",
+              "ambiguous_transition_family",
+              "ambiguous_easing_or_family",
+              "unsupported_or_moving_content_residual"
+            ]
+          },
+          {
+            "id": "T004",
+            "kind": "unknown_motion",
+            "range": [
+              69,
+              83
+            ],
+            "window": [
+              60,
+              92
+            ],
+            "incoming_clip_transition": null,
+            "fit_report": "gradual/candidate-004.json",
+            "reasons": [
+              "too_few_mixed_frames_to_identify_ease",
+              "hard_cut_explains_window_too",
+              "ambiguous_transition_family",
+              "ambiguous_easing_or_family",
+              "ambiguous_transition_timing",
+              "unsupported_or_moving_content_residual"
+            ]
+          }
+        ],
+        "picture": "group-002.png",
+        "sampled_frames": [
+          65,
+          69,
+          71,
+          74,
+          76,
+          78,
+          81,
+          83,
+          87
+        ],
+        "additional_pictures": [],
+        "picture_sha256": "16f158ab5d1f2205c087ef675866447a2df4aa627925c567ed3ab5819a48fad3"
+      },
+      {
+        "group": "G003",
+        "candidate_range": [
+          110,
+          151
+        ],
+        "review_window_inclusive": [
+          105,
+          154
+        ],
+        "evidence": [
+          {
+            "id": "T005",
+            "kind": "unknown_motion",
+            "range": [
+              110,
+              151
+            ],
+            "window": [
+              105,
+              154
+            ],
+            "incoming_clip_transition": null,
+            "fit_report": "gradual/candidate-005.json",
+            "reasons": [
+              "ambiguous_easing_or_family",
+              "ambiguous_transition_timing",
+              "unsupported_or_moving_content_residual"
+            ]
+          },
+          {
+            "id": "T006",
+            "kind": "unknown_motion",
+            "range": [
+              124,
+              128
+            ],
+            "window": [
+              114,
+              137
+            ],
+            "incoming_clip_transition": null,
+            "fit_report": "gradual/candidate-006.json",
+            "reasons": [
+              "moving_or_unstable_endplates",
+              "ambiguous_easing_or_family",
+              "ambiguous_transition_timing",
+              "unsupported_or_moving_content_residual"
+            ]
+          }
+        ],
+        "picture": "group-003.png",
+        "sampled_frames": [
+          106,
+          110,
+          117,
+          124,
+          130,
+          137,
+          144,
+          151,
+          155
+        ],
+        "additional_pictures": [],
+        "picture_sha256": "6901a51cc32cabd42d4099deeec93f35b8c3e8b675ef4ea3eabad0b9b0933509"
+      },
+      {
+        "group": "G004",
+        "candidate_range": [
+          162,
+          190
+        ],
+        "review_window_inclusive": [
+          158,
+          196
+        ],
+        "evidence": [
+          {
+            "id": "T007",
+            "kind": "unknown_motion",
+            "range": [
+              162,
+              176
+            ],
+            "window": [
+              158,
+              179
+            ],
+            "incoming_clip_transition": null,
+            "fit_report": "gradual/candidate-007.json",
+            "reasons": [
+              "moving_or_unstable_endplates",
+              "ambiguous_transition_timing",
+              "unsupported_or_moving_content_residual"
+            ]
+          },
+          {
+            "id": "T008",
+            "kind": "unknown_motion",
+            "range": [
+              180,
+              190
+            ],
+            "window": [
+              176,
+              196
+            ],
+            "incoming_clip_transition": null,
+            "fit_report": "gradual/candidate-008.json",
+            "reasons": [
+              "ambiguous_easing_or_family",
+              "ambiguous_transition_timing",
+              "unsupported_or_moving_content_residual"
+            ]
+          },
+          {
+            "id": "T009",
+            "kind": "unknown_motion",
+            "range": [
+              185,
+              188
+            ],
+            "window": [
+              180,
+              196
+            ],
+            "incoming_clip_transition": null,
+            "fit_report": "gradual/candidate-009.json",
+            "reasons": [
+              "moving_or_unstable_endplates",
+              "ambiguous_easing_or_family",
+              "ambiguous_transition_timing",
+              "unsupported_or_moving_content_residual"
+            ]
+          }
+        ],
+        "picture": "group-004.png",
+        "sampled_frames": [
+          158,
+          162,
+          167,
+          171,
+          176,
+          181,
+          185,
+          190,
+          194
+        ],
+        "additional_pictures": [],
+        "picture_sha256": "e5261aab2608239cf73c9947a8aba2bb33d0ec5b76e5cfc33ced8de4f3c136c3"
+      }
+    ],
+    "limits": "All frames decoded. Native suggestions and gradual fits have different failure modes and can disagree. Hard-looking frames inside a dissolve remain in the same review group. Groups are not ground truth and do not prove every edit was nominated. Review original picture, especially at uncertain boundaries. Alpha/audio/semantic layer identity not inferred."
+  },
+  "raw_fit_reports": [
+    {
+      "schema": "raven.transition-fit/v1",
+      "source_sha256": "ed997c364ccfa002363eae82730ee1c58882d1631f42faa9a1d58310b96d52a1",
+      "window_inclusive": [
+        4,
+        68
+      ],
+      "source_geometry": [
+        896,
+        480
+      ],
+      "cadence": "24",
+      "time_base": "1/12288",
+      "pts": [
+        2048,
+        2560,
+        3072,
+        3584,
+        4096,
+        4608,
+        5120,
+        5632,
+        6144,
+        6656,
+        7168,
+        7680,
+        8192,
+        8704,
+        9216,
+        9728,
+        10240,
+        10752,
+        11264,
+        11776,
+        12288,
+        12800,
+        13312,
+        13824,
+        14336,
+        14848,
+        15360,
+        15872,
+        16384,
+        16896,
+        17408,
+        17920,
+        18432,
+        18944,
+        19456,
+        19968,
+        20480,
+        20992,
+        21504,
+        22016,
+        22528,
+        23040,
+        23552,
+        24064,
+        24576,
+        25088,
+        25600,
+        26112,
+        26624,
+        27136,
+        27648,
+        28160,
+        28672,
+        29184,
+        29696,
+        30208,
+        30720,
+        31232,
+        31744,
+        32256,
+        32768,
+        33280,
+        33792,
+        34304,
+        34816
+      ],
+      "samples_yuv444": [
+        48,
+        28
+      ],
+      "method": "two-static-endplate-gamma-yuv/v1",
+      "endplate_contrast_rms_8bit": 8.40604,
+      "shoulder_peak_relative_rmse": 0.0614,
+      "status": "abstained",
+      "reasons": [
+        "ambiguous_easing_or_family",
+        "ambiguous_transition_timing",
+        "unsupported_or_moving_content_residual"
+      ],
+      "ranked_models": [
+        {
+          "type": "dissolve",
+          "ease": "linear",
+          "start_in_window": 3,
+          "frames": 44,
+          "window_relative_rmse": 0.387055
+        },
+        {
+          "type": "dissolve",
+          "ease": "smoothstep",
+          "start_in_window": 3,
+          "frames": 44,
+          "window_relative_rmse": 0.391654
+        },
+        {
+          "type": "wipe-ttb",
+          "ease": "linear",
+          "start_in_window": 4,
+          "frames": 54,
+          "window_relative_rmse": 0.440174
+        },
+        {
+          "type": "wipe-ttb",
+          "ease": "smoothstep",
+          "start_in_window": 7,
+          "frames": 40,
+          "window_relative_rmse": 0.441554
+        },
+        {
+          "type": "wipe-rtl",
+          "ease": "linear",
+          "start_in_window": 22,
+          "frames": 4,
+          "window_relative_rmse": 0.450344
+        },
+        {
+          "type": "wipe-rtl",
+          "ease": "smoothstep",
+          "start_in_window": 21,
+          "frames": 6,
+          "window_relative_rmse": 0.450589
+        },
+        {
+          "type": "wipe-btt",
+          "ease": "linear",
+          "start_in_window": 22,
+          "frames": 1,
+          "window_relative_rmse": 0.451663
+        },
+        {
+          "type": "wipe-btt",
+          "ease": "smoothstep",
+          "start_in_window": 22,
+          "frames": 1,
+          "window_relative_rmse": 0.451663
+        },
+        {
+          "type": "wipe-ltr",
+          "ease": "linear",
+          "start_in_window": 22,
+          "frames": 1,
+          "window_relative_rmse": 0.452383
+        },
+        {
+          "type": "wipe-ltr",
+          "ease": "smoothstep",
+          "start_in_window": 22,
+          "frames": 1,
+          "window_relative_rmse": 0.452383
+        }
+      ],
+      "best_first_mixed_in_window": 3,
+      "best_last_mixed_exclusive_in_window": 47,
+      "active_relative_rmse": 0.42384,
+      "max_frame_relative_rmse": 0.57912,
+      "hard_cut_window_relative_rmse": 0.451833,
+      "alternative_timing_same_model": {
+        "start_in_window": 3,
+        "frames": 43,
+        "window_relative_rmse": 0.387119
+      },
+      "frame_relative_rmse": [
+        0.05545,
+        0.035596,
+        0.061397,
+        0.115361,
+        0.153512,
+        0.186645,
+        0.213216,
+        0.239988,
+        0.534078,
+        0.378713,
+        0.391971,
+        0.387015,
+        0.397363,
+        0.404649,
+        0.403543,
+        0.409611,
+        0.416155,
+        0.414758,
+        0.413836,
+        0.427675,
+        0.424947,
+        0.414704,
+        0.440038,
+        0.440822,
+        0.450197,
+        0.442043,
+        0.45772,
+        0.454555,
+        0.46653,
+        0.462216,
+        0.476544,
+        0.469581,
+        0.470436,
+        0.456025,
+        0.46596,
+        0.463201,
+        0.453412,
+        0.463759,
+        0.57912,
+        0.44208,
+        0.442006,
+        0.446761,
+        0.444425,
+        0.443191,
+        0.448757,
+        0.451045,
+        0.453802,
+        0.456079,
+        0.451667,
+        0.453076,
+        0.456794,
+        0.45087,
+        0.447381,
+        0.448403,
+        0.541769,
+        0.157995,
+        0.128193,
+        0.128603,
+        0.134382,
+        0.109,
+        0.064628,
+        0.054877,
+        0.052758,
+        0.009914,
+        0.059392
+      ],
+      "incoming_clip_transition": null,
+      "best_mixed_source_range": [
+        7,
+        51
+      ],
+      "best_mixed_pts_range": [
+        3584,
+        26112
+      ]
+    },
+    {
+      "schema": "raven.transition-fit/v1",
+      "source_sha256": "ed997c364ccfa002363eae82730ee1c58882d1631f42faa9a1d58310b96d52a1",
+      "window_inclusive": [
+        51,
+        68
+      ],
+      "source_geometry": [
+        896,
+        480
+      ],
+      "cadence": "24",
+      "time_base": "1/12288",
+      "pts": [
+        26112,
+        26624,
+        27136,
+        27648,
+        28160,
+        28672,
+        29184,
+        29696,
+        30208,
+        30720,
+        31232,
+        31744,
+        32256,
+        32768,
+        33280,
+        33792,
+        34304,
+        34816
+      ],
+      "samples_yuv444": [
+        48,
+        28
+      ],
+      "method": "two-static-endplate-gamma-yuv/v1",
+      "endplate_contrast_rms_8bit": 3.78849,
+      "status": "abstained",
+      "reasons": [
+        "insufficient_distinct_endplates"
+      ],
+      "ranked_models": [],
+      "incoming_clip_transition": null
+    },
+    {
+      "schema": "raven.transition-fit/v1",
+      "source_sha256": "ed997c364ccfa002363eae82730ee1c58882d1631f42faa9a1d58310b96d52a1",
+      "window_inclusive": [
+        59,
+        76
+      ],
+      "source_geometry": [
+        896,
+        480
+      ],
+      "cadence": "24",
+      "time_base": "1/12288",
+      "pts": [
+        30208,
+        30720,
+        31232,
+        31744,
+        32256,
+        32768,
+        33280,
+        33792,
+        34304,
+        34816,
+        35328,
+        35840,
+        36352,
+        36864,
+        37376,
+        37888,
+        38400,
+        38912
+      ],
+      "samples_yuv444": [
+        48,
+        28
+      ],
+      "method": "two-static-endplate-gamma-yuv/v1",
+      "endplate_contrast_rms_8bit": 5.78605,
+      "shoulder_peak_relative_rmse": 0.14088,
+      "status": "abstained",
+      "reasons": [
+        "moving_or_unstable_endplates",
+        "too_few_mixed_frames_to_identify_ease",
+        "hard_cut_explains_window_too",
+        "ambiguous_transition_family",
+        "ambiguous_easing_or_family",
+        "unsupported_or_moving_content_residual"
+      ],
+      "ranked_models": [
+        {
+          "type": "wipe-btt",
+          "ease": "linear",
+          "start_in_window": 10,
+          "frames": 1,
+          "window_relative_rmse": 0.150832
+        },
+        {
+          "type": "wipe-btt",
+          "ease": "smoothstep",
+          "start_in_window": 10,
+          "frames": 1,
+          "window_relative_rmse": 0.150832
+        },
+        {
+          "type": "dissolve",
+          "ease": "smoothstep",
+          "start_in_window": 9,
+          "frames": 2,
+          "window_relative_rmse": 0.153816
+        },
+        {
+          "type": "wipe-ttb",
+          "ease": "linear",
+          "start_in_window": 9,
+          "frames": 1,
+          "window_relative_rmse": 0.156094
+        },
+        {
+          "type": "wipe-ttb",
+          "ease": "smoothstep",
+          "start_in_window": 9,
+          "frames": 1,
+          "window_relative_rmse": 0.156094
+        },
+        {
+          "type": "dissolve",
+          "ease": "linear",
+          "start_in_window": 10,
+          "frames": 1,
+          "window_relative_rmse": 0.158236
+        },
+        {
+          "type": "wipe-rtl",
+          "ease": "smoothstep",
+          "start_in_window": 9,
+          "frames": 2,
+          "window_relative_rmse": 0.159047
+        },
+        {
+          "type": "wipe-ltr",
+          "ease": "smoothstep",
+          "start_in_window": 9,
+          "frames": 2,
+          "window_relative_rmse": 0.165057
+        },
+        {
+          "type": "wipe-rtl",
+          "ease": "linear",
+          "start_in_window": 10,
+          "frames": 1,
+          "window_relative_rmse": 0.195283
+        },
+        {
+          "type": "wipe-ltr",
+          "ease": "linear",
+          "start_in_window": 9,
+          "frames": 2,
+          "window_relative_rmse": 0.196827
+        }
+      ],
+      "best_first_mixed_in_window": 10,
+      "best_last_mixed_exclusive_in_window": 11,
+      "active_relative_rmse": 0.283473,
+      "max_frame_relative_rmse": 0.283473,
+      "hard_cut_window_relative_rmse": 0.153079,
+      "alternative_timing_same_model": {
+        "start_in_window": 10,
+        "frames": 2,
+        "window_relative_rmse": 0.165795
+      },
+      "frame_relative_rmse": [
+        0.140878,
+        0.018258,
+        0.058693,
+        0.105274,
+        0.121905,
+        0.150341,
+        0.183697,
+        0.201156,
+        0.18426,
+        0.191728,
+        0.283473,
+        0.216858,
+        0.19223,
+        0.138572,
+        0.076598,
+        0.029691,
+        0.016998,
+        0.042863
+      ],
+      "incoming_clip_transition": null,
+      "best_mixed_source_range": [
+        69,
+        70
+      ],
+      "best_mixed_pts_range": [
+        35328,
+        35840
+      ]
+    },
+    {
+      "schema": "raven.transition-fit/v1",
+      "source_sha256": "ed997c364ccfa002363eae82730ee1c58882d1631f42faa9a1d58310b96d52a1",
+      "window_inclusive": [
+        60,
+        92
+      ],
+      "source_geometry": [
+        896,
+        480
+      ],
+      "cadence": "24",
+      "time_base": "1/12288",
+      "pts": [
+        30720,
+        31232,
+        31744,
+        32256,
+        32768,
+        33280,
+        33792,
+        34304,
+        34816,
+        35328,
+        35840,
+        36352,
+        36864,
+        37376,
+        37888,
+        38400,
+        38912,
+        39424,
+        39936,
+        40448,
+        40960,
+        41472,
+        41984,
+        42496,
+        43008,
+        43520,
+        44032,
+        44544,
+        45056,
+        45568,
+        46080,
+        46592,
+        47104
+      ],
+      "samples_yuv444": [
+        48,
+        28
+      ],
+      "method": "two-static-endplate-gamma-yuv/v1",
+      "endplate_contrast_rms_8bit": 6.04786,
+      "shoulder_peak_relative_rmse": 0.0584,
+      "status": "abstained",
+      "reasons": [
+        "too_few_mixed_frames_to_identify_ease",
+        "hard_cut_explains_window_too",
+        "ambiguous_transition_family",
+        "ambiguous_easing_or_family",
+        "ambiguous_transition_timing",
+        "unsupported_or_moving_content_residual"
+      ],
+      "ranked_models": [
+        {
+          "type": "wipe-btt",
+          "ease": "linear",
+          "start_in_window": 9,
+          "frames": 1,
+          "window_relative_rmse": 0.218117
+        },
+        {
+          "type": "wipe-btt",
+          "ease": "smoothstep",
+          "start_in_window": 9,
+          "frames": 1,
+          "window_relative_rmse": 0.218117
+        },
+        {
+          "type": "dissolve",
+          "ease": "smoothstep",
+          "start_in_window": 8,
+          "frames": 2,
+          "window_relative_rmse": 0.220196
+        },
+        {
+          "type": "dissolve",
+          "ease": "linear",
+          "start_in_window": 9,
+          "frames": 1,
+          "window_relative_rmse": 0.220402
+        },
+        {
+          "type": "wipe-ltr",
+          "ease": "smoothstep",
+          "start_in_window": 8,
+          "frames": 2,
+          "window_relative_rmse": 0.223226
+        },
+        {
+          "type": "wipe-ttb",
+          "ease": "linear",
+          "start_in_window": 8,
+          "frames": 1,
+          "window_relative_rmse": 0.226679
+        },
+        {
+          "type": "wipe-ttb",
+          "ease": "smoothstep",
+          "start_in_window": 8,
+          "frames": 1,
+          "window_relative_rmse": 0.226679
+        },
+        {
+          "type": "wipe-rtl",
+          "ease": "smoothstep",
+          "start_in_window": 8,
+          "frames": 2,
+          "window_relative_rmse": 0.227789
+        },
+        {
+          "type": "wipe-ltr",
+          "ease": "linear",
+          "start_in_window": 8,
+          "frames": 2,
+          "window_relative_rmse": 0.236004
+        },
+        {
+          "type": "wipe-rtl",
+          "ease": "linear",
+          "start_in_window": 9,
+          "frames": 1,
+          "window_relative_rmse": 0.237609
+        }
+      ],
+      "best_first_mixed_in_window": 9,
+      "best_last_mixed_exclusive_in_window": 10,
+      "active_relative_rmse": 0.297755,
+      "max_frame_relative_rmse": 0.340754,
+      "hard_cut_window_relative_rmse": 0.222186,
+      "alternative_timing_same_model": {
+        "start_in_window": 9,
+        "frames": 2,
+        "window_relative_rmse": 0.221521
+      },
+      "frame_relative_rmse": [
+        0.058401,
+        0.013531,
+        0.054497,
+        0.083327,
+        0.137124,
+        0.176399,
+        0.195038,
+        0.178729,
+        0.184974,
+        0.297755,
+        0.340754,
+        0.324569,
+        0.31102,
+        0.312478,
+        0.315082,
+        0.310442,
+        0.292343,
+        0.272685,
+        0.264647,
+        0.257768,
+        0.243051,
+        0.235743,
+        0.228484,
+        0.236475,
+        0.221109,
+        0.209859,
+        0.191778,
+        0.163264,
+        0.12305,
+        0.087029,
+        0.046436,
+        0.015405,
+        0.040675
+      ],
+      "incoming_clip_transition": null,
+      "best_mixed_source_range": [
+        69,
+        70
+      ],
+      "best_mixed_pts_range": [
+        35328,
+        35840
+      ]
+    },
+    {
+      "schema": "raven.transition-fit/v1",
+      "source_sha256": "ed997c364ccfa002363eae82730ee1c58882d1631f42faa9a1d58310b96d52a1",
+      "window_inclusive": [
+        105,
+        154
+      ],
+      "source_geometry": [
+        896,
+        480
+      ],
+      "cadence": "24",
+      "time_base": "1/12288",
+      "pts": [
+        53760,
+        54272,
+        54784,
+        55296,
+        55808,
+        56320,
+        56832,
+        57344,
+        57856,
+        58368,
+        58880,
+        59392,
+        59904,
+        60416,
+        60928,
+        61440,
+        61952,
+        62464,
+        62976,
+        63488,
+        64000,
+        64512,
+        65024,
+        65536,
+        66048,
+        66560,
+        67072,
+        67584,
+        68096,
+        68608,
+        69120,
+        69632,
+        70144,
+        70656,
+        71168,
+        71680,
+        72192,
+        72704,
+        73216,
+        73728,
+        74240,
+        74752,
+        75264,
+        75776,
+        76288,
+        76800,
+        77312,
+        77824,
+        78336,
+        78848
+      ],
+      "samples_yuv444": [
+        48,
+        28
+      ],
+      "method": "two-static-endplate-gamma-yuv/v1",
+      "endplate_contrast_rms_8bit": 17.4675,
+      "shoulder_peak_relative_rmse": 0.08634,
+      "status": "abstained",
+      "reasons": [
+        "ambiguous_easing_or_family",
+        "ambiguous_transition_timing",
+        "unsupported_or_moving_content_residual"
+      ],
+      "ranked_models": [
+        {
+          "type": "dissolve",
+          "ease": "linear",
+          "start_in_window": 3,
+          "frames": 14,
+          "window_relative_rmse": 0.250976
+        },
+        {
+          "type": "dissolve",
+          "ease": "smoothstep",
+          "start_in_window": 3,
+          "frames": 14,
+          "window_relative_rmse": 0.254124
+        },
+        {
+          "type": "wipe-btt",
+          "ease": "smoothstep",
+          "start_in_window": 7,
+          "frames": 3,
+          "window_relative_rmse": 0.291318
+        },
+        {
+          "type": "wipe-ltr",
+          "ease": "smoothstep",
+          "start_in_window": 8,
+          "frames": 2,
+          "window_relative_rmse": 0.293038
+        },
+        {
+          "type": "wipe-ltr",
+          "ease": "linear",
+          "start_in_window": 8,
+          "frames": 2,
+          "window_relative_rmse": 0.293866
+        },
+        {
+          "type": "wipe-btt",
+          "ease": "linear",
+          "start_in_window": 6,
+          "frames": 4,
+          "window_relative_rmse": 0.294444
+        },
+        {
+          "type": "wipe-ttb",
+          "ease": "smoothstep",
+          "start_in_window": 9,
+          "frames": 2,
+          "window_relative_rmse": 0.294476
+        },
+        {
+          "type": "wipe-ttb",
+          "ease": "linear",
+          "start_in_window": 9,
+          "frames": 2,
+          "window_relative_rmse": 0.294676
+        },
+        {
+          "type": "wipe-rtl",
+          "ease": "linear",
+          "start_in_window": 9,
+          "frames": 1,
+          "window_relative_rmse": 0.296127
+        },
+        {
+          "type": "wipe-rtl",
+          "ease": "smoothstep",
+          "start_in_window": 9,
+          "frames": 1,
+          "window_relative_rmse": 0.296127
+        }
+      ],
+      "best_first_mixed_in_window": 3,
+      "best_last_mixed_exclusive_in_window": 17,
+      "active_relative_rmse": 0.316617,
+      "max_frame_relative_rmse": 0.421282,
+      "hard_cut_window_relative_rmse": 0.295089,
+      "alternative_timing_same_model": {
+        "start_in_window": 3,
+        "frames": 13,
+        "window_relative_rmse": 0.25105
+      },
+      "frame_relative_rmse": [
+        0.086336,
+        0.016722,
+        0.062242,
+        0.086171,
+        0.123119,
+        0.167042,
+        0.205109,
+        0.245016,
+        0.292316,
+        0.313932,
+        0.344179,
+        0.372918,
+        0.379472,
+        0.396113,
+        0.41442,
+        0.421282,
+        0.399004,
+        0.388571,
+        0.383001,
+        0.388854,
+        0.342665,
+        0.330979,
+        0.325255,
+        0.324099,
+        0.287425,
+        0.282415,
+        0.264986,
+        0.247363,
+        0.256768,
+        0.241678,
+        0.223652,
+        0.207428,
+        0.209782,
+        0.186627,
+        0.16866,
+        0.186237,
+        0.188936,
+        0.160898,
+        0.12483,
+        0.120719,
+        0.173813,
+        0.116127,
+        0.093257,
+        0.089326,
+        0.131434,
+        0.126364,
+        0.077463,
+        0.035496,
+        0.007269,
+        0.04366
+      ],
+      "incoming_clip_transition": null,
+      "best_mixed_source_range": [
+        108,
+        122
+      ],
+      "best_mixed_pts_range": [
+        55296,
+        62464
+      ]
+    },
+    {
+      "schema": "raven.transition-fit/v1",
+      "source_sha256": "ed997c364ccfa002363eae82730ee1c58882d1631f42faa9a1d58310b96d52a1",
+      "window_inclusive": [
+        114,
+        137
+      ],
+      "source_geometry": [
+        896,
+        480
+      ],
+      "cadence": "24",
+      "time_base": "1/12288",
+      "pts": [
+        58368,
+        58880,
+        59392,
+        59904,
+        60416,
+        60928,
+        61440,
+        61952,
+        62464,
+        62976,
+        63488,
+        64000,
+        64512,
+        65024,
+        65536,
+        66048,
+        66560,
+        67072,
+        67584,
+        68096,
+        68608,
+        69120,
+        69632,
+        70144
+      ],
+      "samples_yuv444": [
+        48,
+        28
+      ],
+      "method": "two-static-endplate-gamma-yuv/v1",
+      "endplate_contrast_rms_8bit": 7.82118,
+      "shoulder_peak_relative_rmse": 0.24043,
+      "status": "abstained",
+      "reasons": [
+        "moving_or_unstable_endplates",
+        "ambiguous_easing_or_family",
+        "ambiguous_transition_timing",
+        "unsupported_or_moving_content_residual"
+      ],
+      "ranked_models": [
+        {
+          "type": "dissolve",
+          "ease": "linear",
+          "start_in_window": 3,
+          "frames": 10,
+          "window_relative_rmse": 0.320928
+        },
+        {
+          "type": "dissolve",
+          "ease": "smoothstep",
+          "start_in_window": 3,
+          "frames": 10,
+          "window_relative_rmse": 0.332873
+        },
+        {
+          "type": "wipe-ltr",
+          "ease": "smoothstep",
+          "start_in_window": 3,
+          "frames": 5,
+          "window_relative_rmse": 0.375667
+        },
+        {
+          "type": "wipe-ltr",
+          "ease": "linear",
+          "start_in_window": 4,
+          "frames": 3,
+          "window_relative_rmse": 0.378302
+        },
+        {
+          "type": "wipe-btt",
+          "ease": "smoothstep",
+          "start_in_window": 4,
+          "frames": 3,
+          "window_relative_rmse": 0.378651
+        },
+        {
+          "type": "wipe-btt",
+          "ease": "linear",
+          "start_in_window": 6,
+          "frames": 1,
+          "window_relative_rmse": 0.383217
+        },
+        {
+          "type": "wipe-ttb",
+          "ease": "smoothstep",
+          "start_in_window": 6,
+          "frames": 2,
+          "window_relative_rmse": 0.383563
+        },
+        {
+          "type": "wipe-ttb",
+          "ease": "linear",
+          "start_in_window": 6,
+          "frames": 1,
+          "window_relative_rmse": 0.384028
+        },
+        {
+          "type": "wipe-rtl",
+          "ease": "linear",
+          "start_in_window": 6,
+          "frames": 1,
+          "window_relative_rmse": 0.385692
+        },
+        {
+          "type": "wipe-rtl",
+          "ease": "smoothstep",
+          "start_in_window": 6,
+          "frames": 1,
+          "window_relative_rmse": 0.385692
+        }
+      ],
+      "best_first_mixed_in_window": 3,
+      "best_last_mixed_exclusive_in_window": 13,
+      "active_relative_rmse": 0.404468,
+      "max_frame_relative_rmse": 0.494124,
+      "hard_cut_window_relative_rmse": 0.383245,
+      "alternative_timing_same_model": {
+        "start_in_window": 3,
+        "frames": 11,
+        "window_relative_rmse": 0.32156
+      },
+      "frame_relative_rmse": [
+        0.240426,
+        0.011741,
+        0.19771,
+        0.283827,
+        0.374858,
+        0.477423,
+        0.494124,
+        0.44054,
+        0.417248,
+        0.399173,
+        0.440145,
+        0.334809,
+        0.330821,
+        0.362012,
+        0.414869,
+        0.283156,
+        0.289808,
+        0.223824,
+        0.196259,
+        0.279684,
+        0.246496,
+        0.141108,
+        0.018996,
+        0.153917
+      ],
+      "incoming_clip_transition": null,
+      "best_mixed_source_range": [
+        117,
+        127
+      ],
+      "best_mixed_pts_range": [
+        59904,
+        65024
+      ]
+    },
+    {
+      "schema": "raven.transition-fit/v1",
+      "source_sha256": "ed997c364ccfa002363eae82730ee1c58882d1631f42faa9a1d58310b96d52a1",
+      "window_inclusive": [
+        158,
+        179
+      ],
+      "source_geometry": [
+        896,
+        480
+      ],
+      "cadence": "24",
+      "time_base": "1/12288",
+      "pts": [
+        80896,
+        81408,
+        81920,
+        82432,
+        82944,
+        83456,
+        83968,
+        84480,
+        84992,
+        85504,
+        86016,
+        86528,
+        87040,
+        87552,
+        88064,
+        88576,
+        89088,
+        89600,
+        90112,
+        90624,
+        91136,
+        91648
+      ],
+      "samples_yuv444": [
+        48,
+        28
+      ],
+      "method": "two-static-endplate-gamma-yuv/v1",
+      "endplate_contrast_rms_8bit": 8.81589,
+      "shoulder_peak_relative_rmse": 0.13868,
+      "status": "abstained",
+      "reasons": [
+        "moving_or_unstable_endplates",
+        "ambiguous_transition_timing",
+        "unsupported_or_moving_content_residual"
+      ],
+      "ranked_models": [
+        {
+          "type": "dissolve",
+          "ease": "linear",
+          "start_in_window": 6,
+          "frames": 13,
+          "window_relative_rmse": 0.20286
+        },
+        {
+          "type": "dissolve",
+          "ease": "smoothstep",
+          "start_in_window": 6,
+          "frames": 13,
+          "window_relative_rmse": 0.219243
+        },
+        {
+          "type": "wipe-ttb",
+          "ease": "linear",
+          "start_in_window": 14,
+          "frames": 1,
+          "window_relative_rmse": 0.317871
+        },
+        {
+          "type": "wipe-ttb",
+          "ease": "smoothstep",
+          "start_in_window": 14,
+          "frames": 1,
+          "window_relative_rmse": 0.317871
+        },
+        {
+          "type": "wipe-ltr",
+          "ease": "smoothstep",
+          "start_in_window": 12,
+          "frames": 2,
+          "window_relative_rmse": 0.318036
+        },
+        {
+          "type": "wipe-btt",
+          "ease": "linear",
+          "start_in_window": 12,
+          "frames": 2,
+          "window_relative_rmse": 0.319099
+        },
+        {
+          "type": "wipe-rtl",
+          "ease": "linear",
+          "start_in_window": 14,
+          "frames": 1,
+          "window_relative_rmse": 0.319183
+        },
+        {
+          "type": "wipe-rtl",
+          "ease": "smoothstep",
+          "start_in_window": 14,
+          "frames": 1,
+          "window_relative_rmse": 0.319183
+        },
+        {
+          "type": "wipe-ltr",
+          "ease": "linear",
+          "start_in_window": 13,
+          "frames": 1,
+          "window_relative_rmse": 0.319577
+        },
+        {
+          "type": "wipe-btt",
+          "ease": "smoothstep",
+          "start_in_window": 12,
+          "frames": 2,
+          "window_relative_rmse": 0.319679
+        }
+      ],
+      "best_first_mixed_in_window": 6,
+      "best_last_mixed_exclusive_in_window": 19,
+      "active_relative_rmse": 0.233879,
+      "max_frame_relative_rmse": 0.331646,
+      "hard_cut_window_relative_rmse": 0.318583,
+      "alternative_timing_same_model": {
+        "start_in_window": 7,
+        "frames": 12,
+        "window_relative_rmse": 0.204152
+      },
+      "frame_relative_rmse": [
+        0.064235,
+        0.013721,
+        0.069783,
+        0.170905,
+        0.267259,
+        0.222409,
+        0.166126,
+        0.163863,
+        0.190735,
+        0.302129,
+        0.222493,
+        0.196792,
+        0.212547,
+        0.240418,
+        0.331646,
+        0.202449,
+        0.317878,
+        0.248705,
+        0.154591,
+        0.123893,
+        0.01965,
+        0.138683
+      ],
+      "incoming_clip_transition": null,
+      "best_mixed_source_range": [
+        164,
+        177
+      ],
+      "best_mixed_pts_range": [
+        83968,
+        90624
+      ]
+    },
+    {
+      "schema": "raven.transition-fit/v1",
+      "source_sha256": "ed997c364ccfa002363eae82730ee1c58882d1631f42faa9a1d58310b96d52a1",
+      "window_inclusive": [
+        176,
+        196
+      ],
+      "source_geometry": [
+        896,
+        480
+      ],
+      "cadence": "24",
+      "time_base": "1/12288",
+      "pts": [
+        90112,
+        90624,
+        91136,
+        91648,
+        92160,
+        92672,
+        93184,
+        93696,
+        94208,
+        94720,
+        95232,
+        95744,
+        96256,
+        96768,
+        97280,
+        97792,
+        98304,
+        98816,
+        99328,
+        99840,
+        100352
+      ],
+      "samples_yuv444": [
+        48,
+        28
+      ],
+      "method": "two-static-endplate-gamma-yuv/v1",
+      "endplate_contrast_rms_8bit": 15.6005,
+      "shoulder_peak_relative_rmse": 0.0908,
+      "status": "abstained",
+      "reasons": [
+        "ambiguous_easing_or_family",
+        "ambiguous_transition_timing",
+        "unsupported_or_moving_content_residual"
+      ],
+      "ranked_models": [
+        {
+          "type": "dissolve",
+          "ease": "linear",
+          "start_in_window": 6,
+          "frames": 12,
+          "window_relative_rmse": 0.207718
+        },
+        {
+          "type": "dissolve",
+          "ease": "smoothstep",
+          "start_in_window": 5,
+          "frames": 13,
+          "window_relative_rmse": 0.212409
+        },
+        {
+          "type": "wipe-rtl",
+          "ease": "smoothstep",
+          "start_in_window": 11,
+          "frames": 2,
+          "window_relative_rmse": 0.294855
+        },
+        {
+          "type": "wipe-btt",
+          "ease": "linear",
+          "start_in_window": 11,
+          "frames": 2,
+          "window_relative_rmse": 0.295035
+        },
+        {
+          "type": "wipe-btt",
+          "ease": "smoothstep",
+          "start_in_window": 11,
+          "frames": 2,
+          "window_relative_rmse": 0.29556
+        },
+        {
+          "type": "wipe-rtl",
+          "ease": "linear",
+          "start_in_window": 11,
+          "frames": 2,
+          "window_relative_rmse": 0.29884
+        },
+        {
+          "type": "wipe-ltr",
+          "ease": "smoothstep",
+          "start_in_window": 11,
+          "frames": 2,
+          "window_relative_rmse": 0.299897
+        },
+        {
+          "type": "wipe-ttb",
+          "ease": "smoothstep",
+          "start_in_window": 11,
+          "frames": 2,
+          "window_relative_rmse": 0.300596
+        },
+        {
+          "type": "wipe-ttb",
+          "ease": "linear",
+          "start_in_window": 11,
+          "frames": 2,
+          "window_relative_rmse": 0.301642
+        },
+        {
+          "type": "wipe-ltr",
+          "ease": "linear",
+          "start_in_window": 11,
+          "frames": 1,
+          "window_relative_rmse": 0.3022
+        }
+      ],
+      "best_first_mixed_in_window": 6,
+      "best_last_mixed_exclusive_in_window": 18,
+      "active_relative_rmse": 0.254188,
+      "max_frame_relative_rmse": 0.320464,
+      "hard_cut_window_relative_rmse": 0.295488,
+      "alternative_timing_same_model": {
+        "start_in_window": 5,
+        "frames": 13,
+        "window_relative_rmse": 0.20889
+      },
+      "frame_relative_rmse": [
+        0.056971,
+        0.012888,
+        0.068779,
+        0.125956,
+        0.216622,
+        0.208464,
+        0.201664,
+        0.220695,
+        0.230501,
+        0.281744,
+        0.317663,
+        0.317056,
+        0.320464,
+        0.294606,
+        0.257943,
+        0.218875,
+        0.173856,
+        0.133645,
+        0.090803,
+        0.01151,
+        0.089298
+      ],
+      "incoming_clip_transition": null,
+      "best_mixed_source_range": [
+        182,
+        194
+      ],
+      "best_mixed_pts_range": [
+        93184,
+        99328
+      ]
+    },
+    {
+      "schema": "raven.transition-fit/v1",
+      "source_sha256": "ed997c364ccfa002363eae82730ee1c58882d1631f42faa9a1d58310b96d52a1",
+      "window_inclusive": [
+        180,
+        196
+      ],
+      "source_geometry": [
+        896,
+        480
+      ],
+      "cadence": "24",
+      "time_base": "1/12288",
+      "pts": [
+        92160,
+        92672,
+        93184,
+        93696,
+        94208,
+        94720,
+        95232,
+        95744,
+        96256,
+        96768,
+        97280,
+        97792,
+        98304,
+        98816,
+        99328,
+        99840,
+        100352
+      ],
+      "samples_yuv444": [
+        48,
+        28
+      ],
+      "method": "two-static-endplate-gamma-yuv/v1",
+      "endplate_contrast_rms_8bit": 14.60979,
+      "shoulder_peak_relative_rmse": 0.14421,
+      "status": "abstained",
+      "reasons": [
+        "moving_or_unstable_endplates",
+        "ambiguous_easing_or_family",
+        "ambiguous_transition_timing",
+        "unsupported_or_moving_content_residual"
+      ],
+      "ranked_models": [
+        {
+          "type": "dissolve",
+          "ease": "linear",
+          "start_in_window": 3,
+          "frames": 11,
+          "window_relative_rmse": 0.19746
+        },
+        {
+          "type": "dissolve",
+          "ease": "smoothstep",
+          "start_in_window": 3,
+          "frames": 11,
+          "window_relative_rmse": 0.20211
+        },
+        {
+          "type": "wipe-btt",
+          "ease": "linear",
+          "start_in_window": 8,
+          "frames": 1,
+          "window_relative_rmse": 0.28933
+        },
+        {
+          "type": "wipe-btt",
+          "ease": "smoothstep",
+          "start_in_window": 8,
+          "frames": 1,
+          "window_relative_rmse": 0.28933
+        },
+        {
+          "type": "wipe-ltr",
+          "ease": "smoothstep",
+          "start_in_window": 7,
+          "frames": 2,
+          "window_relative_rmse": 0.297711
+        },
+        {
+          "type": "wipe-ltr",
+          "ease": "linear",
+          "start_in_window": 8,
+          "frames": 1,
+          "window_relative_rmse": 0.300386
+        },
+        {
+          "type": "wipe-rtl",
+          "ease": "smoothstep",
+          "start_in_window": 7,
+          "frames": 3,
+          "window_relative_rmse": 0.300478
+        },
+        {
+          "type": "wipe-rtl",
+          "ease": "linear",
+          "start_in_window": 8,
+          "frames": 1,
+          "window_relative_rmse": 0.301419
+        },
+        {
+          "type": "wipe-ttb",
+          "ease": "smoothstep",
+          "start_in_window": 7,
+          "frames": 2,
+          "window_relative_rmse": 0.3096
+        },
+        {
+          "type": "wipe-ttb",
+          "ease": "linear",
+          "start_in_window": 7,
+          "frames": 2,
+          "window_relative_rmse": 0.311755
+        }
+      ],
+      "best_first_mixed_in_window": 3,
+      "best_last_mixed_exclusive_in_window": 14,
+      "active_relative_rmse": 0.235945,
+      "max_frame_relative_rmse": 0.320299,
+      "hard_cut_window_relative_rmse": 0.296974,
+      "alternative_timing_same_model": {
+        "start_in_window": 4,
+        "frames": 10,
+        "window_relative_rmse": 0.199348
+      },
+      "frame_relative_rmse": [
+        0.144207,
+        0.022917,
+        0.102473,
+        0.126826,
+        0.160277,
+        0.211955,
+        0.281889,
+        0.29243,
+        0.320299,
+        0.296799,
+        0.261481,
+        0.223568,
+        0.179196,
+        0.139813,
+        0.096961,
+        0.01229,
+        0.095354
+      ],
+      "incoming_clip_transition": null,
+      "best_mixed_source_range": [
+        183,
+        194
+      ],
+      "best_mixed_pts_range": [
+        93696,
+        99328
+      ]
+    }
+  ],
+  "fixed_budget_scores": {
+    "schema": "raven.timeline-budget-evaluation/v1",
+    "source": "ed997c364ccfa002363eae82730ee1c58882d1631f42faa9a1d58310b96d52a1",
+    "index_sha256": "292e1c607854487b748f624c3e6b3de092e98c00d099dd9b93348a61fa551d65",
+    "truth_sha256": "aeff68c33c595529dd1638f5396881234cef612cdd39d086f88fd0d07e340ddd",
+    "rule": "Hard exact first frame. Gradual candidate overlap IoU>=.25 OR midpoint contained with proposed span <=3x true duration. Exact native effect requires family/ease/frame count/range exact. No credit for broad group alone. Selected candidate recall is not reviewer precision. Unsupported only gets nomination, never exact native recovery.",
+    "author_labels": {
+      "source_sha256": "ed997c364ccfa002363eae82730ee1c58882d1631f42faa9a1d58310b96d52a1",
+      "events": [
+        {
+          "id": "move-fade",
+          "range": [
+            103,
+            122
+          ],
+          "kind": "transition",
+          "type": "dissolve",
+          "ease": "smoothstep"
+        }
+      ]
+    },
+    "ranker_sha256": "9873f3663a592f5c2e09f7fdaeb2907f4f12efb8b02ecf57213a95e2e537e1df",
+    "ranks_preference": [
+      {
+        "group": "G003",
+        "tier": 0,
+        "within_tier_score": 6.07372874,
+        "strongest_id": "T005"
+      },
+      {
+        "group": "G004",
+        "tier": 0,
+        "within_tier_score": 5.69044339,
+        "strongest_id": "T008"
+      },
+      {
+        "group": "G001",
+        "tier": 0,
+        "within_tier_score": 5.22197862,
+        "strongest_id": "T001"
+      },
+      {
+        "group": "G002",
+        "tier": 0,
+        "within_tier_score": 4.12607785,
+        "strongest_id": "T003"
+      }
+    ],
+    "fixed_budgets": {
+      "4": {
+        "groups": 4,
+        "pictures": 4,
+        "matched_true_events": [
+          "move-fade"
+        ],
+        "missed_true_events": [],
+        "matched_supported_candidates": [
+          "move-fade"
+        ],
+        "matched_unsupported_candidates": [],
+        "exact_supported_candidates": [],
+        "unsupported_not_pictured": [],
+        "false_review_groups": [
+          "G001",
+          "G002",
+          "G004"
+        ],
+        "fitted_transition_exact_ids": [],
+        "fitted_transition_wrong_ids": [],
+        "matched_atom_ids_by_event": {
+          "move-fade": [
+            "T005"
+          ]
+        }
+      },
+      "8": {
+        "groups": 4,
+        "pictures": 4,
+        "matched_true_events": [
+          "move-fade"
+        ],
+        "missed_true_events": [],
+        "matched_supported_candidates": [
+          "move-fade"
+        ],
+        "matched_unsupported_candidates": [],
+        "exact_supported_candidates": [],
+        "unsupported_not_pictured": [],
+        "false_review_groups": [
+          "G001",
+          "G002",
+          "G004"
+        ],
+        "fitted_transition_exact_ids": [],
+        "fitted_transition_wrong_ids": [],
+        "matched_atom_ids_by_event": {
+          "move-fade": [
+            "T005"
+          ]
+        }
+      }
+    }
+  },
+  "both_budget_archives": {
+    "bytes": 337533,
+    "sha256": "0a7be97ce58af3d4fd6d1de58686671dd23199466004cc75f5b3af29bc6f669c",
+    "same_4_and_8": true
+  },
+  "reviewer_summary": {
+    "reviewer": "fresh Sol 6.2 Low, proof-only, root observed about 8s visual plus 11s setup",
+    "verdicts": {
+      "schema": "raven.timeline-decisions/v1",
+      "index_sha256": "292e1c607854487b748f624c3e6b3de092e98c00d099dd9b93348a61fa551d65",
+      "groups": [
+        {
+          "group": "G001",
+          "decision": "no_edit",
+          "keep": [],
+          "block": [],
+          "observation": "Same Sen geometry, chat/status update."
+        },
+        {
+          "group": "G002",
+          "decision": "no_edit",
+          "keep": [],
+          "block": [],
+          "observation": "Same interface action card/cursor."
+        },
+        {
+          "group": "G003",
+          "decision": "unsupported",
+          "keep": [],
+          "block": [],
+          "observation": "Overlapping Sen/Ao Dai across pictured 106\u2013117; old chat fades as new sidebar/red message appears. No measured transferable fit."
+        },
+        {
+          "group": "G004",
+          "decision": "no_edit",
+          "keep": [],
+          "block": [],
+          "observation": "Same Ao Dai red message/chat update."
+        }
+      ]
+    },
+    "scope": "Decisions and observations transcribed from root-reported reply; no exact hidden model trace claimed."
+  },
+  "author_unsealed_truth": {
+    "sourceAInsideTransitionMotionAdjacentMeanRGB": [
+      2.677358388900757,
+      5.998562335968018,
+      3.910187244415283,
+      3.4303500652313232,
+      3.2768826484680176,
+      3.2916202545166016,
+      3.3658535480499268,
+      3.409440040588379,
+      3.3954906463623047,
+      3.405961751937866,
+      4.86701774597168,
+      3.394362211227417,
+      3.4672751426696777,
+      4.906265735626221,
+      3.5505239963531494,
+      3.3575644493103027,
+      4.979997634887695,
+      3.6359808444976807
+    ],
+    "sourceBInsideTransitionMotionAdjacentMeanRGB": [
+      2.169813394546509,
+      2.6666853427886963,
+      2.3125689029693604,
+      2.668391227722168,
+      2.176835298538208,
+      2.246004581451416,
+      1.9852415323257446,
+      2.0737528800964355,
+      2.0297579765319824,
+      2.0349345207214355,
+      2.346249580383301,
+      1.9730623960494995,
+      1.8162822723388672,
+      1.98751699924469,
+      1.9630316495895386,
+      1.97781503200531,
+      1.8965750932693481,
+      1.879162073135376
+    ],
+    "independentMotionMedian": [
+      3.419895052909851,
+      2.032346248626709
+    ],
+    "changeA_B": [
+      {
+        "n": 103,
+        "a_frame": 103,
+        "b_frame": 10,
+        "alpha": 0.007250000000000001
+      },
+      {
+        "n": 104,
+        "a_frame": 104,
+        "b_frame": 11,
+        "alpha": 0.028000000000000004
+      },
+      {
+        "n": 105,
+        "a_frame": 105,
+        "b_frame": 12,
+        "alpha": 0.06075
+      },
+      {
+        "n": 106,
+        "a_frame": 106,
+        "b_frame": 13,
+        "alpha": 0.10400000000000002
+      },
+      {
+        "n": 107,
+        "a_frame": 107,
+        "b_frame": 14,
+        "alpha": 0.15625
+      },
+      {
+        "n": 108,
+        "a_frame": 108,
+        "b_frame": 15,
+        "alpha": 0.216
+      },
+      {
+        "n": 109,
+        "a_frame": 109,
+        "b_frame": 16,
+        "alpha": 0.28174999999999994
+      },
+      {
+        "n": 110,
+        "a_frame": 110,
+        "b_frame": 17,
+        "alpha": 0.3520000000000001
+      },
+      {
+        "n": 111,
+        "a_frame": 111,
+        "b_frame": 18,
+        "alpha": 0.4252500000000001
+      },
+      {
+        "n": 112,
+        "a_frame": 112,
+        "b_frame": 19,
+        "alpha": 0.5
+      },
+      {
+        "n": 113,
+        "a_frame": 113,
+        "b_frame": 20,
+        "alpha": 0.5747500000000001
+      },
+      {
+        "n": 114,
+        "a_frame": 114,
+        "b_frame": 21,
+        "alpha": 0.648
+      },
+      {
+        "n": 115,
+        "a_frame": 115,
+        "b_frame": 22,
+        "alpha": 0.71825
+      },
+      {
+        "n": 116,
+        "a_frame": 116,
+        "b_frame": 23,
+        "alpha": 0.7839999999999999
+      },
+      {
+        "n": 117,
+        "a_frame": 117,
+        "b_frame": 24,
+        "alpha": 0.84375
+      },
+      {
+        "n": 118,
+        "a_frame": 118,
+        "b_frame": 25,
+        "alpha": 0.8960000000000001
+      },
+      {
+        "n": 119,
+        "a_frame": 119,
+        "b_frame": 26,
+        "alpha": 0.9392499999999999
+      },
+      {
+        "n": 120,
+        "a_frame": 120,
+        "b_frame": 27,
+        "alpha": 0.972
+      },
+      {
+        "n": 121,
+        "a_frame": 121,
+        "b_frame": 28,
+        "alpha": 0.99275
+      }
+    ],
+    "sha": "ed997c364ccfa002363eae82730ee1c58882d1631f42faa9a1d58310b96d52a1",
+    "truth": "True moving smoothstep dissolve [103,122), 19 mixed frames; two separate continuously moving realtime-browser recordings. All app render changes within an individual plate are not editorial cuts. Full [0,197).",
+    "limitations": "Medians measure absolute RGB image change including some cursor, not physical camera speed. No genuine outside customer UI or video. No soundtrack."
+  },
+  "adjudicated_v1": {
+    "schema": "raven.adjudicated-timeline/v1",
+    "source_sha256": "ed997c364ccfa002363eae82730ee1c58882d1631f42faa9a1d58310b96d52a1",
+    "index_sha256": "292e1c607854487b748f624c3e6b3de092e98c00d099dd9b93348a61fa551d65",
+    "decisions_sha256": "381ac7d80c4c11c67af8b3eb92889e80069d6ffb980a0830c073c8430c8c58ca",
+    "unresolved_boundary_guard_frames": 0,
+    "frames": 197,
+    "cadence": "24",
+    "events": [],
+    "blocked": [
+      {
+        "group": "G003",
+        "range": [
+          105,
+          155
+        ],
+        "decision": "unsupported",
+        "observation": "Overlapping Sen/Ao Dai across pictured 106\u2013117; old chat fades as new sidebar/red message appears. No measured transferable fit.",
+        "candidate_bracket_range": [
+          105,
+          155
+        ]
+      }
+    ],
+    "audit": [
+      {
+        "group": "G001",
+        "decision": "no_edit",
+        "kept": [],
+        "blocked_ids": [],
+        "rejected_not_selected": [
+          "T001",
+          "T002"
+        ],
+        "observation": "Same Sen geometry, chat/status update."
+      },
+      {
+        "group": "G002",
+        "decision": "no_edit",
+        "kept": [],
+        "blocked_ids": [],
+        "rejected_not_selected": [
+          "T003",
+          "T004"
+        ],
+        "observation": "Same interface action card/cursor."
+      },
+      {
+        "group": "G003",
+        "decision": "unsupported",
+        "kept": [],
+        "blocked_ids": [],
+        "rejected_not_selected": [],
+        "observation": "Overlapping Sen/Ao Dai across pictured 106\u2013117; old chat fades as new sidebar/red message appears. No measured transferable fit."
+      },
+      {
+        "group": "G004",
+        "decision": "no_edit",
+        "kept": [],
+        "blocked_ids": [],
+        "rejected_not_selected": [
+          "T007",
+          "T008",
+          "T009"
+        ],
+        "observation": "Same Ao Dai red message/chat update."
+      }
+    ],
+    "limits": "Potentially missed events and true transition extent outside proposed groups/guards remain unknown. Examine output and original playback before making a partial release."
+  },
+  "boundary_fix_post_unseal": {
+    "problem": "Raw nominated window [105,155) began two frames after actual [103,122) transition. V1 partial selection alone did not guarantee unmixed footage.",
+    "versioned_default_v2_resolution": {
+      "schema": "raven.adjudicated-timeline/v2",
+      "source_sha256": "ed997c364ccfa002363eae82730ee1c58882d1631f42faa9a1d58310b96d52a1",
+      "index_sha256": "58ee5e95a245cdf56e00dc3f4658eea2a77394fa1009ce5207cd8cd7a0ff391f",
+      "decisions_sha256": "4e593f485c657b052075976f7d8d5f30c2e58af794d5ed7b918e090da31b2240",
+      "unresolved_boundary_guard_frames": 8,
+      "frames": 197,
+      "cadence": "24",
+      "events": [],
+      "blocked": [
+        {
+          "group": "G003",
+          "range": [
+            97,
+            163
+          ],
+          "decision": "unsupported",
+          "observation": "Overlapping Sen/Ao Dai across pictured 106\u2013117; old chat fades as new sidebar/red message appears. No measured transferable fit.",
+          "candidate_bracket_range": [
+            105,
+            155
+          ]
+        }
+      ],
+      "audit": [
+        {
+          "group": "G001",
+          "decision": "no_edit",
+          "kept": [],
+          "blocked_ids": [],
+          "rejected_not_selected": [
+            "T001",
+            "T002"
+          ],
+          "observation": "Same Sen geometry, chat/status update."
+        },
+        {
+          "group": "G002",
+          "decision": "no_edit",
+          "kept": [],
+          "blocked_ids": [],
+          "rejected_not_selected": [
+            "T003",
+            "T004"
+          ],
+          "observation": "Same interface action card/cursor."
+        },
+        {
+          "group": "G003",
+          "decision": "unsupported",
+          "kept": [],
+          "blocked_ids": [],
+          "rejected_not_selected": [],
+          "observation": "Overlapping Sen/Ao Dai across pictured 106\u2013117; old chat fades as new sidebar/red message appears. No measured transferable fit."
+        },
+        {
+          "group": "G004",
+          "decision": "no_edit",
+          "kept": [],
+          "blocked_ids": [],
+          "rejected_not_selected": [
+            "T007",
+            "T008",
+            "T009"
+          ],
+          "observation": "Same Ao Dai red message/chat update."
+        }
+      ],
+      "limits": "Potentially missed events and true transition extent outside proposed groups/guards remain unknown. Examine output and original playback before making a partial release."
+    },
+    "note": "Extra eight frames now guard [97,163) on this case, but no general guarantee actual event cannot extend further. Explicit partial selection remains judgment; previous frozen v1 receipts retain guard0."
+  },
+  "conclusion": "One true moving-plate dissolve nominated (IoU.25), zero exact editable flat-reference fits; three false/distraction groups. Reviewer recognized crossfade but no faithful edit available from flattened evidence, all keep empty/full selected render blocked. Native compose itself CAN implement it with the original aligned sources; separate assisted regression."
+}

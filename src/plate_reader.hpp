@@ -8,7 +8,9 @@
 namespace ravplates {
 struct Stats {
   int audio_rate = 0, audio_channels = 0;
-  int64_t audio_samples = 0;
+  int64_t audio_samples = 0, audio_decoded_blocks = 0;
+  size_t audio_cache_bytes = 0, audio_cache_files = 0;
+  int audio_cache_hits = 0, audio_cache_skipped = 0;
   uint64_t audio_ns = 0;
   int64_t decoded = 0, indexed_packets = 0, transition_frames = 0;
   int indexed_runs = 0, sequential_runs = 0, seek_fallbacks = 0, index_hits = 0;

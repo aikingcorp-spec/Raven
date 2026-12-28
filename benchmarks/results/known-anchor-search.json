@@ -1,0 +1,190 @@
+{
+  "schema": "raven.known-anchor-search-bench/v1",
+  "source_sha256": [
+    "1ad643d776540f3d76f9f6cd7c978734bbe230caf10b9d21b6d1d8a511740ba7",
+    "15d5debed753f7527ff1bc852d88749b4b309249d27457869feaae0d0dd1bd0b",
+    "872f66b152d2298ce7983c691aeb98deb3cdcfac57e508dafb3d774cf0aa0fcd"
+  ],
+  "decoded_seed_seconds": 1.4896686399997634,
+  "source_fit_sha256": "4f106e8981d35cf722e6c6d8f00d2685ebce39261a852508cfc4416827c5cc88",
+  "host": "same Linux worker; ru_maxrss is cumulative process peak; CPU can contend with other jobs",
+  "scope": "Exact sampled-pixel alignment only, repeated actual decoded UI thumbnails in memory. Brute force independent pure-Python all-offset SSE for equivalence; no comparison to an optimized C++ decoder or end-to-end editor.",
+  "cases": [
+    {
+      "source_thumbnail_frames": 256,
+      "legal_offsets": 254,
+      "known_insert_anchor": 135,
+      "exact_alignment": {
+        "state": "unique_candidate",
+        "anchor_source_first_frame": 135,
+        "rms_8bit": 0.266176,
+        "alternate_rms_8bit": 1.099129,
+        "runner_source_first_frame": 138,
+        "examined_offsets": 254,
+        "distinct_anchor_sequences": 125,
+        "medium_evaluations": 15,
+        "full_evaluations": 15,
+        "alignment_search": "exact best/runner-up over all offsets, nested squared-error lower bounds"
+      },
+      "branch_bound_seconds": 0.048713,
+      "brute_force_seconds": 0.573512,
+      "exact_brute_force_match": true,
+      "brute_offsets": [
+        135,
+        138
+      ],
+      "two_identical_insertions_abstain": {
+        "state": "ambiguous_near_equal_source_offsets",
+        "anchor_source_first_frame": 71,
+        "rms_8bit": 0.266176,
+        "alternate_rms_8bit": 0.266176,
+        "runner_source_first_frame": 135,
+        "examined_offsets": 254,
+        "distinct_anchor_sequences": 129,
+        "medium_evaluations": 10,
+        "full_evaluations": 6,
+        "alignment_search": "exact best/runner-up over all offsets, nested squared-error lower bounds"
+      },
+      "duplicate_wall_seconds": 0.010841,
+      "process_peak_rss_kib_cumulative_linux": 15360
+    },
+    {
+      "source_thumbnail_frames": 1024,
+      "legal_offsets": 1022,
+      "known_insert_anchor": 519,
+      "exact_alignment": {
+        "state": "unique_candidate",
+        "anchor_source_first_frame": 519,
+        "rms_8bit": 0.266176,
+        "alternate_rms_8bit": 1.099129,
+        "runner_source_first_frame": 522,
+        "examined_offsets": 1022,
+        "distinct_anchor_sequences": 125,
+        "medium_evaluations": 15,
+        "full_evaluations": 15,
+        "alignment_search": "exact best/runner-up over all offsets, nested squared-error lower bounds"
+      },
+      "branch_bound_seconds": 0.021149,
+      "brute_force_seconds": 1.911444,
+      "exact_brute_force_match": true,
+      "brute_offsets": [
+        519,
+        522
+      ],
+      "two_identical_insertions_abstain": {
+        "state": "ambiguous_near_equal_source_offsets",
+        "anchor_source_first_frame": 263,
+        "rms_8bit": 0.266176,
+        "alternate_rms_8bit": 0.266176,
+        "runner_source_first_frame": 519,
+        "examined_offsets": 1022,
+        "distinct_anchor_sequences": 129,
+        "medium_evaluations": 10,
+        "full_evaluations": 6,
+        "alignment_search": "exact best/runner-up over all offsets, nested squared-error lower bounds"
+      },
+      "duplicate_wall_seconds": 0.024297,
+      "process_peak_rss_kib_cumulative_linux": 15488
+    },
+    {
+      "source_thumbnail_frames": 4096,
+      "legal_offsets": 4094,
+      "known_insert_anchor": 2055,
+      "exact_alignment": {
+        "state": "unique_candidate",
+        "anchor_source_first_frame": 2055,
+        "rms_8bit": 0.266176,
+        "alternate_rms_8bit": 1.099129,
+        "runner_source_first_frame": 2058,
+        "examined_offsets": 4094,
+        "distinct_anchor_sequences": 125,
+        "medium_evaluations": 15,
+        "full_evaluations": 15,
+        "alignment_search": "exact best/runner-up over all offsets, nested squared-error lower bounds"
+      },
+      "branch_bound_seconds": 0.043941,
+      "brute_force_seconds": 7.269716,
+      "exact_brute_force_match": true,
+      "brute_offsets": [
+        2055,
+        2058
+      ],
+      "two_identical_insertions_abstain": {
+        "state": "ambiguous_near_equal_source_offsets",
+        "anchor_source_first_frame": 1031,
+        "rms_8bit": 0.266176,
+        "alternate_rms_8bit": 0.266176,
+        "runner_source_first_frame": 2055,
+        "examined_offsets": 4094,
+        "distinct_anchor_sequences": 129,
+        "medium_evaluations": 10,
+        "full_evaluations": 6,
+        "alignment_search": "exact best/runner-up over all offsets, nested squared-error lower bounds"
+      },
+      "duplicate_wall_seconds": 0.038915,
+      "process_peak_rss_kib_cumulative_linux": 17792
+    },
+    {
+      "source_thumbnail_frames": 12000,
+      "legal_offsets": 11998,
+      "known_insert_anchor": 6007,
+      "exact_alignment": {
+        "state": "unique_candidate",
+        "anchor_source_first_frame": 6007,
+        "rms_8bit": 0.266176,
+        "alternate_rms_8bit": 1.099129,
+        "runner_source_first_frame": 6010,
+        "examined_offsets": 11998,
+        "distinct_anchor_sequences": 125,
+        "medium_evaluations": 15,
+        "full_evaluations": 15,
+        "alignment_search": "exact best/runner-up over all offsets, nested squared-error lower bounds"
+      },
+      "branch_bound_seconds": 0.060104,
+      "brute_force_seconds": 24.439805,
+      "exact_brute_force_match": true,
+      "brute_offsets": [
+        6007,
+        6010
+      ],
+      "two_identical_insertions_abstain": {
+        "state": "ambiguous_near_equal_source_offsets",
+        "anchor_source_first_frame": 3007,
+        "rms_8bit": 0.266176,
+        "alternate_rms_8bit": 0.266176,
+        "runner_source_first_frame": 6007,
+        "examined_offsets": 11998,
+        "distinct_anchor_sequences": 129,
+        "medium_evaluations": 10,
+        "full_evaluations": 6,
+        "alignment_search": "exact best/runner-up over all offsets, nested squared-error lower bounds"
+      },
+      "duplicate_wall_seconds": 0.028276,
+      "process_peak_rss_kib_cumulative_linux": 23748
+    }
+  ],
+  "near_identical_adversarial": {
+    "source_thumbnail_frames": 4096,
+    "state": "ambiguous_near_equal_source_offsets",
+    "exact_offsets": [
+      0,
+      3
+    ],
+    "branch_bound_seconds": 0.35285598900009063,
+    "brute_force_seconds": 11.571017446000042,
+    "actual_alignment": {
+      "state": "ambiguous_near_equal_source_offsets",
+      "anchor_source_first_frame": 0,
+      "rms_8bit": 0.015749,
+      "alternate_rms_8bit": 0.015749,
+      "runner_source_first_frame": 3,
+      "examined_offsets": 4094,
+      "distinct_anchor_sequences": 930,
+      "medium_evaluations": 310,
+      "full_evaluations": 310,
+      "alignment_search": "exact best/runner-up over all offsets, nested squared-error lower bounds"
+    },
+    "process_peak_rss_kib_cumulative_linux": 35652,
+    "scope": "Unique one-sample UI-like perturbations, many strong true ties outside coarse subset; generated from actual decoded query thumbnail."
+  }
+}

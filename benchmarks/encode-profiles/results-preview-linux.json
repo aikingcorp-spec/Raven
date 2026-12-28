@@ -1,0 +1,535 @@
+{
+  "preregistered": "Three and only three ultrafast candidates: CRF24,28,32. Choose solely on absolute log2 byte ratio to the six-plate launch standard output for scene (not any quality measure); motion held out. Report pixel fidelity after choosing. Size alone is not a reason to ship a preview mode.",
+  "method": "Same native object, 4 encoder threads, same EDL, unchanged default veryfast CRF18; all 4 profiles interleaved. Quality scoring only after timing finishes.",
+  "probe_sha256": "147b080e1b6aa48e7fb5f4f8aafdad894d77ee1f455f23689e6d9d4898c78ce5",
+  "rounds": 4,
+  "inputs": {
+    "scene": {
+      "frames": 554,
+      "size": [
+        1280,
+        720
+      ],
+      "rate": "24/1",
+      "bits": "8-bit planar YUV420",
+      "source_edl_sha256": "95ffd952396e79ced5ba852bc111bee8406d6d09193e9c76a57b45398d8145ad",
+      "preencode_yuv_sha256": "e3308e372d28cdf0c424a3484f9261bac2d218c3c5a07285da5e65464319156e",
+      "container_sha256": "cf1774149c15b571588683bfa6ddfb08a9b2df0f756fd17ef2ec293b63701bc1",
+      "raven_object_sha256": "8624d31711ddef74e4ec8e4986fbb8377e97bd9b0c8a6e34e840f273fe6f068b",
+      "stream": {
+        "color_space": "bt709",
+        "color_range": "tv",
+        "chroma_location": "center",
+        "sample_aspect_ratio": "1:1"
+      }
+    },
+    "motion": {
+      "frames": 272,
+      "size": [
+        1280,
+        720
+      ],
+      "rate": "24/1",
+      "bits": "8-bit planar YUV420",
+      "source_edl_sha256": "b5c2b58644850271bf57203856574df6f834bf6d5974c9a97f5ff657670fc47d",
+      "preencode_yuv_sha256": "e2370e68b997df2831a89d9b4901b0ae98d2e3d1bed8374f8c8d79e1fdc67a0c",
+      "container_sha256": "31a35c99d9a462621e29987f424e051a592dca10d1e156c08dc1630bf334df53",
+      "raven_object_sha256": "8624d31711ddef74e4ec8e4986fbb8377e97bd9b0c8a6e34e840f273fe6f068b",
+      "stream": {
+        "color_space": null,
+        "color_range": null,
+        "chroma_location": "left",
+        "sample_aspect_ratio": "1:1"
+      }
+    }
+  },
+  "runs": [
+    {
+      "rep": 1,
+      "label": "scene-standard-18",
+      "bytes": 2398771,
+      "wall_s": 3.544029,
+      "native_encode_mux_ms": 2722.582,
+      "cpu_s": 12.618518,
+      "sha256": "cf1774149c15b571588683bfa6ddfb08a9b2df0f756fd17ef2ec293b63701bc1"
+    },
+    {
+      "rep": 1,
+      "label": "scene-ultrafast-24",
+      "bytes": 5783621,
+      "wall_s": 1.528908,
+      "native_encode_mux_ms": 949.47,
+      "cpu_s": 6.169148,
+      "sha256": "eaef3e4d7ce5daed0db22dffc245cd186b26f6c4c89a5e3825154b063ef65824"
+    },
+    {
+      "rep": 1,
+      "label": "scene-ultrafast-28",
+      "bytes": 3736176,
+      "wall_s": 1.525657,
+      "native_encode_mux_ms": 856.048,
+      "cpu_s": 5.718378,
+      "sha256": "b2e5da67f97fe3f39dd671600cd60a117da01da06b8924af7652a949f97cc706"
+    },
+    {
+      "rep": 1,
+      "label": "scene-ultrafast-32",
+      "bytes": 2368991,
+      "wall_s": 1.189434,
+      "native_encode_mux_ms": 678.07,
+      "cpu_s": 4.990986,
+      "sha256": "53635dd5c427981634ba50d530993585a5510509be47d8d0a20f94c80996e107"
+    },
+    {
+      "rep": 1,
+      "label": "motion-ultrafast-24",
+      "bytes": 9006599,
+      "wall_s": 1.167121,
+      "native_encode_mux_ms": 490.447,
+      "cpu_s": 5.100896,
+      "sha256": "1700563e398967dc80ecc426199a79f0258c2fc3f78c258f30ac47e2850b6c0e"
+    },
+    {
+      "rep": 1,
+      "label": "motion-ultrafast-28",
+      "bytes": 6473953,
+      "wall_s": 1.043708,
+      "native_encode_mux_ms": 480.374,
+      "cpu_s": 4.898212,
+      "sha256": "6057022ae7f31490160bbce7b49ffa23507c3e8d566c1bdde064c047ae8861af"
+    },
+    {
+      "rep": 1,
+      "label": "motion-ultrafast-32",
+      "bytes": 4367414,
+      "wall_s": 1.453188,
+      "native_encode_mux_ms": 631.095,
+      "cpu_s": 6.251267,
+      "sha256": "e8b715caba517126d791d09c8bbb5fe9e44878fa31c5b2eefcfb8305e4c08798"
+    },
+    {
+      "rep": 1,
+      "label": "motion-standard-18",
+      "bytes": 5646176,
+      "wall_s": 3.354058,
+      "native_encode_mux_ms": 2622.164,
+      "cpu_s": 13.917777,
+      "sha256": "31a35c99d9a462621e29987f424e051a592dca10d1e156c08dc1630bf334df53"
+    },
+    {
+      "rep": 2,
+      "label": "motion-ultrafast-24",
+      "bytes": 9006599,
+      "wall_s": 1.631093,
+      "native_encode_mux_ms": 784.223,
+      "cpu_s": 7.49991,
+      "sha256": "1700563e398967dc80ecc426199a79f0258c2fc3f78c258f30ac47e2850b6c0e"
+    },
+    {
+      "rep": 2,
+      "label": "motion-ultrafast-28",
+      "bytes": 6473953,
+      "wall_s": 1.473869,
+      "native_encode_mux_ms": 476.746,
+      "cpu_s": 5.968271,
+      "sha256": "6057022ae7f31490160bbce7b49ffa23507c3e8d566c1bdde064c047ae8861af"
+    },
+    {
+      "rep": 2,
+      "label": "motion-ultrafast-32",
+      "bytes": 4367414,
+      "wall_s": 0.932341,
+      "native_encode_mux_ms": 358.272,
+      "cpu_s": 4.030943,
+      "sha256": "e8b715caba517126d791d09c8bbb5fe9e44878fa31c5b2eefcfb8305e4c08798"
+    },
+    {
+      "rep": 2,
+      "label": "motion-standard-18",
+      "bytes": 5646176,
+      "wall_s": 3.105185,
+      "native_encode_mux_ms": 2095.407,
+      "cpu_s": 10.782925,
+      "sha256": "31a35c99d9a462621e29987f424e051a592dca10d1e156c08dc1630bf334df53"
+    },
+    {
+      "rep": 2,
+      "label": "scene-ultrafast-28",
+      "bytes": 3736176,
+      "wall_s": 2.640269,
+      "native_encode_mux_ms": 1446.209,
+      "cpu_s": 5.390688,
+      "sha256": "b2e5da67f97fe3f39dd671600cd60a117da01da06b8924af7652a949f97cc706"
+    },
+    {
+      "rep": 2,
+      "label": "scene-ultrafast-32",
+      "bytes": 2368991,
+      "wall_s": 2.53597,
+      "native_encode_mux_ms": 1301.134,
+      "cpu_s": 5.302662,
+      "sha256": "53635dd5c427981634ba50d530993585a5510509be47d8d0a20f94c80996e107"
+    },
+    {
+      "rep": 2,
+      "label": "scene-standard-18",
+      "bytes": 2398771,
+      "wall_s": 4.264926,
+      "native_encode_mux_ms": 3083.799,
+      "cpu_s": 10.054976,
+      "sha256": "cf1774149c15b571588683bfa6ddfb08a9b2df0f756fd17ef2ec293b63701bc1"
+    },
+    {
+      "rep": 2,
+      "label": "scene-ultrafast-24",
+      "bytes": 5783621,
+      "wall_s": 1.897928,
+      "native_encode_mux_ms": 1023.598,
+      "cpu_s": 4.921977,
+      "sha256": "eaef3e4d7ce5daed0db22dffc245cd186b26f6c4c89a5e3825154b063ef65824"
+    },
+    {
+      "rep": 3,
+      "label": "scene-ultrafast-28",
+      "bytes": 3736176,
+      "wall_s": 1.554843,
+      "native_encode_mux_ms": 815.124,
+      "cpu_s": 4.110362,
+      "sha256": "b2e5da67f97fe3f39dd671600cd60a117da01da06b8924af7652a949f97cc706"
+    },
+    {
+      "rep": 3,
+      "label": "scene-ultrafast-32",
+      "bytes": 2368991,
+      "wall_s": 2.101871,
+      "native_encode_mux_ms": 1066.648,
+      "cpu_s": 4.917227,
+      "sha256": "53635dd5c427981634ba50d530993585a5510509be47d8d0a20f94c80996e107"
+    },
+    {
+      "rep": 3,
+      "label": "scene-standard-18",
+      "bytes": 2398771,
+      "wall_s": 3.263773,
+      "native_encode_mux_ms": 2316.578,
+      "cpu_s": 10.053537,
+      "sha256": "cf1774149c15b571588683bfa6ddfb08a9b2df0f756fd17ef2ec293b63701bc1"
+    },
+    {
+      "rep": 3,
+      "label": "scene-ultrafast-24",
+      "bytes": 5783621,
+      "wall_s": 1.362558,
+      "native_encode_mux_ms": 780.343,
+      "cpu_s": 4.859193,
+      "sha256": "eaef3e4d7ce5daed0db22dffc245cd186b26f6c4c89a5e3825154b063ef65824"
+    },
+    {
+      "rep": 3,
+      "label": "motion-ultrafast-32",
+      "bytes": 4367414,
+      "wall_s": 1.24793,
+      "native_encode_mux_ms": 542.56,
+      "cpu_s": 4.518602,
+      "sha256": "e8b715caba517126d791d09c8bbb5fe9e44878fa31c5b2eefcfb8305e4c08798"
+    },
+    {
+      "rep": 3,
+      "label": "motion-standard-18",
+      "bytes": 5646176,
+      "wall_s": 2.551957,
+      "native_encode_mux_ms": 1998.025,
+      "cpu_s": 9.800748,
+      "sha256": "31a35c99d9a462621e29987f424e051a592dca10d1e156c08dc1630bf334df53"
+    },
+    {
+      "rep": 3,
+      "label": "motion-ultrafast-24",
+      "bytes": 9006599,
+      "wall_s": 2.336663,
+      "native_encode_mux_ms": 1383.564,
+      "cpu_s": 6.887061,
+      "sha256": "1700563e398967dc80ecc426199a79f0258c2fc3f78c258f30ac47e2850b6c0e"
+    },
+    {
+      "rep": 3,
+      "label": "motion-ultrafast-28",
+      "bytes": 6473953,
+      "wall_s": 1.146683,
+      "native_encode_mux_ms": 487.986,
+      "cpu_s": 4.364338,
+      "sha256": "6057022ae7f31490160bbce7b49ffa23507c3e8d566c1bdde064c047ae8861af"
+    },
+    {
+      "rep": 4,
+      "label": "motion-ultrafast-32",
+      "bytes": 4367414,
+      "wall_s": 0.992095,
+      "native_encode_mux_ms": 404.806,
+      "cpu_s": 3.79744,
+      "sha256": "e8b715caba517126d791d09c8bbb5fe9e44878fa31c5b2eefcfb8305e4c08798"
+    },
+    {
+      "rep": 4,
+      "label": "motion-standard-18",
+      "bytes": 5646176,
+      "wall_s": 2.330798,
+      "native_encode_mux_ms": 1824.694,
+      "cpu_s": 9.120286,
+      "sha256": "31a35c99d9a462621e29987f424e051a592dca10d1e156c08dc1630bf334df53"
+    },
+    {
+      "rep": 4,
+      "label": "motion-ultrafast-24",
+      "bytes": 9006599,
+      "wall_s": 1.093257,
+      "native_encode_mux_ms": 467.259,
+      "cpu_s": 4.07199,
+      "sha256": "1700563e398967dc80ecc426199a79f0258c2fc3f78c258f30ac47e2850b6c0e"
+    },
+    {
+      "rep": 4,
+      "label": "motion-ultrafast-28",
+      "bytes": 6473953,
+      "wall_s": 1.173968,
+      "native_encode_mux_ms": 612.132,
+      "cpu_s": 4.193163,
+      "sha256": "6057022ae7f31490160bbce7b49ffa23507c3e8d566c1bdde064c047ae8861af"
+    },
+    {
+      "rep": 4,
+      "label": "scene-standard-18",
+      "bytes": 2398771,
+      "wall_s": 2.987563,
+      "native_encode_mux_ms": 2331.354,
+      "cpu_s": 10.05522,
+      "sha256": "cf1774149c15b571588683bfa6ddfb08a9b2df0f756fd17ef2ec293b63701bc1"
+    },
+    {
+      "rep": 4,
+      "label": "scene-ultrafast-24",
+      "bytes": 5783621,
+      "wall_s": 1.301024,
+      "native_encode_mux_ms": 741.75,
+      "cpu_s": 4.660773,
+      "sha256": "eaef3e4d7ce5daed0db22dffc245cd186b26f6c4c89a5e3825154b063ef65824"
+    },
+    {
+      "rep": 4,
+      "label": "scene-ultrafast-28",
+      "bytes": 3736176,
+      "wall_s": 1.371629,
+      "native_encode_mux_ms": 735.929,
+      "cpu_s": 4.499808,
+      "sha256": "b2e5da67f97fe3f39dd671600cd60a117da01da06b8924af7652a949f97cc706"
+    },
+    {
+      "rep": 4,
+      "label": "scene-ultrafast-32",
+      "bytes": 2368991,
+      "wall_s": 1.828063,
+      "native_encode_mux_ms": 898.607,
+      "cpu_s": 5.073569,
+      "sha256": "53635dd5c427981634ba50d530993585a5510509be47d8d0a20f94c80996e107"
+    }
+  ],
+  "chosen_on_scene_bytes_only": 32,
+  "quality_and_medians": {
+    "scene-standard-18": {
+      "median_wall_s": 3.4039,
+      "size_bytes": 2398771,
+      "quality": {
+        "decoded_yuv_sha256": "cfb0667d39758a59c17d19e819440f87a1192ae7307764beb463a8c38fd171cc",
+        "frames": 554,
+        "psnr_dB": {
+          "Y": 48.41487,
+          "U": 57.56126,
+          "V": 54.63293
+        },
+        "psnr_y_p05_frame_dB": 45.77394,
+        "ssim_mean": {
+          "Y": 0.9969949,
+          "U": 0.9985636,
+          "V": 0.9974799,
+          "All": 0.9973372
+        },
+        "ssim_y_p05_frame": 0.9957967,
+        "text_UI_edge": {
+          "samples": 4646339,
+          "MAE_luma_255": 2.510519,
+          "p95_absolute_luma_error": 7,
+          "gradient_contrast_ratio": 0.989631
+        }
+      }
+    },
+    "scene-ultrafast-24": {
+      "median_wall_s": 1.44573,
+      "size_bytes": 5783621,
+      "quality": {
+        "decoded_yuv_sha256": "d8898893131206cc976f5c78ba7e07cd5fb971c0b03c05179184fb03c3a2059f",
+        "frames": 554,
+        "psnr_dB": {
+          "Y": 49.25024,
+          "U": 57.20727,
+          "V": 55.47279
+        },
+        "psnr_y_p05_frame_dB": 44.5572,
+        "ssim_mean": {
+          "Y": 0.9954323,
+          "U": 0.9983586,
+          "V": 0.997727,
+          "All": 0.9963025
+        },
+        "ssim_y_p05_frame": 0.9922208,
+        "text_UI_edge": {
+          "samples": 4646339,
+          "MAE_luma_255": 1.402341,
+          "p95_absolute_luma_error": 4,
+          "gradient_contrast_ratio": 0.995967
+        }
+      }
+    },
+    "scene-ultrafast-28": {
+      "median_wall_s": 1.54025,
+      "size_bytes": 3736176,
+      "quality": {
+        "decoded_yuv_sha256": "fa6c4ad8ba8d103ec5b0f90837a8e789c808ec593791306572865776f9f12cff",
+        "frames": 554,
+        "psnr_dB": {
+          "Y": 46.3348,
+          "U": 54.86033,
+          "V": 53.17283
+        },
+        "psnr_y_p05_frame_dB": 41.28372,
+        "ssim_mean": {
+          "Y": 0.9931661,
+          "U": 0.9977747,
+          "V": 0.9967172,
+          "All": 0.9945261
+        },
+        "ssim_y_p05_frame": 0.9859061,
+        "text_UI_edge": {
+          "samples": 4646339,
+          "MAE_luma_255": 2.185132,
+          "p95_absolute_luma_error": 6,
+          "gradient_contrast_ratio": 0.992964
+        }
+      }
+    },
+    "scene-ultrafast-32": {
+      "median_wall_s": 1.96497,
+      "size_bytes": 2368991,
+      "quality": {
+        "decoded_yuv_sha256": "dd1cd57bc631ae2cc9475a41559fbac5bb7653f69206e5ec1b20cf147a15f0b7",
+        "frames": 554,
+        "psnr_dB": {
+          "Y": 43.09015,
+          "U": 52.47149,
+          "V": 50.74971
+        },
+        "psnr_y_p05_frame_dB": 37.8793,
+        "ssim_mean": {
+          "Y": 0.9892236,
+          "U": 0.9969476,
+          "V": 0.9952305,
+          "All": 0.9915121
+        },
+        "ssim_y_p05_frame": 0.9725939,
+        "text_UI_edge": {
+          "samples": 4646339,
+          "MAE_luma_255": 3.548247,
+          "p95_absolute_luma_error": 10,
+          "gradient_contrast_ratio": 0.98675
+        }
+      }
+    },
+    "motion-standard-18": {
+      "median_wall_s": 2.82857,
+      "size_bytes": 5646176,
+      "quality": {
+        "decoded_yuv_sha256": "bc379059c8d2d49647defbe3e40eb6160b2068000914355981c2cda250b544ca",
+        "frames": 272,
+        "psnr_dB": {
+          "Y": 48.09606,
+          "U": 46.00038,
+          "V": 46.19699
+        },
+        "psnr_y_p05_frame_dB": 46.26644,
+        "ssim_mean": {
+          "Y": 0.9962807,
+          "U": 0.9973718,
+          "V": 0.9968641,
+          "All": 0.9965598
+        },
+        "ssim_y_p05_frame": 0.9919484,
+        "text_UI_edge": null
+      }
+    },
+    "motion-ultrafast-24": {
+      "median_wall_s": 1.39911,
+      "size_bytes": 9006599,
+      "quality": {
+        "decoded_yuv_sha256": "42788d24754b2c05aede31785cec2016510f34b83b6d047c24b9f7689565a4f6",
+        "frames": 272,
+        "psnr_dB": {
+          "Y": 49.80759,
+          "U": 47.94734,
+          "V": 48.05479
+        },
+        "psnr_y_p05_frame_dB": 47.80286,
+        "ssim_mean": {
+          "Y": 0.9962368,
+          "U": 0.9970505,
+          "V": 0.9966648,
+          "All": 0.9964438
+        },
+        "ssim_y_p05_frame": 0.9931568,
+        "text_UI_edge": null
+      }
+    },
+    "motion-ultrafast-28": {
+      "median_wall_s": 1.16033,
+      "size_bytes": 6473953,
+      "quality": {
+        "decoded_yuv_sha256": "468ecbb59ae21a5520755d13cccde10a7589d399738d09e1d05bff96e515f86c",
+        "frames": 272,
+        "psnr_dB": {
+          "Y": 46.07988,
+          "U": 44.12295,
+          "V": 44.20882
+        },
+        "psnr_y_p05_frame_dB": 43.67297,
+        "ssim_mean": {
+          "Y": 0.9928258,
+          "U": 0.9940401,
+          "V": 0.9930251,
+          "All": 0.9930614
+        },
+        "ssim_y_p05_frame": 0.9863615,
+        "text_UI_edge": null
+      }
+    },
+    "motion-ultrafast-32": {
+      "median_wall_s": 1.12001,
+      "size_bytes": 4367414,
+      "quality": {
+        "decoded_yuv_sha256": "43a9183de2da3d005855722d784b0f8d516c99daba631fcf7dc42f2229002861",
+        "frames": 272,
+        "psnr_dB": {
+          "Y": 42.71022,
+          "U": 40.82213,
+          "V": 40.93207
+        },
+        "psnr_y_p05_frame_dB": 40.87573,
+        "ssim_mean": {
+          "Y": 0.9869519,
+          "U": 0.9886841,
+          "V": 0.9869553,
+          "All": 0.9872411
+        },
+        "ssim_y_p05_frame": 0.9757503,
+        "text_UI_edge": null
+      }
+    }
+  }
+}

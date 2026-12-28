@@ -1,0 +1,301 @@
+{
+  "scope": "Separate actual continuously moving same-shot local VNBot scroll fixture, no editorial scene changes introduced. Nonblind QA. Native inspector non-uniform timing correctly describes 1ms-quantized timestamps; independent FFmpeg all-frame check confirms 24fps within 1/3 tick.",
+  "source_sha256": "798ba1d60ba848e35bb5d516411502c0b7a2d13703bac32756b2044b85617889",
+  "frozen_native": {
+    "audio": {
+      "analysis": "not_performed",
+      "stream_present": false
+    },
+    "clock": {
+      "basis": "decoded_video_pts_relative_to_first_frame",
+      "first_pts": 0,
+      "nominal_fps_only": true,
+      "non_uniform_intervals": true,
+      "time_base_den": 1000,
+      "time_base_num": 1
+    },
+    "contacts": [
+      {
+        "col": 0,
+        "frame": 35,
+        "row": 0,
+        "shot": 0,
+        "time_s": 1.458
+      }
+    ],
+    "cuts": [],
+    "duration_s": 2.916,
+    "fps": {
+      "den": 1,
+      "num": 24
+    },
+    "frames": 70,
+    "geometry": {
+      "basis": "coded_pixels",
+      "contact_transform_applied": false,
+      "display_transform_identity": true,
+      "sample_aspect_den": 1,
+      "sample_aspect_num": 1
+    },
+    "height": 480,
+    "non_cuts": [],
+    "pixel_format": "yuv420p",
+    "review_candidates": [],
+    "schema": "rav.inspect.v1",
+    "shots": [
+      {
+        "end_exclusive": 70,
+        "end_s": 2.916,
+        "representative_frame": 35,
+        "start_frame": 0,
+        "start_s": 0.0
+      }
+    ],
+    "video_stream_index": 0,
+    "warnings": [
+      "Heuristic hard boundaries only; gradients, dissolves and tiny overlay changes may not be editorial cuts. Returning cutaways of up to three frames are ambiguous."
+    ],
+    "width": 896
+  },
+  "actual_quantized_cfr_scan": {
+    "schema": "raven.timeline-evidence/v2",
+    "unresolved_boundary_guard_frames": 8,
+    "source_sha256": "798ba1d60ba848e35bb5d516411502c0b7a2d13703bac32756b2044b85617889",
+    "frames": 70,
+    "cadence": "24",
+    "native_clock_non_uniform_intervals": true,
+    "nominal_cadence_verified_from_all_decoded_ffmpeg_pts": {
+      "strictly_increasing_pts": true,
+      "time_base": "1/1000",
+      "expected_cadence": "24",
+      "max_deviation_from_nominal_ticks": 0.3333333333333333,
+      "allowed_container_rounding_ticks": 1
+    },
+    "native_report_sha256": "8c1e569c010c0ccc17e375743de4b9f8b3817f0bb76198832fd5bac727f0d008",
+    "gradual_report_sha256": "6e617ffb077e05d4c47d4050d8fbcdceae4bd7ca13eae6e8f3907765bd074b58",
+    "native_binary_sha256": "7d630cac58ccefe74e9248c3a365022b7c5b9d9c49566ca51ce518bcffc445ac",
+    "source_geometry": [
+      896,
+      480
+    ],
+    "group_count": 2,
+    "picture_count": 2,
+    "picture_cell_geometry": [
+      192,
+      103
+    ],
+    "groups": [
+      {
+        "group": "G001",
+        "candidate_range": [
+          4,
+          30
+        ],
+        "review_window_inclusive": [
+          0,
+          39
+        ],
+        "evidence": [
+          {
+            "id": "T001",
+            "kind": "unknown_motion",
+            "range": [
+              4,
+              30
+            ],
+            "window": [
+              0,
+              39
+            ],
+            "incoming_clip_transition": null,
+            "fit_report": "gradual/candidate-001.json",
+            "reasons": [
+              "moving_or_unstable_endplates",
+              "ambiguous_transition_family",
+              "ambiguous_easing_or_family",
+              "ambiguous_transition_timing",
+              "unsupported_or_moving_content_residual"
+            ]
+          }
+        ],
+        "picture": "group-001.png",
+        "sampled_frames": [
+          0,
+          4,
+          8,
+          13,
+          17,
+          21,
+          26,
+          30,
+          34
+        ],
+        "additional_pictures": [],
+        "picture_sha256": "db0220dd29be7e4994b5cb2b0b29bdb233fa74107f709cf88ad78196f592a85b"
+      },
+      {
+        "group": "G002",
+        "candidate_range": [
+          40,
+          66
+        ],
+        "review_window_inclusive": [
+          30,
+          69
+        ],
+        "evidence": [
+          {
+            "id": "T002",
+            "kind": "unknown_motion",
+            "range": [
+              40,
+              66
+            ],
+            "window": [
+              30,
+              69
+            ],
+            "incoming_clip_transition": null,
+            "fit_report": "gradual/candidate-002.json",
+            "reasons": [
+              "moving_or_unstable_endplates",
+              "ambiguous_transition_family",
+              "ambiguous_easing_or_family",
+              "ambiguous_transition_timing",
+              "unsupported_or_moving_content_residual"
+            ]
+          }
+        ],
+        "picture": "group-002.png",
+        "sampled_frames": [
+          36,
+          40,
+          44,
+          49,
+          53,
+          57,
+          62,
+          66,
+          69
+        ],
+        "additional_pictures": [],
+        "picture_sha256": "d0bfb44a4526d03abc3384c805ce252d57062513580a91344a5e0bcc4cafe296"
+      }
+    ],
+    "limits": "All frames decoded. Native suggestions and gradual fits have different failure modes and can disagree. Hard-looking frames inside a dissolve remain in the same review group. Groups are not ground truth and do not prove every edit was nominated. An unresolved bracket uses extra guard frames by default but still does not bound the true effect. Review original picture, especially at uncertain boundaries. Alpha/audio/semantic layer identity not inferred."
+  },
+  "actual_gradual": {
+    "schema": "raven.transition-scan/v1",
+    "source_sha256": "798ba1d60ba848e35bb5d516411502c0b7a2d13703bac32756b2044b85617889",
+    "frames_read": 70,
+    "cadence": "24",
+    "coverage": [
+      0,
+      70
+    ],
+    "source_geometry": [
+      896,
+      480
+    ],
+    "clock_proof": {
+      "strictly_increasing_pts": true,
+      "time_base": "1/1000",
+      "expected_cadence": "24",
+      "max_deviation_from_nominal_ticks": 0.3333333333333333,
+      "allowed_container_rounding_ticks": 1
+    },
+    "fit_helper_sha256": "fe60d0685e4dcfb3807c1051eea7486ec9d81d111aaa3fe9100ded5509d031c8",
+    "noise_gates_rms_8bit": [
+      0.35,
+      0.7,
+      1.4,
+      2.8,
+      5.6
+    ],
+    "candidate_count": 2,
+    "candidates": [
+      {
+        "core": [
+          4,
+          30
+        ],
+        "window": [
+          0,
+          39
+        ],
+        "support_noise_gates": [
+          0.7,
+          1.4
+        ],
+        "endpoints_rms_8bit": 4.9856,
+        "shoulder_step_rms_8bit": 0.441,
+        "fit_report": "candidate-001.json",
+        "status": "abstained",
+        "reasons": [
+          "moving_or_unstable_endplates",
+          "ambiguous_transition_family",
+          "ambiguous_easing_or_family",
+          "ambiguous_transition_timing",
+          "unsupported_or_moving_content_residual"
+        ],
+        "incoming_clip_transition": null,
+        "best_mixed_source_range": [
+          3,
+          31
+        ],
+        "review_strip": null,
+        "review_frames": [
+          0,
+          6,
+          13,
+          20,
+          26,
+          32,
+          39
+        ]
+      },
+      {
+        "core": [
+          40,
+          66
+        ],
+        "window": [
+          30,
+          69
+        ],
+        "support_noise_gates": [
+          0.7,
+          1.4
+        ],
+        "endpoints_rms_8bit": 4.8587,
+        "shoulder_step_rms_8bit": 0.441,
+        "fit_report": "candidate-002.json",
+        "status": "abstained",
+        "reasons": [
+          "moving_or_unstable_endplates",
+          "ambiguous_transition_family",
+          "ambiguous_easing_or_family",
+          "ambiguous_transition_timing",
+          "unsupported_or_moving_content_residual"
+        ],
+        "incoming_clip_transition": null,
+        "best_mixed_source_range": [
+          39,
+          67
+        ],
+        "review_strip": null,
+        "review_frames": [
+          30,
+          36,
+          43,
+          50,
+          56,
+          62,
+          69
+        ]
+      }
+    ],
+    "nested_proposals_explained_by_fitted_model": [],
+    "limits": "Whole-clip scan actually decoded every frame, but nominates only multi-frame changes between two relatively stable, visually distinct plateaus. Continuous camera motion, dissolves embedded in motion, very low contrast, consecutive effects without holds, same endpoints, intervals longer than 106, or tiny local UI changes may not be nominated. Examine original playback; zero candidates does not mean zero edits. PPM strips approximate color and do not replace native-resolution playback. No audio processing."
+  }
+}

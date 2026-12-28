@@ -1,0 +1,29 @@
+# Use two differently shaped recordings in a single Raven edit
+
+A phone capture can store a portrait picture sideways, stretch the coded pixels, or hold one frame longer than the next. Just changing its `fps` or `width` label produces the wrong edit. `rav prepare-media` explicitly makes a **new silent lossless-encoded working plate** that the existing compositor can combine. It does not modify the original. This is a native, optional FFmpeg/libswscale module, not a hosted model or a command that launches FFmpeg in a shell.
+
+```sh
+rav capabilities
+rav prepare-media phone.mp4 phone-plate.mkv --width 1280 --height 720 --fps 24/1 --fit contain --mute
+rav prepare-media desktop.mp4 desktop-plate.mkv --width 1280 --height 720 --fps 24/1 --fit cover --mute
+```
+
+Use the two new names in `clips[].source`; `in` and `out` now index the **prepared** frame grid. Create the target directory first. Existing files are never overwritten. Shared assets and licensed source footage stay in the user's working directory, not in a public artifact. Use `rav frame` on a prepared plate to confirm the result. FFV1 is intra-frame and lossless **after normalization**, not a way to undo scaling, chroma reduction or previous compression. A lossless plate may be larger than the original H.264, so keep a separate space budget and only delete plates when their edit is done.
+
+## What happens to pixels and time?
+
+1. The input's coded sample aspect ratio is applied first. A supported unmirrored display rotation (0, 90, 180 or 270 degrees counterclockwise) is applied to that display geometry. Refuse unsupported arbitrary transforms, contradictory tags or changes midstream.
+2. `contain` shows everything, with centered black padding. `cover` fills the entire canvas and center-crops anything outside. The displayed content size is rounded to the nearest pixel; the center offset is floored, including for off-canvas rectangles. Output has square pixels and even dimensions.
+3. Starting at the first **displayed** source PTS, output frame `i` samples time `i/FPS`. The most recent source picture at or before that time is held; it never borrows a future frame or synthesizes movement. Emission stops at the real exclusive video-stream end or the decoded final picture's reported duration. If neither is known, the command fails rather than guessing from a nominal FPS or a longer audio track. Matroska may store the output clock in milliseconds, so 30000/1001 timestamps can be rounded to that clock.
+4. JSON stdout has `source.clock` (time-base numerator/denominator), `first_pts`, `end_pts_exclusive`; `transform.content_rect_px` reports the full displayed content rectangle before clipping; `mapping[]` has source ordinal, original PTS, and a half-open span of output frame ordinals. Unselected source frames have no span. The output codec is FFV1, 8-bit limited-range BT.709 YUV420p. No audio, chapter, location, title, auxiliary stream or orientation tag is carried through.
+
+## Color and refusal
+
+- Handles supported progressive SDR formats, with explicit BT.709/sRGB **primaries**. Input YUV matrix can be BT.709 or SMPTE-170M/BT.470BG (601 coefficients); the matrix is converted, not relabeled. Limited and full input ranges are distinguished; sRGB transfer is converted to BT.709. A matching, unrotated, identically sized BT.709 limited 4:2:0 plate with left chroma siting uses a direct plane copy. For transformed plates, chroma is reconstructed on the luma grid, then filtered at left-sited output centers **(2x, 2y + 0.5)**; borders are clamped. Phase checks include all six H.264 chroma positions, packed RGB, a 15-pixel odd crop and a rotated source. This is not lossless chroma conversion.
+- If matrix, range, primaries or transfer are absent, the default is refusal. **Only if you know the source** is ordinary SDR BT.709, pass `--assume-bt709` to fill the *missing* metadata. The receipt records the assumption. It cannot override an explicit HDR, wide-gamut or unsupported transfer tag. No HDR→SDR tone mapping, ICC profile transform, deinterlacing, transparency recovery, arbitrary mirror, resampling audio or optical flow is provided.
+- `--mute` is required even for silent input: using this command must never inadvertently remove speech from a user's original. To keep source audio on compatible MP4 cuts, use `rav compose` with `"audio":"source"` instead; a normalized silent MKV does **not** preserve a narration track.
+- Maximum input and output 100,000 display frames per invocation; target ≤4096 per dimension and ≤8.85 million pixels, scaled working image ≤16.78 million. Video pixel buffers do not grow with movie duration. The default mapping receipt grows with the number of selected source frames. For short agent context, add `--summary`: this returns only counts, clocks, geometry and assumptions (`mapping:null`) and does not store the per-frame mapping. Redirect full JSON to a local file when exact time transfer is needed. Add `--profile` only when measuring; it reports separate source scale/color, display placement, destination conversion, left-chroma filter and FFV1 encode/mux times. Unsupported/ambiguous time or color metadata produces no final video.
+
+## Install and check
+
+`rav capabilities` must say `prepare_media: true`. In addition to the standard native build, install the FFmpeg **libswscale development** headers/library (e.g. Debian/Ubuntu `libswscale-dev`) and a libavcodec with an FFV1 encoder. Use `-DRAV_MEDIA_PREP=ON` to make absence a configure error; `AUTO` is the default; use `OFF` to retain the rest of the engine without the module. For a real qualification, run `python3 tests/prepare_media.py build/rav` and `python3 tests/prepare_signal.py build/rav` plus `python3 tests/prepare_chroma.py build/rav`; a successful build by itself doesn't prove the selected source or every operating system works.

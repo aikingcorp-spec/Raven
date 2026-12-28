@@ -5,6 +5,7 @@
 #include "plate_reader.hpp"
 #include "resample.hpp"
 #include "restore.hpp"
+#include "rotate_stamp.hpp"
 #include "seek_index.hpp"
 #include "track.hpp"
 #include "transition.hpp"
@@ -99,6 +100,11 @@ inline Plan plan(const std::string &file) {
                          {"frames", p.frames},
                          {"segments", l.at("segments")}};
     auto t = ravtrack::parse(tj);
+    if (restore)
+      for (const auto &seg : t.seg)
+        for (const auto &k : seg)
+          insist(k.angle == 0., "restore=plate supports axis-aligned supplied "
+                                "mattes only; rotation is not supported");
     insist(t.frames == p.frames && std::abs(t.fps - p.fps) < .0001,
            "layer timing mismatch");
     auto sampling = l.value("sampling", std::string("nearest"));
@@ -111,7 +117,9 @@ inline Plan plan(const std::string &file) {
 }
 using Stats = ravplates::Stats;
 inline Stats render_impl(const Plan &p, const std::string &output,
-                         bool index_enabled, bool faststart, bool profiled) {
+                         bool index_enabled, bool faststart, bool profiled,
+                         bool audio_cache_enabled = true,
+                         bool preview = false) {
   namespace fs = std::filesystem;
   auto begin = std::chrono::steady_clock::time_point{};
   if (profiled)
@@ -146,6 +154,7 @@ inline Stats render_impl(const Plan &p, const std::string &output,
     std::unique_ptr<ravaudio::Mixer> mixer;
     if (p.source_audio) {
       mixer = std::make_unique<ravaudio::Mixer>();
+      mixer->cache_enabled = audio_cache_enabled;
       std::vector<ravaudio::Clip> timeline;
       int next = 0;
       for (auto &c : p.clips) {
@@ -161,7 +170,7 @@ inline Stats render_impl(const Plan &p, const std::string &output,
       stats.audio_samples = mixer->total;
     }
     dest.output(ravio::to(result.path()).c_str(), false, faststart,
-                mixer ? mixer->encoder : nullptr);
+                mixer ? mixer->encoder : nullptr, preview);
     if (mixer)
       mixer->bind(dest.out, dest.oa);
     std::map<fs::path, int> furthest;
@@ -195,8 +204,10 @@ inline Stats render_impl(const Plan &p, const std::string &output,
           }
         for (size_t l = 0; l < p.layers.size(); ++l) {
           ravtrack::Bounds b;
-          double opacity;
-          if (!ravtrack::sample(p.layers[l].track, at, b, opacity) ||
+          double opacity, angle;
+          std::array<double, 2> anchor;
+          if (!ravtrack::sample(p.layers[l].track, at, b, opacity, &angle,
+                                &anchor) ||
               opacity <= 0)
             continue;
           if (!writable) {
@@ -206,6 +217,9 @@ inline Stats render_impl(const Plan &p, const std::string &output,
           if (p.layers[l].restore)
             ravrestore::apply(f, base.p, *images[l], b, opacity,
                               p.layers[l].quality);
+          else if (std::remainder(angle, 360.) != 0.)
+            ravrotate::apply(f, *images[l], b, opacity, angle, anchor,
+                             p.layers[l].quality);
           else if (p.layers[l].quality)
             scales[l].apply(f, *images[l], b, opacity);
           else
@@ -252,6 +266,11 @@ inline Stats render_impl(const Plan &p, const std::string &output,
     if (mixer) {
       Timer audio_clock(profiled ? &stats.audio_ns : nullptr);
       mixer->finish();
+      stats.audio_decoded_blocks = mixer->decoded_blocks;
+      stats.audio_cache_bytes = mixer->cache_bytes;
+      stats.audio_cache_files = mixer->cache.size();
+      stats.audio_cache_hits = mixer->cache_hits;
+      stats.audio_cache_skipped = mixer->cache_skipped;
     }
     {
       Timer elapsed(profiled ? &stats.encode_ns : nullptr);
@@ -272,13 +291,16 @@ inline Stats render_impl(const Plan &p, const std::string &output,
 }
 inline Stats render(const Plan &p, const std::string &output,
                     bool index_enabled = true, bool faststart = false,
-                    bool profiled = false) {
+                    bool profiled = false, bool audio_cache_enabled = true,
+                    bool preview = false) {
   try {
-    return render_impl(p, output, index_enabled, faststart, profiled);
+    return render_impl(p, output, index_enabled, faststart, profiled,
+                       audio_cache_enabled, preview);
   } catch (const UncertainSeek &) {
     // Never publish a half-retried edit: tear down the entire staged render and
     // use the original decoded display order if a demuxer/decoder disagrees.
-    auto result = render_impl(p, output, false, faststart, profiled);
+    auto result = render_impl(p, output, false, faststart, profiled,
+                              audio_cache_enabled, preview);
     result.seek_fallbacks = 1;
     return result;
   }

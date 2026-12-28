@@ -118,7 +118,9 @@ def scan(a):
         subprocess.run([rv,'inspect',str(src),str(tmp/'native.json')],check=True,timeout=240,stdout=subprocess.DEVNULL)
         native=json.loads((tmp/'native.json').read_text());gs=tmp/'gradual/index.json';sc=json.loads(gs.read_text())
         if (sc.get('source_sha256')!=stamp or native.get('schema')!='rav.inspect.v1' or native['frames']!=sc['frames_read']
-            or [native['width'],native['height']]!=sc['source_geometry'] or native.get('clock',{}).get('non_uniform_intervals')
+            or [native['width'],native['height']]!=sc['source_geometry']
+            or sc.get('clock_proof',{}).get('strictly_increasing_pts') is not True
+            or not 0<=sc.get('clock_proof',{}).get('max_deviation_from_nominal_ticks',float('inf'))<=1
             or Fraction(native['fps']['num'],native['fps']['den'])!=Fraction(sc['cadence'])):
             raise ValueError('source/native/gradual clip geometry or frame clocks disagree')
         groups=arrange(atomize(native,sc),native['frames'])
@@ -129,7 +131,9 @@ def scan(a):
         for x in proofs:x['picture_sha256']=digest(tmp/x['picture'])
         if digest(src)!=stamp:raise ValueError('source changed')
         index={'schema':'raven.timeline-evidence/v2','unresolved_boundary_guard_frames':a.guard_frames,'source_sha256':stamp,'frames':native['frames'],
-               'cadence':sc['cadence'],'native_report_sha256':digest(tmp/'native.json'),'gradual_report_sha256':digest(gs),
+               'cadence':sc['cadence'],'native_clock_non_uniform_intervals':native.get('clock',{}).get('non_uniform_intervals'),
+               'nominal_cadence_verified_from_all_decoded_ffmpeg_pts':sc['clock_proof'],
+               'native_report_sha256':digest(tmp/'native.json'),'gradual_report_sha256':digest(gs),
                'native_binary_sha256':digest(Path(rv)),'source_geometry':sc['source_geometry'],
                'group_count':len(groups),'picture_count':len(proofs),'picture_cell_geometry':sheets,'groups':groups,
                'limits':'All frames decoded. Native suggestions and gradual fits have different failure modes and can disagree. Hard-looking frames inside a dissolve remain in the same review group. Groups are not ground truth and do not prove every edit was nominated. An unresolved bracket uses extra guard frames by default but still does not bound the true effect. Review original picture, especially at uncertain boundaries. Alpha/audio/semantic layer identity not inferred.'}

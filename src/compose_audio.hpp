@@ -4,7 +4,9 @@
 #include "native_media.hpp"
 #include <array>
 #include <deque>
+#include <map>
 #include <memory>
+#include <set>
 
 namespace ravaudio {
 struct Stream {
@@ -17,6 +19,7 @@ struct Stream {
   int64_t video_zero = 0, end_pts = 0, begin = 0, end = 0,
           previous_end = INT64_MIN;
   bool flushing = false;
+  int64_t *count_decoded = nullptr;
   Stream() = default;
   Stream(const Stream &) = delete;
   Stream &operator=(const Stream &) = delete;
@@ -98,6 +101,8 @@ struct Stream {
     for (;;) {
       int r = avcodec_receive_frame(ctx, frame);
       if (r == 0) {
+        if (count_decoded)
+          ++*count_decoded;
         require(frame->format == AV_SAMPLE_FMT_FLTP &&
                     frame->sample_rate == rate &&
                     av_channel_layout_compare(&ctx->ch_layout,
@@ -138,14 +143,20 @@ struct Stream {
       }
     }
   }
-  std::array<float, 2> sample(int64_t n) {
+  void locate(int64_t n) {
     if (n < audio->start_time || n >= end_pts)
       throw std::runtime_error(
           "source audio does not cover the selected picture sample range");
     while (!frame->nb_samples || n >= end)
-      require(decode(), "source AAC ends before the selected picture interval");
-    require(n >= begin,
-            "source AAC has a gap in the selected picture interval");
+      if (!decode())
+        throw std::runtime_error(
+            "source AAC ends before the selected picture interval");
+    if (n < begin)
+      throw std::runtime_error(
+          "source AAC has a gap in the selected picture interval");
+  }
+  std::array<float, 2> sample(int64_t n) {
+    locate(n);
     int i = int(n - begin);
     std::array<float, 2> v{};
     for (int c = 0; c < channels; c++) {
@@ -160,10 +171,27 @@ struct Clip {
   std::filesystem::path file;
   int in_frame, end_frame, out_start, out_end, overlap;
 };
+struct Window {
+  int64_t start = 0, end = 0;
+  std::array<std::vector<float>, 2> pcm;
+};
+struct Stored {
+  int64_t origin = 0;
+  std::vector<Window> windows;
+  const Window *containing(int64_t t) const {
+    auto it =
+        std::lower_bound(windows.begin(), windows.end(), t,
+                         [](const Window &w, int64_t n) { return w.end <= n; });
+    if (it == windows.end() || it->start > t)
+      throw std::runtime_error("audio window cache missing a selected range");
+    return &*it;
+  }
+};
 struct Active {
   size_t clip;
   int64_t src_start, src_end, out_start, out_end, overlap_end;
   std::unique_ptr<Stream> source;
+  const Window *window = nullptr;
 };
 struct Mixer {
   AVCodecContext *encoder = nullptr;
@@ -175,6 +203,13 @@ struct Mixer {
   std::vector<Clip> clips;
   std::deque<Active> live;
   std::unique_ptr<Stream> first_source;
+  std::map<std::filesystem::path, Stored> cache;
+  std::set<std::filesystem::path> uncacheable;
+  static constexpr size_t max_cache_bytes = 32u * 1024 * 1024;
+  size_t cache_bytes = 0;
+  int cache_hits = 0, cache_skipped = 0;
+  int64_t decoded_blocks = 0;
+  bool cache_enabled = true;
   int rate = 0, channels = 0, used = 0;
   size_t next = 0;
   int64_t at = 0, total = 0;
@@ -261,6 +296,83 @@ struct Mixer {
     drain(frame);
     used = 0;
   }
+  int64_t sample_at(int64_t zero, int f) const {
+    const auto delta = tick(f);
+    if (delta < 0 || zero > INT64_MAX - delta)
+      throw std::runtime_error(
+          "source audio clock exceeds integer sample range");
+    return zero + delta;
+  }
+  const Stored *prepare_windows(const std::filesystem::path &file,
+                                Stream &stream) {
+    if (!cache_enabled || uncacheable.contains(file))
+      return nullptr;
+    // Union only the samples this exact output requests. Never jump an AAC
+    // decoder to an arbitrary late packet: filterbank overlap/decoder history
+    // must be identical to a full ordered decode from the beginning.
+    using Interval = std::pair<int64_t, int64_t>;
+    std::vector<Interval> ranges;
+    for (const auto &c : clips)
+      if (c.file == file) {
+        auto lo = sample_at(stream.video_zero, c.in_frame),
+             hi = sample_at(stream.video_zero, c.end_frame);
+        require(lo >= stream.audio->start_time && hi <= stream.end_pts,
+                "selected clip extends outside available source AAC; no "
+                "implicit silence");
+        int64_t used_length =
+            std::min(hi - lo, tick(c.out_end) - tick(c.out_start));
+        require(used_length > 0, "source clip requests no audio samples");
+        ranges.emplace_back(lo, lo + used_length);
+      }
+    if (ranges.size() < 2) {
+      uncacheable.insert(file);
+      return nullptr;
+    }
+    std::sort(ranges.begin(), ranges.end());
+    std::vector<Interval> merged;
+    for (const auto &r : ranges)
+      if (!merged.empty() && r.first <= merged.back().second)
+        merged.back().second = std::max(merged.back().second, r.second);
+      else
+        merged.push_back(r);
+    const size_t allowance =
+        (max_cache_bytes - cache_bytes) / (sizeof(float) * size_t(channels));
+    size_t samples = 0;
+    for (auto [a, b] : merged) {
+      if (uint64_t(b - a) > allowance - samples) {
+        uncacheable.insert(file);
+        ++cache_skipped;
+        return nullptr;
+      }
+      samples += size_t(b - a);
+    }
+    Stored item;
+    item.origin = stream.video_zero;
+    item.windows.reserve(merged.size());
+    for (auto [a, b] : merged) {
+      Window window{a, b, {}};
+      for (int ch = 0; ch < channels; ++ch)
+        window.pcm[ch].resize(size_t(b - a));
+      for (int64_t t = a; t < b;) {
+        stream.locate(t);
+        const int64_t next = std::min(b, stream.end);
+        for (int ch = 0; ch < channels; ++ch) {
+          auto *from =
+              reinterpret_cast<const float *>(stream.frame->extended_data[ch]) +
+              (t - stream.begin);
+          if (!std::all_of(from, from + (next - t),
+                           [](float v) { return std::isfinite(v); }))
+            throw std::runtime_error("source audio has non-finite samples");
+          std::copy_n(from, size_t(next - t),
+                      window.pcm[ch].data() + size_t(t - a));
+        }
+        t = next;
+      }
+      item.windows.push_back(std::move(window));
+    }
+    cache_bytes += samples * size_t(channels) * sizeof(float);
+    return &cache.emplace(file, std::move(item)).first->second;
+  }
   void advance_frame(int f) {
     auto until = tick(f + 1);
     require(at == tick(f), "audio output clock did not advance with picture");
@@ -268,20 +380,34 @@ struct Mixer {
       live.pop_front();
     while (next < clips.size() && clips[next].out_start == f) {
       auto &s = clips[next];
-      auto src =
-          next == 0 ? std::move(first_source) : std::make_unique<Stream>();
-      if (next)
-        src->open(s.file, fps);
-      require(
-          src->rate == rate && src->channels == channels,
-          "source audio rates/layouts differ; normalize sources explicitly");
-      int64_t start = src->video_zero + tick(s.in_frame),
-              end = src->video_zero + tick(s.end_frame);
-      require(start >= src->audio->start_time && end <= src->end_pts,
-              "selected clip extends outside available source AAC; no implicit "
-              "silence");
+      std::unique_ptr<Stream> src;
+      const Stored *stored = nullptr;
+      auto found = cache.find(s.file);
+      if (found != cache.end()) {
+        stored = &found->second;
+        ++cache_hits;
+      } else {
+        src = next == 0 ? std::move(first_source) : std::make_unique<Stream>();
+        if (next)
+          src->open(s.file, fps);
+        src->count_decoded = &decoded_blocks;
+        require(
+            src->rate == rate && src->channels == channels,
+            "source audio rates/layouts differ; normalize sources explicitly");
+        stored = prepare_windows(s.file, *src);
+      }
+      auto origin = stored ? stored->origin : src->video_zero;
+      int64_t start = sample_at(origin, s.in_frame),
+              end = sample_at(origin, s.end_frame);
+      if (!stored)
+        require(start >= src->audio->start_time && end <= src->end_pts,
+                "selected clip extends outside available source AAC; no "
+                "implicit silence");
+      else
+        src.reset();
       live.push_back({next, start, end, tick(s.out_start), tick(s.out_end),
-                      tick(s.out_start + s.overlap), std::move(src)});
+                      tick(s.out_start + s.overlap), std::move(src),
+                      stored ? stored->containing(start) : nullptr});
       ++next;
     }
     require(!live.empty() && live.size() <= 2,
@@ -289,7 +415,14 @@ struct Mixer {
     for (; at < until;) {
       auto read = [&](Active &a) {
         auto index = std::min(a.src_end - 1, a.src_start + at - a.out_start);
-        return a.source->sample(index);
+        if (!a.window)
+          return a.source->sample(index);
+        if (index < a.window->start || index >= a.window->end)
+          throw std::runtime_error("selected sample outside cached interval");
+        const size_t offset = size_t(index - a.window->start);
+        return std::array<float, 2>{a.window->pcm[0][offset],
+                                    channels == 2 ? a.window->pcm[1][offset]
+                                                  : 0.f};
       };
       auto x = read(live.front());
       if (live.size() == 2) {

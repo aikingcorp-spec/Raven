@@ -1,7 +1,7 @@
 #pragma once
-#include "utf8_io.hpp"
 #include "detect.hpp"
 #include "new_output.hpp"
+#include "utf8_io.hpp"
 #include <chrono>
 #include <cstring>
 #include <filesystem>
@@ -71,8 +71,9 @@ struct Media {
       avformat_free_context(out);
     }
   }
-  void open(const char *path) {
-    require(filesystem::is_regular_file(ravio::from(path)), "input must be a local file");
+  void open(const char *path, bool use_timestamp_only = false) {
+    require(filesystem::is_regular_file(ravio::from(path)),
+            "input must be a local file");
     AVDictionary *opts = nullptr;
     av_dict_set(&opts, "protocol_whitelist", "file", 0);
     av_dict_set(&opts, "format_whitelist",
@@ -88,7 +89,8 @@ struct Media {
     if (ai >= 0)
       audio = in->streams[ai];
     fps = av_guess_frame_rate(in, v, nullptr);
-    require(av_q2d(fps) > 0 && av_q2d(fps) <= 240, "unsupported fps");
+    require(use_timestamp_only || (av_q2d(fps) > 0 && av_q2d(fps) <= 240),
+            "unsupported fps");
     auto codec = avcodec_find_decoder(v->codecpar->codec_id);
     require(codec, "decoder missing");
     dec = avcodec_alloc_context3(codec);
@@ -130,10 +132,12 @@ struct Media {
            std::memcmp(data, identity, sizeof(identity)) == 0;
   }
   void output(const char *path, bool preserve_clock = false,
-              bool faststart = false, AVCodecContext *mixed_audio = nullptr) {
+              bool faststart = false, AVCodecContext *mixed_audio = nullptr,
+              bool preview = false) {
     require(identity_display(),
             "rotated or mirrored input: normalize orientation first");
-    require(!filesystem::exists(ravio::from(path)), "output exists, choose a new filename");
+    require(!filesystem::exists(ravio::from(path)),
+            "output exists, choose a new filename");
     require(!audio || audio->codecpar->codec_id == AV_CODEC_ID_AAC,
             "only AAC passthrough supported");
     check(avformat_alloc_output_context2(&out, nullptr, "mp4", path));
@@ -156,8 +160,9 @@ struct Media {
     enc->sample_aspect_ratio = sample_aspect();
     ov->sample_aspect_ratio = enc->sample_aspect_ratio;
     enc->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;
-    check(av_opt_set(enc->priv_data, "preset", "veryfast", 0));
-    check(av_opt_set(enc->priv_data, "crf", "18", 0));
+    check(av_opt_set(enc->priv_data, "preset",
+                     preview ? "ultrafast" : "veryfast", 0));
+    check(av_opt_set(enc->priv_data, "crf", preview ? "32" : "18", 0));
     check(avcodec_open2(enc, codec, nullptr));
     ov->time_base = preserve_clock ? v->time_base : enc->time_base;
     check(avcodec_parameters_from_context(ov->codecpar, enc));

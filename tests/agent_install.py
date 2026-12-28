@@ -52,9 +52,10 @@ def main():
             **{f"tools/{k}":f"scripts/{k}" for k in (
                 "raven_agent.py","cut-contact-windows.py","review-to-plan.py","crosscheck-cuts.py",
                 "fit-transition.py","transfer-transitions.py","import-svg.py","propose-transitions.py",
-                "timeline-evidence.py","timeline-pack.py","timeline-proof-images.py","timeline-ranking.py")},
+                "timeline-evidence.py","timeline-pack.py","timeline-proof-images.py","timeline-ranking.py",
+                "fit-known-transition.py","rank-known-sources.py")},
             **{f"docs/{k}":f"docs/{k}" for k in (
-                "EDITING.md","INSPECT.md","FOLLOW.md","SIMPLIFY.md","VECTOR_ASSET.md","VECTOR_PATH.md","CALLOUT.md","FIT_TRANSITION.md","agent-integration.md")}
+                "EDITING.md","INSPECT.md","FOLLOW.md","SIMPLIFY.md","VECTOR_ASSET.md","VECTOR_PATH.md","CALLOUT.md","FIT_TRANSITION.md","ROTATE.md","PREPARE.md","agent-integration.md")}
         }
         for packaged,src in installed.items():
             out=share/packaged
@@ -81,7 +82,8 @@ def main():
         # Their external dependencies are deliberately NOT downloaded.
         for name in ("cut-contact-windows.py","review-to-plan.py","crosscheck-cuts.py",
                      "fit-transition.py","transfer-transitions.py","import-svg.py","propose-transitions.py",
-                     "timeline-evidence.py","timeline-pack.py"):
+                     "timeline-evidence.py","timeline-pack.py",
+                     "fit-known-transition.py","rank-known-sources.py"):
             assert "usage:" in call([sys.executable,tools/name,"--help"]).lower()
         # The installed binary path alone is not enough to test UTF-8 argv,
         # native std::filesystem paths, FFmpeg paths and JSON source names.
@@ -139,6 +141,7 @@ def main():
             observed=call([binary,"swatch",candidate.name,"0",".1",".1",".1",".1"],cwd=project,machine_json=True)
             assert observed["median_yuv"]==[known,128,128],(candidate,observed)
         font_path_status="not_applicable_shape_only_build"
+        relabel_status="not_advertised"
         caps=doctor.get("capabilities")
         if isinstance(caps,dict) and caps.get("vector_text"):
             supplied=args.font or os.environ.get("RAVEN_TEST_FONT")
@@ -156,15 +159,33 @@ def main():
             shutil.copyfile(font,copied)
             artwork=project/"thẻ chữ.vector.json"
             artwork.write_text(json.dumps({"schema":"raven.vector/v1","width":96,"height":32,"shapes":[
-                {"type":"text","x":4,"y":23,"size":16,"font":copied.name,"text":"VNBot 123","fill":[255,255,255,255]}]},
+                {"type":"text","x":48,"y":23,"size":16,"align":"center","max_width":95,"font":copied.name,"text":"VNBot 123","fill":[255,255,255,255]}]},
                 ensure_ascii=False),encoding="utf-8")
             painted=project/"chữ xem.pam"
             call([binary,"vector",artwork.name,painted.name],cwd=project)
             text_rgba=painted.read_bytes().split(b"ENDHDR\n",1)[1]
             assert len(text_rgba)==96*32*4 and sum(v>0 for v in text_rgba[3::4])>0
+            selected=artwork
+            if caps.get("relabel") is True:
+                before=hashlib.sha256(artwork.read_bytes()).hexdigest()
+                replacement=project/"nhãn đã đổi.vector.json"
+                outcome=call([binary,"relabel",artwork.name,replacement.name,"--from","VNBot 123","--to","Duyệt"],
+                             cwd=project,machine_json=True)
+                assert outcome["schema"]=="raven.relabel/v1" and outcome["preserved_align"]=="center"
+                assert outcome["preserved_baseline_px"]==23 and outcome["preserved_anchor_x_px"]==48
+                expected=json.loads(artwork.read_text(encoding="utf-8"))
+                expected["shapes"][0]["text"]="Duyệt"
+                assert json.loads(replacement.read_text(encoding="utf-8"))==expected
+                assert hashlib.sha256(artwork.read_bytes()).hexdigest()==before
+                replacement_sha=hashlib.sha256(replacement.read_bytes()).hexdigest()
+                call([binary,"relabel",artwork.name,replacement.name,"--from","VNBot 123","--to","Duyệt"],
+                     cwd=project,want_ok=False)
+                assert hashlib.sha256(replacement.read_bytes()).hexdigest()==replacement_sha
+                selected=replacement
+                relabel_status="verified_utf8_label_only_and_preserved_layout"
             text_plan=project/"kế hoạch chữ.json"
             edl=json.loads(planfile.read_text(encoding="utf-8"))
-            edl["layers"].append({"asset":artwork.name,"segments":[{"keys":[
+            edl["layers"].append({"asset":selected.name,"segments":[{"keys":[
                 {"frame":0,"box":[0,0,1,.5]},{"frame":3,"box":[0,0,1,.5]}]}]})
             text_plan.write_text(json.dumps(edl,ensure_ascii=False),encoding="utf-8")
             text_video=project/"kết quả chữ.mp4"
@@ -194,10 +215,10 @@ def main():
         print(json.dumps({"passed":True,"platform":doctor["platform"],"binary_sha256":doctor["binary_sha256"],
                           "native_outputs_decoded":doctor["media_smoke"]["outputs_decoded"],
                           "installed_support_files_verified":len(installed),"repeat_attach":b["state"],
-                          "customized_skill_preserved":True,"optional_helpers_imported":9,
+                          "customized_skill_preserved":True,"optional_helpers_imported":11,
                           "strict_svg_import_and_native_raster":"passed",
                           "unicode_media_edl_preview_and_export":"passed",
-                          "unicode_normalization_filesystem":norm_case,"unicode_font_path":font_path_status},indent=2))
+                          "unicode_normalization_filesystem":norm_case,"unicode_font_path":font_path_status,"relabel":relabel_status},indent=2))
 
 if __name__=="__main__":
     main()

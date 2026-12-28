@@ -1,0 +1,253 @@
+{
+  "schema": "raven.timeline-budget-evaluation/v1",
+  "source": "021795cdbf3120943e27d5e62b101665f769d7cb78112da97765f90fec1fe1ed",
+  "index_sha256": "5688ab50db1e4e382e702120331d1c1c19ac98312d3f07386759e93f5395b391",
+  "truth_sha256": "35deabfb3ad7d019b0d5239aadb240d2e1bf8836e45490b6e52798338e76f4bb",
+  "rule": "Hard exact first frame. Gradual candidate overlap IoU>=.25 OR midpoint contained with proposed span <=3x true duration. Exact native effect requires family/ease/frame count/range exact. No credit for broad group alone. Selected candidate recall is not reviewer precision. Unsupported only gets nomination, never exact native recovery.",
+  "author_labels": {
+    "source_sha256": "021795cdbf3120943e27d5e62b101665f769d7cb78112da97765f90fec1fe1ed",
+    "events": [
+      {
+        "id": "cut44",
+        "range": [
+          44,
+          44
+        ],
+        "kind": "hard_cut"
+      },
+      {
+        "id": "mix81",
+        "range": [
+          81,
+          102
+        ],
+        "kind": "transition",
+        "type": "dissolve",
+        "ease": "smoothstep"
+      },
+      {
+        "id": "flip144",
+        "range": [
+          144,
+          157
+        ],
+        "kind": "unsupported"
+      },
+      {
+        "id": "cut181",
+        "range": [
+          181,
+          181
+        ],
+        "kind": "hard_cut"
+      },
+      {
+        "id": "wipe216",
+        "range": [
+          216,
+          227
+        ],
+        "kind": "transition",
+        "type": "wipe-ltr",
+        "ease": "linear"
+      }
+    ]
+  },
+  "ranker_sha256": "9873f3663a592f5c2e09f7fdaeb2907f4f12efb8b02ecf57213a95e2e537e1df",
+  "ranks_preference": [
+    {
+      "group": "G005",
+      "tier": 2,
+      "within_tier_score": 133.861,
+      "strongest_id": "C002"
+    },
+    {
+      "group": "G002",
+      "tier": 2,
+      "within_tier_score": 127.649,
+      "strongest_id": "C001"
+    },
+    {
+      "group": "G003",
+      "tier": 2,
+      "within_tier_score": 79.4431,
+      "strongest_id": "T003"
+    },
+    {
+      "group": "G006",
+      "tier": 2,
+      "within_tier_score": 63.0162,
+      "strongest_id": "T005"
+    },
+    {
+      "group": "G004",
+      "tier": 0,
+      "within_tier_score": 16.72474191,
+      "strongest_id": "T004"
+    },
+    {
+      "group": "G001",
+      "tier": 0,
+      "within_tier_score": 4.55133818,
+      "strongest_id": "T002"
+    }
+  ],
+  "fixed_budgets": {
+    "4": {
+      "groups": 4,
+      "pictures": 4,
+      "matched_true_events": [
+        "cut44",
+        "mix81",
+        "cut181",
+        "wipe216"
+      ],
+      "missed_true_events": [
+        "flip144"
+      ],
+      "matched_supported_candidates": [
+        "cut44",
+        "mix81",
+        "cut181",
+        "wipe216"
+      ],
+      "matched_unsupported_candidates": [],
+      "exact_supported_candidates": [
+        "cut44",
+        "mix81",
+        "cut181",
+        "wipe216"
+      ],
+      "unsupported_not_pictured": [
+        "flip144"
+      ],
+      "false_review_groups": [],
+      "fitted_transition_exact_ids": [
+        "T003",
+        "T005"
+      ],
+      "fitted_transition_wrong_ids": [],
+      "matched_atom_ids_by_event": {
+        "cut44": [
+          "C001"
+        ],
+        "mix81": [
+          "T003"
+        ],
+        "flip144": [],
+        "cut181": [
+          "C002"
+        ],
+        "wipe216": [
+          "T005"
+        ]
+      }
+    },
+    "6": {
+      "groups": 6,
+      "pictures": 6,
+      "matched_true_events": [
+        "cut44",
+        "mix81",
+        "flip144",
+        "cut181",
+        "wipe216"
+      ],
+      "missed_true_events": [],
+      "matched_supported_candidates": [
+        "cut44",
+        "mix81",
+        "cut181",
+        "wipe216"
+      ],
+      "matched_unsupported_candidates": [
+        "flip144"
+      ],
+      "exact_supported_candidates": [
+        "cut44",
+        "mix81",
+        "cut181",
+        "wipe216"
+      ],
+      "unsupported_not_pictured": [],
+      "false_review_groups": [
+        "G001"
+      ],
+      "fitted_transition_exact_ids": [
+        "T003",
+        "T005"
+      ],
+      "fitted_transition_wrong_ids": [],
+      "matched_atom_ids_by_event": {
+        "cut44": [
+          "C001"
+        ],
+        "mix81": [
+          "T003"
+        ],
+        "flip144": [
+          "T004"
+        ],
+        "cut181": [
+          "C002"
+        ],
+        "wipe216": [
+          "T005"
+        ]
+      }
+    },
+    "8": {
+      "groups": 6,
+      "pictures": 6,
+      "matched_true_events": [
+        "cut44",
+        "mix81",
+        "flip144",
+        "cut181",
+        "wipe216"
+      ],
+      "missed_true_events": [],
+      "matched_supported_candidates": [
+        "cut44",
+        "mix81",
+        "cut181",
+        "wipe216"
+      ],
+      "matched_unsupported_candidates": [
+        "flip144"
+      ],
+      "exact_supported_candidates": [
+        "cut44",
+        "mix81",
+        "cut181",
+        "wipe216"
+      ],
+      "unsupported_not_pictured": [],
+      "false_review_groups": [
+        "G001"
+      ],
+      "fitted_transition_exact_ids": [
+        "T003",
+        "T005"
+      ],
+      "fitted_transition_wrong_ids": [],
+      "matched_atom_ids_by_event": {
+        "cut44": [
+          "C001"
+        ],
+        "mix81": [
+          "T003"
+        ],
+        "flip144": [
+          "T004"
+        ],
+        "cut181": [
+          "C002"
+        ],
+        "wipe216": [
+          "T005"
+        ]
+      }
+    }
+  }
+}

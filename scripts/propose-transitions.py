@@ -184,7 +184,11 @@ def main():
         results=primary
         if fitmod.digest(src)!=stamp:raise ValueError('source changed during scan; output not published')
         report={'schema':'raven.transition-scan/v1','source_sha256':stamp,'frames_read':len(x),'cadence':str(rate),
-                'coverage':[0,len(x)],'source_geometry':geom,'fit_helper_sha256':fitmod.digest(FITTER),'noise_gates_rms_8bit':LEVELS,
+                'coverage':[0,len(x)],'source_geometry':geom,
+                'clock_proof':{'strictly_increasing_pts':True,'time_base':str(tb),'expected_cadence':str(rate),
+                    'max_deviation_from_nominal_ticks':float(max(abs(Fraction(t-pp[0])-i/rate/tb) for i,t in enumerate(pp))),
+                    'allowed_container_rounding_ticks':1},
+                'fit_helper_sha256':fitmod.digest(FITTER),'noise_gates_rms_8bit':LEVELS,
                 'candidate_count':len(results),'candidates':results,'nested_proposals_explained_by_fitted_model':redundant,
                 'limits':'Whole-clip scan actually decoded every frame, but nominates only multi-frame changes between two relatively stable, visually distinct plateaus. Continuous camera motion, dissolves embedded in motion, very low contrast, consecutive effects without holds, same endpoints, intervals longer than 106, or tiny local UI changes may not be nominated. Examine original playback; zero candidates does not mean zero edits. PPM strips approximate color and do not replace native-resolution playback. No audio processing.'}
         (temp/'index.json').write_text(json.dumps(report,indent=2)+'\n')

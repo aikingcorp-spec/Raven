@@ -1,9 +1,9 @@
 // Raven native edit primitives. Original implementation; decoded YUV420 planes
 // only.
 #pragma once
-#include "utf8_io.hpp"
 #include "native_media.hpp"
 #include "png_asset.hpp"
+#include "utf8_io.hpp"
 #include "vector_asset.hpp"
 #include <algorithm>
 #include <array>
@@ -33,6 +33,8 @@ struct Key {
   Bounds box;
   double opacity;
   std::string ease;
+  double angle = 0.;
+  std::array<double, 2> anchor{.5, .5};
 };
 using Segment = std::vector<Key>;
 struct Project {
@@ -72,7 +74,9 @@ inline Project parse(const Json &j) {
     insist(ks.is_array() && !ks.empty(), "each segment needs keys");
     Segment out;
     for (const auto &k : ks) {
-      fields(k, {"frame", "box", "opacity", "ease", "confidence", "evidence"},
+      fields(k,
+             {"frame", "box", "opacity", "ease", "confidence", "evidence",
+              "angle", "anchor"},
              "key");
       if (k.contains("evidence"))
         insist(k.at("evidence").is_object(),
@@ -83,6 +87,16 @@ inline Project parse(const Json &j) {
       insist(b.is_array() && b.size() == 4, "box must be [x,y,w,h]");
       Key key{integer(k.at("frame"), 0, p.frames - 1), b.get<Bounds>(),
               k.value("opacity", 1.), k.value("ease", std::string("linear"))};
+      key.angle = k.value("angle", 0.);
+      insist(std::isfinite(key.angle) && std::abs(key.angle) <= 36000,
+             "angle must be finite degrees in [-36000,36000]");
+      if (k.contains("anchor")) {
+        const auto &v = k.at("anchor");
+        insist(v.is_array() && v.size() == 2, "anchor must be a pair [x,y]");
+        key.anchor = v.get<std::array<double, 2>>();
+        insist(unit(key.anchor[0]) && unit(key.anchor[1]),
+               "anchor coordinates must be in [0,1]");
+      }
       insist(key.frame > last,
              "keys/segments must be strictly ordered and disjoint");
       last = key.frame;
@@ -104,7 +118,9 @@ inline Project parse(const Json &j) {
   }
   return p;
 }
-inline bool sample(const Project &p, int n, Bounds &box, double &alpha) {
+inline bool sample(const Project &p, int n, Bounds &box, double &alpha,
+                   double *angle = nullptr,
+                   std::array<double, 2> *anchor = nullptr) {
   auto seg = std::lower_bound(
       p.seg.begin(), p.seg.end(), n,
       [](const Segment &s, int f) { return s.back().frame < f; });
@@ -115,6 +131,10 @@ inline bool sample(const Project &p, int n, Bounds &box, double &alpha) {
   if (b->frame == n) {
     box = b->box;
     alpha = b->opacity;
+    if (angle)
+      *angle = b->angle;
+    if (anchor)
+      *anchor = b->anchor;
     return true;
   }
   auto a = std::prev(b);
@@ -126,6 +146,11 @@ inline bool sample(const Project &p, int n, Bounds &box, double &alpha) {
   for (int i = 0; i < 4; i++)
     box[i] = a->box[i] + (b->box[i] - a->box[i]) * t;
   alpha = a->opacity + (b->opacity - a->opacity) * t;
+  if (angle)
+    *angle = a->angle + (b->angle - a->angle) * t;
+  if (anchor)
+    for (int k = 0; k < 2; ++k)
+      (*anchor)[k] = a->anchor[k] + (b->anchor[k] - a->anchor[k]) * t;
   return true;
 }
 

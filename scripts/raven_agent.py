@@ -14,6 +14,7 @@ import struct
 import zlib
 import sys
 import tempfile
+import time
 
 REPORT = "raven.agent/v1"
 COMMANDS = ("inspect", "track", "stamp", "schema", "validate", "compose")
@@ -32,7 +33,9 @@ def exit_detail(code, detail):
     if code & 0xffffffff in windows:
         note=windows[code & 0xffffffff]+" Use matching compiler/FFmpeg runtime DLLs on this agent's actual loader PATH."
     elif any(item in detail.lower() for item in ("error while loading shared libraries","library not loaded","dyld[")):
-        note="Native runtime library loading failed; match the FFmpeg/optional font shared libraries to this binary."
+        note="Native runtime library loading failed; match the FFmpeg (including optional libswscale)/font shared libraries to this binary."
+    elif "libswscale" in detail.lower() or "RAV_SWSCALE" in detail:
+        note="Optional native normalization requires matching FFmpeg libswscale development headers/library plus FFV1 encoder."
     elif "JSON_INCLUDE" in detail:
         note="CMake could not find nlohmann/json development headers; install or point CMake at the existing header package."
     elif any(k in detail for k in ("avcodec_LIBRARY","avformat_LIBRARY","avutil_LIBRARY","avcodec_INCLUDE","avformat_INCLUDE","avutil_INCLUDE")):
@@ -94,11 +97,11 @@ def trusted_binary(value):
     return result
 
 
-def fixture(path, mark, base_y=24):
+def fixture(path, mark, base_y=24, chroma="420jpeg"):
     """8 original frames of YUV4MPEG in limited-range 4:2:0, not encoded sample footage."""
     w, h = 96, 64
     with path.open("xb") as f:
-        f.write(b"YUV4MPEG2 W96 H64 F10:1 Ip A1:1 C420jpeg\n")
+        f.write(("YUV4MPEG2 W96 H64 F10:1 Ip A1:1 C"+chroma+"\n").encode("ascii"))
         for frame in range(8):
             f.write(b"FRAME\n")
             for dark, patch, div in ((base_y, 148, 1), (128, 72, 2), (128, 204, 2)):
@@ -184,9 +187,9 @@ def smoke(binary, commands, capabilities, has_transition, has_crop, has_restore)
         cmd("validate", "edit.json")
         cmd("compose", "edit.json", "composed.mp4")
         sizes = {}
-        def boxes(report, expected_box):
+        def boxes(report, expected_box, frames=8):
             keys = [key for segment in report["segments"] for key in segment["keys"]]
-            require([k["frame"] for k in keys] == list(range(8)), "A rendered overlay was not visible in all frames.")
+            require([k["frame"] for k in keys] == list(range(frames)), "A measured component was not visible in all expected frames.")
             for i, key in enumerate(keys):
                 box = [v * dim for v, dim in zip(key["box"], (96, 64, 96, 64))]
                 require(max(abs(x-y) for x, y in zip(box, expected_box(i))) <= 2.001,
@@ -203,6 +206,41 @@ def smoke(binary, commands, capabilities, has_transition, has_crop, has_restore)
             recovered = read(variant + "-track.json")
             boxes(recovered, lambda i: (8 + 4 * i, 12, 20, 16))
             sizes[variant] = (work / out).stat().st_size
+
+        normalized="not_available" if "prepare_media" in capabilities else "not_advertised"
+        if capabilities.get("prepare_media") is True:
+            base_opts=["--width","96","--height","64","--fps","20/1","--fit","contain"]
+            # Left-sited synthetic fixture enters the exact plane path. Center-sited
+            # YUV may require a real chroma/color transform, so its old code values
+            # are not a valid independent oracle for this tiny cadence test.
+            fixture(work/"normalization-input.y4m",True,chroma="420mpeg2")
+            evidence=json.loads(cmd("prepare-media","normalization-input.y4m","normalized.mkv",
+                                    *base_opts,"--mute","--assume-bt709"))
+            output=evidence["output"]
+            require(evidence["schema"]=="raven.prepare/v1" and output["frames"]==16
+                    and output["fps"]==[20,1] and output["audio"]=="mute"
+                    and evidence["transform"]["exact_plane_copy"] is True,
+                    "Native preparation did not emit the expected muted normalization clock.")
+            expected_runs=[(i,2*i,2*i+2) for i in range(8)]
+            require([(k["source_frame"],k["out_start"],k["out_end"]) for k in evidence["mapping"]]==expected_runs,
+                    "Native normalization mapping did not retain each displayed source frame for two output frames.")
+            cmd("inspect","normalized.mkv","normalized-inspect.json")
+            actual=read("normalized-inspect.json")
+            require((actual["frames"],actual["width"],actual["height"])==(16,96,64),
+                    "Normalized media did not reopen in the native inspector.")
+            cmd("track","normalized.mkv","normalized-track.json",148,72,204,4,"--dense")
+            boxes(read("normalized-track.json"),lambda i:(8+4*(i//2),12,20,16),16)
+            for label,flags in [("unapproved-audio",["--assume-bt709"]),
+                                ("unapproved-color",["--mute"])]:
+                path=label+".mkv"
+                failed=subprocess.run([str(binary),"prepare-media","normalization-input.y4m",path,*base_opts,*flags],
+                                      cwd=work,capture_output=True,text=True,timeout=45)
+                require(failed.returncode!=0 and not (work/path).exists(),
+                        "Prepare-media must refuse missing explicit mute or unknown-color assumption.")
+            normalized={"frames":16,"mapping_runs":8,"native_trajectory_checks":16,
+                        "mute_and_color_assumption_refusals":True,"exact_plane_copy":True,
+                        "scope":"Known unchanged-size YUV fixture and timing; not arbitrary RGB/HDR color-conversion validation."}
+            sizes["normalized"]=(work/"normalized.mkv").stat().st_size
 
         # Four original equal-width stripes. The red stripe must be clipped
         # away (not squeezed into the image), then white, clear, half white.
@@ -321,7 +359,7 @@ def smoke(binary, commands, capabilities, has_transition, has_crop, has_restore)
                 "moving_overlay_checks":16,"clipped_alpha_box_checks":16*alpha_variants,
                 "offscreen_color_absence_checks":8*alpha_variants,"tolerance_px":2,
                 "swatch":swatch,"frame_preview":preview_status,"optional_artwork":optional_artwork,
-                "transition":transition,"restore":restored,"callout_fit":callout,"output_bytes":sizes}
+                "transition":transition,"restore":restored,"callout_fit":callout,"normalization":normalized,"output_bytes":sizes}
 
 
 def diagnose(args):
@@ -522,6 +560,8 @@ def installed_payload(prefix):
 
 
 def local_install(args):
+    started=time.perf_counter()
+    timings={}
     source = Path(args.source).expanduser().resolve(strict=True)
     require((source / "CMakeLists.txt").is_file() and (source / "src/main.cpp").is_file()
             and (source / "skills/raven/SKILL.md").is_file(),
@@ -545,22 +585,30 @@ def local_install(args):
     build.mkdir()
     prefix.mkdir()
     commands = [
-        ("configure", ["-S", source, "-B", build, "-DCMAKE_BUILD_TYPE=Release", "-DRAV_BLOOD=OFF", f"-DCMAKE_INSTALL_PREFIX={prefix}",f"-DRAV_TEXT_BACKEND={args.text.upper()}"]),
+        ("configure", ["-S", source, "-B", build, "-DCMAKE_BUILD_TYPE=Release", "-DRAV_BLOOD=OFF", f"-DCMAKE_INSTALL_PREFIX={prefix}",f"-DRAV_TEXT_BACKEND={args.text.upper()}",f"-DRAV_MEDIA_PREP={args.media_prep.upper()}"]),
         ("build", ["--build", build, "--config", "Release", "--parallel", args.jobs]),
         ("install", ["--install", build, "--config", "Release", "--prefix", prefix]),
     ]
     for phase, argv in commands:
+        at=time.perf_counter()
         try:
             run(cmake, argv, cwd=source, timeout=900)
+            timings[phase]=round(time.perf_counter()-at,3)
         except (ValueError, OSError, subprocess.TimeoutExpired) as exc:
             raise ValueError(f"{phase} failed: {exc}. Kept {build} and {prefix}; select fresh paths after fixing the dependency.") from exc
     exe = prefix / "bin" / ("rav.exe" if os.name == "nt" else "rav")
     try:
+        at=time.perf_counter()
         info = diagnose(argparse.Namespace(binary=str(exe), smoke=True))
+        timings["doctor_smoke"]=round(time.perf_counter()-at,3)
         if args.text != "auto":
             c = info.get("capabilities")
             text = c.get("vector_text") if isinstance(c,dict) else None
             require(bool(text)==(args.text=="on"),"Installed binary did not confirm requested native text capability.")
+        if args.media_prep!="auto":
+            c=info.get("capabilities")
+            prep=bool(c.get("prepare_media")) if isinstance(c,dict) else False
+            require(prep==(args.media_prep=="on"),"Installed binary did not confirm requested native normalization/FFV1 capability.")
     except (ValueError, OSError, KeyError, TypeError, subprocess.TimeoutExpired) as exc:
         raise ValueError(f"Installed but render verification failed: {exc}. Do not use {prefix} as a verified engine.") from exc
     skill = prefix / "share/raven/skills/raven/SKILL.md"
@@ -575,7 +623,9 @@ def local_install(args):
                        "import-svg.py":[],
                        "propose-transitions.py":["ffmpeg","ffprobe"],
                        "timeline-evidence.py":["ffmpeg","ffprobe"],
-                       "timeline-pack.py":[]}.items():
+                       "timeline-pack.py":[],
+                       "fit-known-transition.py":["ffmpeg","ffprobe"],
+                       "rank-known-sources.py":["ffmpeg","ffprobe"]}.items():
         installed=helper.parent/name
         optional[name]={"installed_script":str(installed) if installed.is_file() else None,
                         "checkout_script":str(source/"scripts"/name) if (source/"scripts"/name).is_file() else None,
@@ -588,16 +638,124 @@ def local_install(args):
         after=source_provenance(source,args.expect_revision,tracked_only=True)
         provenance["tracked_source_unchanged_after_build"]=after["tracked_clean"]
     receipt=prefix/"share/raven/install-receipt.json"
+    at=time.perf_counter()
+    payload=installed_payload(prefix)
+    timings["package_hash_inventory"]=round(time.perf_counter()-at,3)
+    timings["total_before_receipt"]=round(time.perf_counter()-started,3)
     result={"state":"installed_and_smoke_tested","prefix":str(prefix),"build_directory":str(build),
             "source":str(source),"source_provenance":provenance,
-            "skill":str(skill),"helper":str(helper),"native_text_requested":args.text,"cmake":str(cmake),
+            "skill":str(skill),"helper":str(helper),"native_text_requested":args.text,
+            "native_media_prep_requested":args.media_prep,"cmake":str(cmake),
             "cmake_version":match.group(0),"native_install":info,"optional_tools":optional,
-            "installed_payload":installed_payload(prefix),"receipt":str(receipt)}
+            "installed_payload":payload,"receipt":str(receipt),"timings_seconds":timings}
     with receipt.open("x",encoding="utf-8") as f:
         json.dump({"schema":REPORT,"ok":True,"mode":"install",**result},f,ensure_ascii=True,indent=2)
         f.write("\n")
     return result
 
+
+
+def verify_install(args):
+    """Compare a dedicated local prefix to its unsigned install receipt.
+
+    Default is read-only: no executable, model, Git, or third-party command.
+    An explicit --smoke runs the exact locally checked binary, not PATH.
+    This is consistency checking, not a trust decision or signed artifact.
+    """
+    chosen=Path(args.prefix).expanduser()
+    require(not linked(chosen), "Choose the actual Raven install prefix, not a symlink or reparse point.")
+    prefix=chosen.resolve(strict=True)
+    require(prefix.is_dir(),"Installation prefix must be a directory.")
+    receipt_rel="share/raven/install-receipt.json"
+    receipt_path=prefix/receipt_rel
+    for path in (prefix/"share",prefix/"share/raven",receipt_path):
+        require(not linked(path),"Install receipt path is linked; choose the dedicated regular-file kit.")
+    require(receipt_path.is_file(),"No helper install receipt: a manual CMake install has no automatically generated receipt.")
+    with receipt_path.open("rb") as f:
+        blob=f.read(2*1024*1024+1)
+    require(len(blob)<=2*1024*1024,"Install receipt exceeds 2 MiB.")
+    receipt=json.loads(blob)
+    require(isinstance(receipt,dict) and receipt.get("schema")==REPORT
+            and receipt.get("ok") is True and receipt.get("mode")=="install"
+            and receipt.get("state")=="installed_and_smoke_tested","Not a successful Raven helper install receipt.")
+    inventory=receipt["installed_payload"]
+    rows=inventory["regular_files"]
+    require(isinstance(rows,list) and 3<=len(rows)<=1024,"Invalid receipt payload file count.")
+    expected={}
+    for row in rows:
+        relative=row["path"]; size=row["bytes"]; digest=row["sha256"]
+        require(isinstance(relative,str) and len(relative)<=1024 and
+                all(part not in ("",".","..") for part in relative.split("/")) and
+                "\\" not in relative and ":" not in relative and "\x00" not in relative,
+                "Receipt contains an invalid nonportable relative path.")
+        require(relative!=receipt_rel and relative not in expected,"Duplicate or self-referencing receipt payload path.")
+        require(type(size) is int and size>=0 and isinstance(digest,str) and
+                re.fullmatch(r"[0-9a-f]{64}",digest),"Invalid receipt payload size/hash.")
+        expected[relative]=(size,digest)
+    require(inventory["file_count"]==len(expected) and
+            inventory["regular_file_bytes"]==sum(v[0] for v in expected.values()),
+            "Receipt payload totals do not agree with the per-file inventory.")
+    binaries=[rel for rel in ("bin/rav","bin/rav.exe") if rel in expected]
+    require(len(binaries)==1,"Receipt must list exactly one native Raven executable.")
+    binary_rel=binaries[0]
+    skill_rel="share/raven/skills/raven/SKILL.md"
+    helper_rel="share/raven/tools/raven_agent.py"
+    require({binary_rel,skill_rel,helper_rel,"share/raven/schemas/edit-v1.json"}<=expected.keys(),
+            "Receipt lacks the native binary, standalone skill, schema or helper.")
+    native=receipt["native_install"]
+    require(native.get("binary_sha256")==expected[binary_rel][1] and
+            native.get("binary_bytes")==expected[binary_rel][0],
+            "Receipt's native binary hash/size disagree with its payload row.")
+    provenance=receipt.get("source_provenance") or {}
+    if args.expect_revision is not None:
+        requested=args.expect_revision.lower()
+        require(re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}",requested),"--expect-revision needs a full Git commit hash.")
+        require(provenance.get("git_head")==requested and provenance.get("pin_verified") is True
+                and provenance.get("tracked_and_nonignored_clean") is True
+                and provenance.get("tracked_source_unchanged_after_build") is True,
+                "Receipt does not record a successful source pin at that revision.")
+    found={}
+    # Use our own prefix-relative regular-file walk. Never follow a link or
+    # launch a path sourced from an unsigned receipt.
+    for directory,subdirs,files in os.walk(prefix,followlinks=False):
+        for name in subdirs+files:
+            candidate=Path(directory)/name
+            require(not linked(candidate),f"Unexpected linked path in install prefix: {candidate.relative_to(prefix).as_posix()}.")
+        for name in files:
+            candidate=Path(directory)/name
+            if candidate==receipt_path: continue
+            relative=candidate.relative_to(prefix).as_posix()
+            require(candidate.is_file(),f"Unexpected nonregular file in install prefix: {relative}.")
+            found[relative]=candidate
+    missing=sorted(expected.keys()-found.keys()); extra=sorted(found.keys()-expected.keys())
+    require(not missing,"Missing receipt-listed file(s): "+", ".join(missing[:10]))
+    require(not extra,"Unexpected regular file(s) inside dedicated install prefix: "+", ".join(extra[:10]))
+    for relative,path in found.items():
+        size,digest=expected[relative]
+        require(path.stat().st_size==size and sha_file(path)==digest,
+                f"Receipt hash/size mismatch: {relative}. Keep the current files; reinstall into a fresh prefix.")
+    attached="not_checked"
+    if args.skills_root:
+        skills=Path(args.skills_root).expanduser().resolve(strict=True)
+        target=skills/"raven"; dest=target/"SKILL.md"
+        require(not linked(target) and not linked(dest) and dest.is_file(),
+                "Attached Raven skill absent or linked; installed kit may still be intact.")
+        require(len(list(target.iterdir()))==1 and sha_file(dest)==expected[skill_rel][1],
+                "Attached Raven skill differs from installed receipt; preserve customizations and compare before upgrading.")
+        attached="exact_kit_skill"
+    binary=found[binary_rel]
+    smoke_result="not_run"
+    if args.smoke:
+        smoke_result=diagnose(argparse.Namespace(binary=str(binary),smoke=True))
+        require(smoke_result["binary_sha256"]==expected[binary_rel][1],"Binary changed since receipt comparison.")
+    return {"state":"receipt_payload_matches","prefix":str(prefix),"receipt":str(receipt_path),
+            "receipt_sha256":hashlib.sha256(blob).hexdigest(),"recorded_source_revision":provenance.get("git_head"),
+            "recorded_source_pin":bool(provenance.get("pin_verified")),
+            "expected_revision_record_matched":bool(args.expect_revision),
+            "binary":str(binary),"binary_sha256":expected[binary_rel][1],
+            "verified_files":len(found),"verified_bytes":sum(v[0] for v in expected.values()),
+            "attached_skill":attached,"native_smoke":smoke_result,
+            "scope":"Unsigned receipt local consistency only. Does not prove source authenticity, build reproducibility, trusted runtime libraries or client skill discovery."}
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -615,13 +773,19 @@ def main():
     installer.add_argument("--prefix", required=True, help="New install prefix under an existing parent.")
     installer.add_argument("--cmake", help="Explicit installed cmake executable; otherwise search PATH.")
     installer.add_argument("--text",choices=("auto","on","off"),default="auto",help="Optional native text backend; on requires FreeType/HarfBuzz, off builds without them.")
+    installer.add_argument("--media-prep",choices=("auto","on","off"),default="auto",help="Optional native normalization; on requires libswscale development library and FFV1 encoder.")
     installer.add_argument("--jobs", type=int, default=2, help="Build concurrency 1–4; default 2.")
+    verification=modes.add_parser("verify-install",help="Compare a dedicated local kit to its unsigned receipt (read-only by default).")
+    verification.add_argument("--prefix",required=True,help="The actual dedicated helper-installed prefix.")
+    verification.add_argument("--expect-revision",help="Require the receipt to record this exact pinned Git SHA; not a signature or source verification.")
+    verification.add_argument("--skills-root",help="Optionally compare the explicitly attached Raven skill to the installed copy.")
+    verification.add_argument("--smoke",action="store_true",help="Also execute this caller-trusted, verified local binary for full native render smoke.")
     att = modes.add_parser("connect", help="Copy one standalone skill into an explicit existing skills root.")
     att.add_argument("--skill", required=True, help="Path to Raven's trusted SKILL.md.")
     att.add_argument("--skills-root", required=True, help="Existing skills parent, e.g. a project skill directory.")
     args = parser.parse_args()
     try:
-        result = {"doctor": diagnose, "connect": connect, "install": local_install, "png": to_png}[args.mode](args)
+        result = {"doctor": diagnose, "connect": connect, "install": local_install, "png": to_png, "verify-install": verify_install}[args.mode](args)
     except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as exc:
         print(json.dumps({"schema": REPORT, "ok": False, "mode": args.mode, "error": str(exc)}, ensure_ascii=True))
         return 1

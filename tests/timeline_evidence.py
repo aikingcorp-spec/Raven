@@ -88,5 +88,24 @@ def main():
         md['groups'][0].update(keep=['T001'],block=['C001']);mf.write_text(json.dumps(md))
         assert subprocess.run([sys.executable,TOOL,'resolve',src,mid,mf,p/'invalid-resolution.json'],capture_output=True).returncode
         assert not (p/'invalid-resolution.json').exists()
+        # Real 24fps FFV1 in 1ms Matroska ticks has quantized 41/42-step PTS.
+        # Native reports non-uniform physical intervals, but independently checked
+        # per-frame CFR fit is valid. Genuine inserted timing gap must fail.
+        quant=p/'quantized.mkv';o.run(['ffmpeg','-v','error','-nostdin','-i',src,'-map','0:v:0','-an','-pix_fmt','yuv420p','-c:v','ffv1',quant])
+        qd=p/'quant-scan';o.run([sys.executable,TOOL,'scan',quant,qd,'--rav',rv])
+        Q=json.loads((qd/'index.json').read_text());assert Q['native_clock_non_uniform_intervals'] is True
+        assert Q['nominal_cadence_verified_from_all_decoded_ffmpeg_pts']['max_deviation_from_nominal_ticks']<=1
+        gap=p/'vfr.mkv';o.run(['ffmpeg','-v','error','-nostdin','-i',src,'-map','0:v:0','-an',
+          '-vf',"setpts=PTS+2*gte(N\\,20)/TB",'-fps_mode','passthrough','-pix_fmt','yuv420p','-c:v','ffv1',gap])
+        badscan=p/'bad-scan';z=subprocess.run([sys.executable,str(TOOL),'scan',str(gap),str(badscan),'--rav',str(rv)],capture_output=True)
+        assert z.returncode and not badscan.exists(),z.stdout
+        # New v2 schema expands each unresolved window by eight frames; a v1
+        # explicit receipt retains its original policy rather than silently changing.
+        guard=json.loads(mid.read_text());guard.update(schema='raven.timeline-evidence/v2',unresolved_boundary_guard_frames=8)
+        mid.write_text(json.dumps(guard))
+        md.update(index_sha256=timeline.digest(mid));md['groups'][0].update(keep=['C001'],block=['T001'])
+        mf.write_text(json.dumps(md));rr=timeline.adjudicate(src,mid,mf)
+        assert rr['blocked'][0]['candidate_bracket_range']==[30,50] and rr['blocked'][0]['range']==[22,58]
+        print('PASS quantized CFR accepted / genuine timing gap refused; versioned unresolved bracket guard')
         print('PASS all-frame scan→frozen evidence→mixed native edit; source-bound pack/no hidden source; exact neighbor pairs; unresolved motion guard; peak whole-frame mean error',round(max(errs),5))
 if __name__=='__main__':main()

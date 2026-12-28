@@ -81,7 +81,12 @@ inline Json simplify_track(const Json &source, double err, double alpha_err) {
     before += s.size();
     visible += s.back().frame - s.front().frame + 1;
     // In zero/zero mode preserve the exact floating point interpolation path.
-    if (s.size() < 3 || (err == 0 && alpha_err == 0)) {
+    // The 5-D tolerance does not bound moving pivot/rotation; retain these
+    // segments verbatim rather than flattening an independently authored turn.
+    const bool turn = std::any_of(raw.begin(), raw.end(), [](const Json &k) {
+      return k.contains("angle") || k.contains("anchor");
+    });
+    if (turn || s.size() < 3 || (err == 0 && alpha_err == 0)) {
       after += s.size();
       retained += s.size();
       ++unchanged;

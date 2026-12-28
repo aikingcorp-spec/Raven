@@ -1,4 +1,7 @@
 #include "native_media.hpp"
+#ifdef RAV_MEDIA_PREP
+#include "prepare_media.hpp"
+#endif
 
 #include "callout.hpp"
 #include "compose.hpp"
@@ -14,6 +17,8 @@
 static constexpr const char *help_text =
     "Raven 0.2.0 | trusted, local CFR yuv420p video\n"
     "  rav capabilities | rav vector SPEC.json OUT.pam\n"
+    "  rav prepare-media VIDEO NEW.mkv --width W --height H --fps N/D --fit "
+    "contain|cover --mute [--assume-bt709] [--summary] [--profile]\n"
     "  rav relabel ORIGINAL.vector.json NEW.vector.json --from OLD --to NEW\n"
     "  rav inspect VIDEO REPORT.json [CONTACT_DIR]\n"
     "  rav frame VIDEO FRAME OUT.png|.ppm [--crop-px X Y W H]\n"
@@ -27,7 +32,8 @@ static constexpr const char *help_text =
     "  rav follow REF TRACK.json FRAME X Y W H\n"
     "  rav simplify TRACK.json OUT.json ERROR_PX [OPACITY_ERROR]\n"
     "  rav validate TRACK.json | EDIT.json\n"
-    "  rav compose EDIT.json OUT.mp4 [--linear] [--faststart] [--profile]\n"
+    "  rav compose EDIT.json OUT.mp4 [--linear] [--linear-audio] [--faststart] "
+    "[--profile] [--encode standard|preview]\n"
     "  rav stamp TARGET TRACK.json ASSET.png|.ppm|.pam|.vector.json OUT.mp4 "
     "[--quality] "
     "[--faststart]\n"
@@ -44,7 +50,8 @@ static void write_new_json(const char *path, const Json &j) {
   result.publish();
 }
 struct ExportFlags {
-  bool linear = false, quality = false, faststart = false, profile = false;
+  bool linear = false, quality = false, faststart = false, profile = false,
+       linear_audio = false, encode_set = false, preview = false;
 };
 static ExportFlags export_flags(int argc, char **argv, int required,
                                 bool allow_linear, bool allow_quality) {
@@ -52,7 +59,16 @@ static ExportFlags export_flags(int argc, char **argv, int required,
   ExportFlags o;
   for (int i = required; i < argc; i++) {
     std::string key = argv[i];
-    if (key == "--profile" && allow_linear && !o.profile)
+    if (key == "--linear-audio" && allow_linear && !o.linear_audio)
+      o.linear_audio = true;
+    else if (key == "--encode" && allow_linear && !o.encode_set &&
+             i + 1 < argc) {
+      std::string type = argv[++i];
+      require(type == "standard" || type == "preview",
+              "--encode requires standard or preview");
+      o.encode_set = true;
+      o.preview = type == "preview";
+    } else if (key == "--profile" && allow_linear && !o.profile)
       o.profile = true;
     else if (key == "--faststart" && !o.faststart)
       o.faststart = true;
@@ -77,6 +93,7 @@ static int motion_command(int argc, char **argv) {
         {"version", "0.2.0"},
         {"vector_shapes", true},
         {"vector_paths", true},
+        {"planar_key_rotation", true},
         {"frame_crop", true},
         {"video_transitions", true},
         {"plate_restore", true},
@@ -105,8 +122,64 @@ static int motion_command(int argc, char **argv) {
 #else
     c["kernel_backend"] = "portable";
 #endif
+#ifdef RAV_MEDIA_PREP
+    c["prepare_media"] = avcodec_find_encoder(AV_CODEC_ID_FFV1) != nullptr;
+#else
+    c["prepare_media"] = false;
+#endif
     cout << c.dump() << '\n';
     return 0;
+  }
+  if (cmd == "prepare-media") {
+#ifdef RAV_MEDIA_PREP
+    require(argc >= 13 && argc <= 16,
+            "rav prepare-media VIDEO NEW.mkv --width W --height H --fps N/D "
+            "--fit contain|cover --mute [--assume-bt709] [--summary] [--profile]");
+    std::map<std::string, std::string> opts;
+    bool mute = false, assume = false, summary = false, profile = false;
+    for (int i = 4; i < argc; i++) {
+      std::string k = argv[i];
+      if (k == "--mute" && !mute)
+        mute = true;
+      else if (k == "--summary" && !summary)
+        summary = true;
+      else if (k == "--profile" && !profile)
+        profile = true;
+      else if (k == "--assume-bt709" && !assume)
+        assume = true;
+      else {
+        require((k == "--width" || k == "--height" || k == "--fps" ||
+                 k == "--fit") &&
+                    i + 1 < argc,
+                "unsupported prepare-media option or missing value");
+        require(opts.emplace(k, argv[++i]).second,
+                "duplicate prepare-media option");
+      }
+    }
+    require(mute && opts.size() == 4,
+            "specify --mute and all four geometry/time options; prepare-media "
+            "never silently drops audio");
+    auto f = opts.at("--fps");
+    auto slash = f.find('/');
+    auto den = slash == std::string::npos
+                   ? 1
+                   : ravtrack::bounded(f.substr(slash + 1), 1, 100000);
+    auto num = ravtrack::bounded(f.substr(0, slash), 1, 12000000);
+    AVRational fps{};
+    av_reduce(&fps.num, &fps.den, num, den, INT_MAX);
+    auto fit = opts.at("--fit");
+    require(fit == "contain" || fit == "cover", "fit must be contain or cover");
+    auto r = ravprep::prepare(argv[2], argv[3],
+                              ravtrack::bounded(opts.at("--width"), 2, 4096),
+                              ravtrack::bounded(opts.at("--height"), 2, 4096),
+                              fps, fit == "cover", assume, summary, profile);
+    cout << r.dump() << '\n';
+    return 0;
+#else
+    throw std::runtime_error(
+        "prepare-media unavailable: rebuild with libswscale development "
+        "libraries and -DRAV_MEDIA_PREP=ON");
+#endif
   }
   if (cmd == "relabel") {
     require(
@@ -316,8 +389,11 @@ static int motion_command(int argc, char **argv) {
   if (cmd == "compose") {
     auto opts = export_flags(argc, argv, 4, true, false);
     auto p = ravcompose::plan(argv[2]);
-    auto stats = ravcompose::render(p, argv[3], !opts.linear, opts.faststart,
-                                    opts.profile);
+    require(!opts.linear_audio || p.source_audio,
+            "--linear-audio requires audio:source");
+    auto stats =
+        ravcompose::render(p, argv[3], !opts.linear, opts.faststart,
+                           opts.profile, !opts.linear_audio, opts.preview);
     Json report{{"schema", "raven.compose.stats/v1"},
                 {"frames", p.frames},
                 {"clips", p.clips.size()},
@@ -328,13 +404,26 @@ static int motion_command(int argc, char **argv) {
                 {"transition_frames", stats.transition_frames},
                 {"sequential_runs", stats.sequential_runs},
                 {"seek_fallbacks", stats.seek_fallbacks}};
+    report["video_encode"] = {
+        {"mode", opts.preview ? "preview" : "standard"},
+        {"x264_preset", opts.preview ? "ultrafast" : "veryfast"},
+        {"crf", opts.preview ? 32 : 18},
+        {"intended_use",
+         opts.preview ? "draft timing/layout; not final text or fidelity QC"
+                      : "standard export"}};
     if (p.source_audio)
-      report["audio"] = {{"mode", "source"},
-                         {"codec", "aac"},
-                         {"sample_rate", stats.audio_rate},
-                         {"channels", stats.audio_channels},
-                         {"samples_per_channel", stats.audio_samples},
-                         {"overlap", "linear PCM sample-grid crossfade"}};
+      report["audio"] = {
+          {"mode", "source"},
+          {"codec", "aac"},
+          {"sample_rate", stats.audio_rate},
+          {"channels", stats.audio_channels},
+          {"samples_per_channel", stats.audio_samples},
+          {"decoded_aac_blocks", stats.audio_decoded_blocks},
+          {"cached_pcm_bytes", stats.audio_cache_bytes},
+          {"cached_sources", stats.audio_cache_files},
+          {"window_cache_hits", stats.audio_cache_hits},
+          {"over_budget_streamed_sources", stats.audio_cache_skipped},
+          {"overlap", "linear PCM sample-grid crossfade"}};
     if (opts.profile) {
 #ifdef RAV_BLOOD
       std::string backend = "blood";
@@ -379,10 +468,13 @@ static int motion_command(int argc, char **argv) {
       m.run([&](AVFrame *f, int n) {
         require(n < p.frames, "target longer than track");
         ravtrack::Bounds b;
-        double alpha = 0;
-        if (ravtrack::sample(p, n, b, alpha) && alpha > 0) {
+        double alpha = 0, angle = 0;
+        std::array<double, 2> anchor;
+        if (ravtrack::sample(p, n, b, alpha, &angle, &anchor) && alpha > 0) {
           check(av_frame_make_writable(f));
-          if (opts.quality)
+          if (std::remainder(angle, 360.) != 0.)
+            ravrotate::apply(f, asset, b, alpha, angle, anchor, opts.quality);
+          else if (opts.quality)
             scales.apply(f, asset, b, alpha);
           else
             ravtrack::stamp(f, asset, b, alpha);
