@@ -3,7 +3,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
-#include <json.hpp>
+#include <nlohmann/json.hpp>
 #include <vector>
 using Json = nlohmann::json;
 using Color = std::array<int, 3>;
