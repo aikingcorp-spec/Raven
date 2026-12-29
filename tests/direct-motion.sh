@@ -29,3 +29,26 @@ printf 'review\t2\nflat\t2\nframes\t4\n' > "$tmp/selection.tsv"
 node tools/motion-check/render.mjs --inspect "$tmp/index.html" "$tmp/stills" "$tmp/selection.tsv"
 test "$(ffprobe -v error -show_entries stream=width,height -of csv=p=0 "$tmp/stills/000002.png")" = "1920,1080"
 test "$(find "$tmp/stills" -name '*.png' | wc -l)" -eq 1
+
+# The cache must respect edit boundaries and invalidate on source changes.
+sed 's#</main>#<span id="caption" style="color:red;font-size:180px">A</span></main>#' "$tmp/index.html" > "$tmp/title.html"
+echo '{"id":"caption","text":"B","from":1,"to":3}' > "$tmp/patch.json"
+cached() {
+  local name=$1
+  shift
+  node tools/motion-check/render.mjs --review --cache "$tmp/cache" "$@" "$tmp/title.html" "$tmp/$name.mp4" > "$tmp/$name.json"
+}
+cached original
+cached revised --patch "$tmp/patch.json"
+cached repeated --patch "$tmp/patch.json"
+node tools/motion-check/render.mjs --review --patch "$tmp/patch.json" "$tmp/title.html" "$tmp/reference.mp4"
+cmp "$tmp/revised.mp4" "$tmp/reference.mp4"
+cmp "$tmp/revised.mp4" "$tmp/repeated.mp4"
+if cmp -s "$tmp/revised.mp4" "$tmp/original.mp4"; then exit 1; fi
+echo '<!-- changed source -->' >> "$tmp/title.html"
+cached invalidated
+node - "$tmp" <<'JS'
+const dir = process.argv[2];
+const hits = ["original","revised","repeated","invalidated"].map(name => require(dir+"/"+name+".json").reused);
+require("node:assert/strict").deepEqual(hits,[0,2,4,0]);
+JS

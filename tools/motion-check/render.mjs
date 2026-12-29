@@ -1,3 +1,6 @@
+import { parseArgs } from "node:util";
+import { createHash } from "node:crypto";
+import { fingerprint, saveFrame } from "./cache.mjs";
 import puppeteer from "puppeteer-core";
 import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
@@ -15,10 +18,21 @@ import { pathToFileURL } from "node:url";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 
-const args = process.argv.slice(2);
-const review = args[0] === "--review";
-const inspect = args[0] === "--inspect";
-const [input, out, extra] = review || inspect ? args.slice(1) : args;
+const {
+  values: { review, inspect, cache, patch },
+  positionals: [input, out, extra],
+} = parseArgs({
+  allowPositionals: true,
+  options: {
+    review: { type: "boolean" },
+    inspect: { type: "boolean" },
+    cache: { type: "string" },
+    patch: { type: "string" },
+  },
+});
+if (inspect && (cache || review))
+  throw Error("Inspect uses full resolution without a cache");
+const edit = patch ? JSON.parse(readFileSync(patch, "utf8")) : null;
 const audio = inspect ? undefined : extra;
 const scale = review ? 1 / 3 : 1;
 if (
@@ -28,7 +42,7 @@ if (
   existsSync(out)
 )
   throw Error(
-    "Usage: node render.mjs [--review] index.html NEW.mp4 [sound.wav] or --inspect index.html NEW_DIR frames.tsv",
+    "Usage: node render.mjs [--review] [--cache DIR] [--patch edit.json] index.html NEW.mp4 [sound.wav] or --inspect index.html NEW_DIR frames.tsv",
   );
 const start = performance.now();
 const browser = await puppeteer.launch({
@@ -46,6 +60,7 @@ const browser = await puppeteer.launch({
 try {
   const page = await browser.newPage();
   const errors = [];
+  const sources = cache ? fingerprint(page) : null;
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("requestfailed", (r) => errors.push(r.url()));
   await page.setViewport({ width: 1920 * scale, height: 1080 * scale });
@@ -86,6 +101,61 @@ try {
   )
     throw Error("Expected 1920x1080, positive duration and 1–60 fps");
   const count = Math.round(duration * fps);
+  if (patch) {
+    if (
+      !edit ||
+      !Number.isInteger(edit.from) ||
+      !Number.isInteger(edit.to) ||
+      edit.from < 0 ||
+      edit.from >= edit.to ||
+      edit.to > count ||
+      typeof edit.text !== "string" ||
+      typeof edit.id !== "string" ||
+      !edit.id
+    )
+      throw Error("Expected a text edit with a valid [from,to) frame range");
+    await page.evaluate(({ id, text, from, to }) => {
+      const el = document.getElementById(id);
+      if (
+        !el ||
+        el.childElementCount ||
+        !el.closest("[data-composition-id]") ||
+        el.namespaceURI !== "http://www.w3.org/1999/xhtml" ||
+        ["SCRIPT", "STYLE"].includes(el.tagName)
+      )
+        throw Error("Expected a text-only HTML element");
+      const original = el.textContent;
+      const seek = window.seekRaven;
+      let applied = false;
+      window.seekRaven = (time, frame) => {
+        const active = frame >= from && frame < to;
+        if (applied && !active) el.textContent = original;
+        seek(time);
+        if (active) el.textContent = text;
+        applied = active;
+      };
+    }, edit);
+  }
+  if (errors.length) throw Error(errors.join("\n"));
+  const directory = sources?.directory(cache, {
+    version: 1,
+    browser: await browser.version(),
+    scale,
+    fps,
+    count,
+  });
+  const editKey = edit
+    ? createHash("sha256").update(JSON.stringify(edit)).digest("hex")
+    : "";
+  let reused = 0;
+  const files =
+    directory &&
+    Array.from({ length: count }, (_, frame) => {
+      const changed = edit && frame >= edit.from && frame < edit.to;
+      return join(directory, frame + (changed ? "-" + editKey : "") + ".png");
+    });
+  const missing = files?.map((file) => !existsSync(file));
+  let warmups = 0;
   const session = await page.createCDPSession();
   let beginFrame = review;
   let seekMs = 0,
@@ -113,16 +183,38 @@ try {
   }
   async function* frames(selected) {
     for (let frame = 0; frame < count; frame++) {
+      const file = files?.[frame];
+      const cached = file && !missing[frame];
+      // Restore the compositor's recent paint history before entering a changed range.
+      const warmup =
+        cached &&
+        missing.slice(frame + 1, frame + 1 + Math.ceil(fps / 2)).includes(true);
+      if (cached && !warmup) {
+        reused++;
+        yield readFileSync(file);
+        continue;
+      }
       const before = performance.now();
-      await page.evaluate((t) => window.seekRaven(t), frame / fps);
+      await page.evaluate((t, i) => window.seekRaven(t, i), frame / fps, frame);
       const afterSeek = performance.now();
       seekMs += afterSeek - before;
       if (selected && !selected.has(frame)) continue;
       const data = await capture();
       captureMs += performance.now() - afterSeek;
       if (errors.length) throw Error(errors.join("\n"));
-      yield Buffer.from(data, "base64");
+      sources?.check();
+      if (warmup) {
+        warmups++;
+        reused++;
+        yield readFileSync(file);
+        continue;
+      }
+      const png = Buffer.from(data, "base64");
+      if (file) saveFrame(file, png);
+      yield png;
     }
+    if (errors.length) throw Error(errors.join("\n"));
+    sources?.check();
   }
   if (inspect) {
     const rows = readFileSync(extra, "utf8").trim().split("\n");
@@ -243,6 +335,9 @@ try {
       linkSync(temp, out);
       console.log(
         JSON.stringify({
+          reused,
+          warmups,
+          captured: count - reused,
           capture: beginFrame ? "beginFrame" : "screenshot",
           seekMs: Math.round(seekMs),
           captureMs: Math.round(captureMs),

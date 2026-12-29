@@ -207,3 +207,31 @@ measured 8.427, 9.165 and 7.969 seconds. The outputs were byte-identical.
 Decoding, scanning and making a sheet took 0.438, 0.461 and 0.684 seconds.
 A 1080p delivery render previously took 42.468 seconds. This comparison is
 between different resolutions and does not establish faster 1080p encoding.
+
+### Incremental text revisions
+
+Use a private cache directory for a trusted, deterministic, seekable local
+composition. Preload all assets before frame zero. Keep system fonts and
+environment fixed. Clear the cache after changing either. PNGs persist until
+removed. This path still encodes the entire movie and audio.
+
+```sh
+node tools/motion-check/render.mjs --cache ./frames index.html first.mp4 sound.wav
+echo '{"id":"caption","text":"New title","from":234,"to":333}' > edit.json
+node tools/motion-check/render.mjs --cache ./frames --patch edit.json index.html revised.mp4 sound.wav
+node tools/motion-check/render.mjs --patch edit.json index.html reference.mp4 sound.wav
+```
+
+Use a static, text-only HTML element. Frames are zero-based with an exclusive
+end. The replacement follows each seek and must have no effects outside the
+interval. Changes to local page files invalidate the whole cache. Add
+`--review` to all commands for a separate 640×360 cache. Before a miss, Chrome
+repaints up to half a second of preceding frames to reduce compositor drift.
+Use a clean render when exact reproduction matters.
+
+One 13 s, 30 fps motion composition with audio at 1920×1080 took 39.334 s
+to populate the cache. Revising 99 frames took 19.253 s with 291 reused
+(including 15 warmup repaints), versus 38.469 s for the same revision from
+scratch. Cache size after revision was 142 MiB. FFmpeg SSIM averaged 0.999963
+(minimum 0.999517) across 390 frames. Audio packet hashes matched. The MP4
+files differed. These are single runs on one host, not a general speed guarantee.
