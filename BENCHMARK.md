@@ -59,3 +59,22 @@ node tests/recovery.mjs "$fixtures"
 The runner verifies Git LFS SHA-256 digests. In [Magic Cut](https://github.com/heygen-com/hyperframes/blob/805304e79d619f880949bf9d41e0eb5991dd93bf/packages/producer/tests/many-cuts/src/script.js), 13 held styles switch at 0.2 s intervals. Score the 12 changes at zero-based frames 6 through 72 in steps of 6, verified by consecutive decoded frames with FFmpeg passthrough timing. The animated outro is not a switch between holds. The continuous D3 chart is a negative control. Count exact matches once and flag extras, including false cuts and wipes.
 
 These are development cases. The existing cut detector and HyperFrames measure cuts both returned no scene cuts. The new graphic_change_candidates field reports isolated luma changes between stable frames. It cannot identify fonts, text, layers or objects. Test unseen clips with flashes, camera motion and overlays before claiming general accuracy. Elapsed time includes process startup and decoding.
+
+## Blind motion comparison
+
+Give each author the same brief, fonts, renderer settings and local dependencies.
+Freeze their first submissions before rendering. Compare silent 16:9 exports:
+
+```sh
+node tools/compare-motion.mjs first.mp4 second.mp4 review
+```
+
+Share only review/pair.mp4 and the brief with reviewers. A is left and B is
+right. Rate intent, composition, typography, pacing and finish separately,
+allowing ties. Note the timestamp of a visible reason for each preference.
+Unblind with review/key.json after votes are recorded. Distinct thumbnail
+counts are diagnostic only. They cannot measure artistic quality or jitter.
+Use the original exports to check small details lost at half resolution.
+
+Keep generation and rendering costs separate. A single run per model measures
+a first attempt, not model reliability. Record missing usage data as unknown.
