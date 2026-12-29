@@ -36,4 +36,4 @@ Building from source needs Rust: `cargo build --release --manifest-path engine/C
 
 ## License
 
-Raven is licensed under [Apache-2.0](LICENSE). The bundled FFmpeg contains x264 and is GPL licensed. The built-in font uses the [Open Font License](engine/assets/OFL.txt).
+Raven is licensed under [Apache-2.0](LICENSE). The [enterprise](enterprise/README.md) folder is reserved for future modules whose commercial use needs an agreement. [LICENSING.md](LICENSING.md) lists every part, including the bundled FFmpeg and font.

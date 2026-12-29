@@ -107,7 +107,7 @@ jobs:
         with: { name: film, path: film-out }
       - run: |
           rm -rf film/node_modules
-          tar czf raven-film.tar.gz film engine/assets examples/film LICENSE
+          tar czf raven-film.tar.gz film engine/assets examples/film LICENSE LICENSING.md
       - uses: actions/upload-artifact@v4
         with: { name: raven-film, path: raven-film.tar.gz }
   macos:

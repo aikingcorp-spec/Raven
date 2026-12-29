@@ -1,0 +1,51 @@
+Raven Enterprise License
+Version 1.0
+
+"Licensor" means the owner of the repository github.com/tonynak04-source/Raven.
+"Enterprise Software" means the files in this "enterprise" folder and its
+subfolders, in source or built form, except files that carry their own license
+notice. "You" means the person or organization using the Enterprise Software.
+
+1. What you may do without a commercial agreement
+
+   You may read, copy and modify the Enterprise Software, and run it, for
+   development, testing, evaluation and personal non-commercial use. You may
+   send changes back to the Licensor.
+
+2. What needs a commercial agreement
+
+   You need a valid written agreement with the Licensor before you
+
+   a. use the Enterprise Software in production or in any activity intended to
+      bring commercial advantage or payment, inside your organization or for
+      others;
+   b. offer it to third parties as a hosted or managed service; or
+   c. distribute, sublicense or sell it, alone or as part of another product.
+
+   The agreement sets the scope, the term and the price.
+
+3. Conditions
+
+   Keep this license and all copyright notices in every copy. Do not remove or
+   go around license checks. The Licensor keeps all rights not granted here.
+   This license grants no right to use names or trademarks.
+
+4. Changes you send
+
+   When you submit a change to this folder, you allow the Licensor to use,
+   modify and license it under this license, commercial agreements and any
+   other terms. You confirm that you have the right to do so.
+
+5. End of the license
+
+   Your rights end if you break these terms and do not correct it within 30
+   days after you learn of it. You must then stop using the Enterprise Software
+   and delete your copies.
+
+6. No warranty
+
+   THE ENTERPRISE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+   EXPRESS OR IMPLIED, INCLUDING MERCHANTABILITY, FITNESS FOR A PARTICULAR
+   PURPOSE AND NON-INFRINGEMENT. TO THE EXTENT THE LAW ALLOWS, THE LICENSOR IS
+   NOT LIABLE FOR ANY CLAIM OR DAMAGE ARISING FROM THE ENTERPRISE SOFTWARE OR
+   ITS USE.
