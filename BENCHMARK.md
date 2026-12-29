@@ -255,3 +255,16 @@ The largest FFmpeg process used 219 MB in the interview. A newer FFmpeg alone di
 120 random jobs with one edit each (`engine/fuzz.mjs`, seed 2026) gave cached results identical to clean renders, byte for byte. They re-encoded 198 of 519 segments.
 
 A 13 s browser scene at 1080p30 (`tools/motion-check/render.mjs`) went from a median 37.2 s to 27.0 s in three rounds. The change combines uncapped Chrome frame rate, a CDP pipe, two browser pages and a faster x264 preset. The file grew from 2.1 to 8.6 MB. The second page starts only with 1 GB of free memory.
+
+## Four models editing with the skill
+
+One attempt each, same brief, same assets, medium or default effort. Scores come from one reviewer model that saw anonymous files, out of 50 per video.
+
+| Model | Vertical ad | Interview | Total | Minutes |
+|---|---:|---:|---:|---:|
+| Gemini Hydrogen | 48 | 44 | 92 | 12 |
+| GPT-6.1 Terra | 42 | 46 | 88 | 3 |
+| Claude Haiku 5.5 | 41 | 41 | 82 | 8 |
+| GPT-6 Luna | 33 | 27 | 60 | 9 |
+
+Every model produced valid jobs. Luna replaced the logo with text after an engine defect blanked the final frame and the review sheets missed the settled logo, so part of its lower score is the tool's fault. Both are fixed. Files were rendered again with the fix before scoring. Review the videos before trusting a difference of a few points.
