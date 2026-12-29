@@ -172,7 +172,7 @@ function draw(t) {
 }
 for (let i = 0; i < 360; i++) {
   draw(i / 60);
-  if (!encoder.stdin.write(Buffer.from(canvas.data())))
+  if (!encoder.stdin.write(canvas.data()))
     await once(encoder.stdin, "drain");
 }
 encoder.stdin.end();
