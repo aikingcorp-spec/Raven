@@ -10,7 +10,7 @@ description: Edit video files into a finished MP4 with the raven command line to
 ## Work in this order
 
 1. `raven probe FILE` for every source. Note its length and shape. To see what a source contains, run `raven review FILE NEW_DIR` and look at the sheets.
-2. Write `job.json`. Run `raven check job.json` and fix what it reports.
+2. Write `job.json`. Run `raven check job.json` and fix errors. Read each entry in `warnings` and fix it unless you meant it.
 3. `raven render job.json draft.mp4 --preview --force`
 4. `raven review draft.mp4 NEW_DIR` and look at every sheet. The number on each picture is its frame. Divide by fps for seconds. Check that text is readable, inside the frame and off faces, that cuts land where you meant, and that no shot is empty or repeated by accident.
 5. Fix the job and repeat 3 and 4. Then `raven render job.json final.mp4`. If sending the file fails because it is too large, render again with `--max-bytes` a little under the stated limit, such as `48M`.
@@ -66,6 +66,6 @@ Paths are relative to the job file. Times are seconds. Sizes are pixels and must
 - Speech leads the cut. Keep one unbroken voice track and place cutaways over it. Time each caption to the words, at most two lines, at least one second on screen.
 - With music, find the beat length (60 / BPM) and make shot lengths multiples of it.
 - Hard cuts by default. Use a transition for a change of place or time, and one or two types in a video. Save `hit` for strong beats.
-- Use different moments of a source, not the same second twice. Vary framing between neighbouring shots of the same subject.
+- Splitting one continuous take is not a cut. Skip ahead, change the framing clearly or use another source. Trim away blocked, blurred or empty moments. Use different moments of a source, not the same second twice. Vary framing between neighbouring shots of the same subject.
 - For vertical video from wide footage, set `focus` on the subject and check the sheet.
-- One message on screen at a time. Hold a title long enough to read it twice. End with a clear last frame of 1.5 seconds or more.
+- One message on screen at a time. Hold a title long enough to read it twice. End with a clear last frame of 1.5 seconds or more, with what the viewer needs to act on.

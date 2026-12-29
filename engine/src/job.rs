@@ -239,6 +239,56 @@ impl Job {
         self.shots.iter().map(|s| self.frames(s.duration)).sum()
     }
 
+    /// Valid jobs that probably do not show what the editor meant.
+    pub fn warnings(&self) -> Vec<String> {
+        let mut out = vec![];
+        let mut at = 0.0;
+        for (i, shot) in self.shots.iter().enumerate() {
+            let end = at + shot.duration;
+            let plain = shot.speed.ends() == [1.0, 1.0] && !shot.reverse;
+            for (n, track) in self.audio.iter().enumerate() {
+                let stop = track.at + track.duration.unwrap_or(f64::MAX);
+                let late = (track.start - track.at) - (shot.start - at);
+                // A far offset is a cutaway from the same file.
+                if plain
+                    && shot.src.as_ref() == Some(&track.src)
+                    && track.at < end
+                    && stop > at
+                    && (0.05..3.0).contains(&late.abs())
+                {
+                    let way = if late > 0.0 { "behind" } else { "ahead of" };
+                    out.push(format!(
+                        "shots[{i}] runs {:.2}s {way} audio[{n}] from the same file; set its in to {:.2} for lip sync",
+                        late.abs(),
+                        at + track.start - track.at
+                    ));
+                }
+            }
+            if let Some(last) = i.checked_sub(1).map(|p| &self.shots[p]) {
+                let jump = last.start + last.duration - shot.start;
+                let zoom = (last.zoom.ends()[1] - shot.zoom.ends()[0]).abs();
+                if plain
+                    && last.speed.ends() == [1.0, 1.0]
+                    && !last.reverse
+                    && last.src == shot.src
+                    && shot.src.is_some()
+                    && last.flip == shot.flip
+                    && last.focus == shot.focus
+                    && shot.transition.is_none()
+                    && jump.abs() < 0.3
+                    && zoom < 0.12
+                {
+                    out.push(format!(
+                        "shots[{i}] continues shots[{}] at the same framing, so no cut is visible; change in, zoom or src, or join them",
+                        i - 1
+                    ));
+                }
+            }
+            at = end;
+        }
+        out
+    }
+
     fn check(&self) -> Result<()> {
         if self.version != 1 {
             return input("version must be 1");
@@ -310,4 +360,20 @@ impl Job {
         }
         Ok(())
     }
+}
+
+#[test]
+fn warns_about_lost_lip_sync_and_invisible_cuts() {
+    let job: Job = serde_json::from_str(
+        r#"{"version": 1, "size": [640, 360], "fps": 24,
+        "shots": [{"src": "a", "in": 14, "duration": 4}, {"src": "b", "duration": 2},
+            {"src": "a", "in": 19.5, "duration": 2}, {"src": "a", "in": 21.5, "duration": 1},
+            {"src": "a", "in": 23, "duration": 1, "zoom": 1.3}],
+        "audio": [{"src": "a", "in": 14}]}"#,
+    )
+    .unwrap();
+    let found = job.warnings();
+    assert_eq!(found.len(), 3, "{found:?}");
+    assert!(found[0].starts_with("shots[2] runs 0.50s behind") && found[0].contains("20.00"));
+    assert!(found[1].starts_with("shots[3] runs") && found[2].starts_with("shots[3] continues"));
 }

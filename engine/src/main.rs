@@ -379,6 +379,7 @@ fn render(o: &Options, job: &Path, out: &Path) -> Result<Value> {
             "output": out,
             "size": plan.size,
             "fps": job.fps,
+            "warnings": job.warnings(),
             "frames": plan.frames,
             "seconds": seconds,
             "bytes": out.metadata()?.len(),
@@ -430,6 +431,7 @@ fn check(o: &Options, job: &Path) -> Result<Value> {
     let cached = |t: &&&Task| cache.get(&format!("{}.mp4", t.key)).is_some();
     Ok(json!({
         "version": 1,
+        "warnings": job.warnings(),
         "frames": plan.frames,
         "seconds": plan.frames as f64 / job.fps as f64,
         "size": plan.size,
