@@ -14,8 +14,13 @@ const font = opentype.loadSync(
 );
 const ink = "#101012",
   paper = "#fffdf7";
-const canvas = createCanvas(1920, 1080),
+const preview = process.argv.includes("--preview");
+const output = process.argv.slice(2).find((arg) => arg !== "--preview");
+const outputScale = preview ? 0.5 : 1;
+const fps = preview ? 30 : 60;
+const canvas = createCanvas(1920 * outputScale, 1080 * outputScale),
   ctx = canvas.getContext("2d");
+ctx.scale(outputScale, outputScale);
 const encoder = spawn(
   "ffmpeg",
   [
@@ -27,9 +32,9 @@ const encoder = spawn(
     "-pix_fmt",
     "rgba",
     "-s",
-    "1920x1080",
+    `${canvas.width}x${canvas.height}`,
     "-r",
-    "60",
+    String(fps),
     "-i",
     "pipe:0",
     "-an",
@@ -38,12 +43,14 @@ const encoder = spawn(
     "-threads",
     "3",
     "-crf",
-    "15",
+    preview ? "22" : "15",
+    "-preset",
+    preview ? "veryfast" : "medium",
     "-pix_fmt",
     "yuv420p",
     "-movflags",
     "+faststart",
-    process.argv[2] || "raven.mp4",
+    output ?? (preview ? "preview.mp4" : "raven.mp4"),
   ],
   { stdio: ["pipe", "ignore", "inherit"] },
 );
@@ -170,8 +177,8 @@ function draw(t) {
     label("Raven", 960 + 143 * s, 540, 754 * s);
   }
 }
-for (let i = 0; i < 360; i++) {
-  draw(i / 60);
+for (let i = 0; i < 6 * fps; i++) {
+  draw(i / fps);
   if (!encoder.stdin.write(canvas.data()))
     await once(encoder.stdin, "drain");
 }

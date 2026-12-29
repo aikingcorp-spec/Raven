@@ -84,10 +84,15 @@ a first attempt, not model reliability. Record missing usage data as unknown.
 Use Node 24 and FFmpeg with libx264. Run from the repository root:
 
 ```sh
-(cd examples/kinetic && npm ci && node render.mjs output.mp4)
+(cd examples/kinetic && npm ci && node render.mjs --preview preview.mp4)
+(cd examples/kinetic && node render.mjs output.mp4)
 (cd tools/motion-check && npm ci)
 PUPPETEER_EXECUTABLE_PATH=/path/to/chrome node tools/motion-check/check.mjs /path/to/index.html 30
 ```
+
+For timing and layout review, --preview draws at 960×540 and 30 fps with a
+faster encoding preset. It samples the same animation clock every other frame.
+Use the full export to check typography and one-frame defects.
 
 The standalone six-second example draws Inter Tight glyph paths directly to
 a Skia canvas at 1080p60. It streams RGBA frames to FFmpeg without a browser.
@@ -98,3 +103,20 @@ It seeks the paused timeline at the export frame rate and reports CSS blur
 and large rounded borders for inspection. Exit 1 indicates findings or an
 execution error. A finding can be intentional. This check cannot inspect
 canvas pixels, pseudo-elements, or the result of video compression.
+
+### Kinetic timing sample
+
+Linux, two CPU equivalents, six seconds of animated type, three fresh Node
+processes per mode. Wall time includes encoding and output finalization.
+The full-export runs alternated baseline/new, new/baseline, baseline/new.
+All six full exports matched byte for byte. The preview was measured separately.
+
+| Mode | Seconds | Median |
+| --- | --- | --- |
+| 1080p60 before direct buffers (01890cf) | 21.759, 20.216, 16.714 | 20.216 |
+| 1080p60 direct buffers (cc478d4) | 17.237, 17.077, 17.797 | 17.237 |
+| 540p30 preview | 4.039, 1.977, 2.283 | 2.283 |
+
+This small sample measures one composition on a shared machine. Preview
+reduces resolution, frame rate and encoding effort. It is not a full-quality
+speed comparison.
