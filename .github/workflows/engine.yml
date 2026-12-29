@@ -1,0 +1,62 @@
+name: engine
+on:
+  push:
+    paths: [engine/**, .github/workflows/engine.yml]
+  pull_request:
+    paths: [engine/**, .github/workflows/engine.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04, target: x86_64-unknown-linux-musl }
+          - { arch: arm64, runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: mkdir -p bundle/raven
+      - uses: actions/cache@v4
+        id: ffmpeg
+        with:
+          path: bundle/raven
+          key: ffmpeg-${{ matrix.arch }}-${{ hashFiles('engine/ffmpeg.sh', 'engine/src/filters.txt') }}
+      - if: steps.ffmpeg.outputs.cache-hit != 'true'
+        run: |
+          docker run --rm -v "$PWD:/w" -w /w alpine:3.22 sh -c '
+            apk add -q build-base bash nasm curl xz git linux-headers zlib-dev zlib-static perl pkgconf diffutils coreutils &&
+            bash engine/ffmpeg.sh bundle/raven' > ffmpeg.log 2>&1 || { tail -60 ffmpeg.log; exit 1; }
+      - run: rustup toolchain install stable --profile minimal -c clippy,rustfmt -t ${{ matrix.target }} && rustup default stable
+      - working-directory: engine
+        env:
+          CARGO_BUILD_TARGET: ${{ matrix.target }}
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
+        run: |
+          cargo fmt --check
+          cargo clippy --release --locked -- -D warnings
+          cargo test --release --locked
+          cargo build --release --locked
+          cp target/${{ matrix.target }}/release/raven assets/OFL.txt ../bundle/raven/
+      - run: bash engine/test.sh bundle/raven/raven "$PWD/bundle/raven/ffmpeg"
+      - run: |
+          cd bundle
+          (cd raven && sha256sum raven ffmpeg > SHA256SUMS && ls -l)
+          tar czf raven-linux-${{ matrix.arch }}.tar.gz raven
+          ls -l *.tar.gz
+          docker run --rm -v "$PWD/raven:/r:ro" debian:trixie-slim /r/raven doctor
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raven-linux-${{ matrix.arch }}
+          path: bundle/raven-linux-${{ matrix.arch }}.tar.gz
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: brew install ffmpeg
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - run: cargo build --release --locked --manifest-path engine/Cargo.toml
+      - run: bash engine/test.sh engine/target/release/raven
