@@ -40,3 +40,22 @@ wipes=5 cuts=0 frames=540 elapsed_s=0.870916
 frames=540 elapsed_s=4.84309
 identical JSON and MP4
  ```
+
+## Recovery from third-party motion graphics
+
+Use the unmodified HyperFrames producer outputs (HeyGen, revision below).
+Only decoded video enters the detector. Source timelines are for scoring.
+Download separately from the repository and run from the Raven root after building.
+
+```bash
+fixtures=$(mktemp -d)
+base=https://media.githubusercontent.com/media/heygen-com/hyperframes/805304e79d619f880949bf9d41e0eb5991dd93bf/packages/producer/tests
+for name in many-cuts d3-adapter; do
+  curl -fsSL "$base/$name/output/output.mp4" -o "$fixtures/$name.mp4"
+done
+node tests/recovery.mjs "$fixtures"
+```
+
+The runner verifies Git LFS SHA-256 digests. In [Magic Cut](https://github.com/heygen-com/hyperframes/blob/805304e79d619f880949bf9d41e0eb5991dd93bf/packages/producer/tests/many-cuts/src/script.js), 13 held styles switch at 0.2 s intervals. Score the 12 changes at zero-based frames 6 through 72 in steps of 6, verified by consecutive decoded frames with FFmpeg passthrough timing. The animated outro is not a switch between holds. The continuous D3 chart is a negative control. Count exact matches once and flag extras, including false cuts and wipes.
+
+These are development cases. The existing cut detector and HyperFrames measure cuts both returned no scene cuts. The new graphic_change_candidates field reports isolated luma changes between stable frames. It cannot identify fonts, text, layers or objects. Test unseen clips with flashes, camera motion and overlays before claiming general accuracy. Elapsed time includes process startup and decoding.

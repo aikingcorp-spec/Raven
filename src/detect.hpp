@@ -131,7 +131,15 @@ struct Detector {
         if (!inside)
           cuts.push_back(i);
       }
+    // A small graphic may switch between two holds without a scene cut.
+    Json switches = Json::array();
+    for (int i = 2; i + 1 < N; ++i) {
+      if (frames[i].delta >= 1 && frames[i].delta <= 32 &&
+          frames[i - 1].delta < .25 && frames[i + 1].delta < .25)
+        switches.push_back(i);
+    }
     return {{"version", 1},
+            {"graphic_change_candidates", switches},
             {"frames", N},
             {"fps", fps},
             {"wipes", wipes},
