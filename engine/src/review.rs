@@ -1,5 +1,5 @@
-//! Picks the frame with the biggest change in each window and flags flat frames,
-//! so a reviewer looks at a few labelled sheets instead of every frame.
+//! Picks two frames in each window, the middle one and the one with the biggest change,
+//! so a reviewer sees both the settled picture and the cuts on a few labelled sheets.
 use crate::error::{Error, Result, input};
 use crate::layers::label;
 use crate::run::Ffmpeg;
@@ -19,6 +19,16 @@ struct Scan {
     frames: u32,
 }
 
+impl Scan {
+    fn keep(&mut self, a: (u32, &[u8]), b: (u32, &[u8])) {
+        let (first, second) = if a.0 <= b.0 { (a, b) } else { (b, a) };
+        self.picks.push((first.0, first.1.to_vec()));
+        if second.0 != first.0 {
+            self.picks.push((second.0, second.1.to_vec()));
+        }
+    }
+}
+
 fn is_flat(frame: &[u8]) -> bool {
     let (mut lo, mut hi) = (255u8, 0u8);
     for p in frame.as_chunks::<3>().0 {
@@ -36,6 +46,7 @@ fn scan(mut input: impl Read, window: u32, size: usize) -> io::Result<Scan> {
     let mut out = Scan::default();
     let (mut prev, mut curr, mut best) = (vec![0u8; size], vec![0u8; size], vec![0u8; size]);
     let (mut peak, mut chosen) = (0u32, 0);
+    let mut middle = (0, vec![0u8; size]);
     loop {
         if input.read(&mut curr[..1])? == 0 {
             break;
@@ -57,14 +68,19 @@ fn scan(mut input: impl Read, window: u32, size: usize) -> io::Result<Scan> {
             best.copy_from_slice(&curr);
             (peak, chosen) = (delta, index);
         }
+        // A short last window keeps its first frame here.
+        if index % window == 0 || index % window == window / 2 {
+            middle.0 = index;
+            middle.1.copy_from_slice(&curr);
+        }
         std::mem::swap(&mut curr, &mut prev);
         out.frames += 1;
         if out.frames % window == 0 {
-            out.picks.push((chosen, best.clone()));
+            out.keep((chosen, &best), (middle.0, &middle.1));
         }
     }
     if out.frames % window != 0 {
-        out.picks.push((chosen, best));
+        out.keep((chosen, &best), (middle.0, &middle.1));
     }
     Ok(out)
 }
@@ -152,10 +168,13 @@ pub fn review(ffmpeg: &Ffmpeg, video: &Path, dir: &Path, window: u32) -> Result<
 }
 
 #[test]
-fn picks_the_largest_change_and_keeps_a_partial_window() {
-    let pixels = [0, 0, 0, 255, 0, 0, 0, 255, 0, 0, 254, 0, 0, 254, 0];
-    let out = scan(&pixels[..], 2, 3).unwrap();
+fn picks_the_middle_and_the_largest_change_and_keeps_a_partial_window() {
+    let pixels: Vec<u8> = [0, 200, 200, 200, 200, 200, 200, 90]
+        .iter()
+        .flat_map(|v| [*v; 3])
+        .collect();
+    let out = scan(&pixels[..], 6, 3).unwrap();
     let picks: Vec<_> = out.picks.iter().map(|p| p.0).collect();
-    assert_eq!((picks, out.frames), (vec![1, 2, 4], 5));
+    assert_eq!((picks, out.frames), (vec![1, 3, 6, 7], 8));
     assert!(scan(&[1, 2, 3, 4][..], 1, 3).is_err());
 }

@@ -151,8 +151,7 @@ pub struct Layer {
     pub font: Option<String>,
     #[serde(default = "rise")]
     pub enter: Motion,
-    #[serde(default = "fade")]
-    pub exit: Motion,
+    pub exit: Option<Motion>,
 }
 
 fn white() -> String {
@@ -163,9 +162,6 @@ fn accent() -> String {
 }
 fn rise() -> Motion {
     Motion::Rise
-}
-fn fade() -> Motion {
-    Motion::Fade
 }
 
 #[derive(Deserialize)]

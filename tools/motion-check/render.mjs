@@ -46,13 +46,17 @@ if (
     "Usage: node render.mjs [--review] [--cache DIR] [--patch edit.json] index.html NEW.mp4 [sound.wav] or --inspect index.html NEW_DIR frames.tsv",
   );
 const start = performance.now();
+// Frame control only works in Headless Shell. Other builds wait forever for a frame.
+const shell = /headless[-_]shell/.test(
+  process.env.PUPPETEER_EXECUTABLE_PATH ?? "",
+);
 const launch = () =>
   puppeteer.launch({
     executablePath: process.env.PUPPETEER_EXECUTABLE_PATH,
     pipe: !review,
     args: [
       "--force-color-profile=srgb",
-      ...(review
+      ...(review && shell
         ? [
             "--enable-begin-frame-control",
             "--run-all-compositor-stages-before-draw",
@@ -172,7 +176,7 @@ try {
     });
   const missing = files?.map((file) => !existsSync(file));
   let warmups = 0;
-  let beginFrame = review;
+  let beginFrame = review && shell;
   let seekMs = 0,
     captureMs = 0;
   const screenshot = { format: "png", optimizeForSpeed: true };

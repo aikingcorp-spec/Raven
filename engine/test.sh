@@ -48,6 +48,9 @@ ff -i one.mp4 -map 0:v -f framemd5 frames.txt
 [[ $(grep -vc '^#' frames.txt) == 252 ]]
 grep -v '^#' frames.txt | awk -F, '{ if ($3 + 0 != NR - 1) { print "timestamp gap at", NR; exit 1 } }'
 
+# A closing logo is still there on the last frame.
+[[ $(ff -i one.mp4 -vf "trim=start_frame=251,crop=2:2:240:134,format=rgb24" -f rawvideo - | od -An -tu1 | awk 'NR == 1 { print ($2 > 120) }') == 1 ]]
+
 # Unchanged work is reused and gives the same bytes.
 render one.json again.mp4 >result.txt
 [[ $(get encoded <result.txt) == 0 ]]
@@ -79,6 +82,8 @@ fails 2 "$raven" render late.json x.mp4
 grep -q 'shots\[0\] needs source' out.txt
 sed 's/"look"/"lok"/' one.json >typo.json
 fails 2 "$raven" check typo.json
+sed 's/"a.mp4", "in": 1,/"logo.svg",/' one.json >svg.json
+fails 2 "$raven" check svg.json
 fails 3 "$raven" doctor --ffmpeg /nowhere/ffmpeg
 fails 4 "$raven" render one.json x.mp4 --memory 10 --cache empty
 fails 4 "$raven" render one.json x.mp4 --max-bytes 9K

@@ -55,7 +55,7 @@ Paths are relative to the job file. Times are seconds. Sizes are pixels and must
 **layers** are drawn over the shots. `at` is time in the finished video.
 - `text` with `style`: `title` `caption` `lower-third` (first line name, second line role) `kicker` (small tag). Long text wraps. `\n` breaks a line.
 - or `image`: an SVG or PNG.
-- Optional: `position` `[x, y]` of the center from 0 to 1 (for `lower-third`, x is the left edge), `size` as a fraction of the short side (text height, or image width), `color`, `accent`, `enter` and `exit`: `none` `fade` `rise` `slide`.
+- Optional: `position` `[x, y]` of the center from 0 to 1 (for `lower-third`, x is the left edge), `size` as a fraction of the short side (text height, or image width), `color`, `accent`, `enter` and `exit`: `none` `fade` `rise` `slide`. A layer that lasts to the end of the video stays on the final frame.
 - The built-in font covers Vietnamese and Latin. For other scripts list font files in `fonts` and name the family in the layer's `font`.
 
 **audio** tracks are mixed. Shots are silent, so add the source again here to hear it, with `in`, `at`, `duration`, `gain_db`, `fade_in`, `fade_out`.

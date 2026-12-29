@@ -5,7 +5,7 @@ Run from this folder with Node 24, Bash, curl, sha256sum and FFmpeg/ffprobe with
 1. Run `bash prepare.sh` to verify the six external Pexels clips plus the interview assets and font. See [Pexels terms](https://www.pexels.com/license/) and [NASA sources and reuse notes](../interview/README.md). Source IDs in sources.sha256 correspond to https://www.pexels.com/video/ID/. Keep source footage outside git.
 2. Put your own licensed 120 BPM track (8 seconds or more, downbeat at zero) in media/beat.wav. The interview preserves speech. The other pairs use the same track for timing.
 3. Run `node edit.mjs media` for all outputs or append a case ID such as `04B`. Existing outputs are replaced. The JSON reports elapsed FFmpeg time for one run, excluding ffprobe validation. Timings are diagnostic only.
-4. Run `bash reel.sh media` for a synchronized A/B reel with audio from A. To review individual frames with Raven, build the Rust scanner and run `bash ../../tools/frame-review/review.sh media/04B.mp4 media/review-04B 24` with a fresh output directory.
+4. Run `bash reel.sh media` for a synchronized A/B reel with audio from A. To review individual frames with Raven, build the [engine](../../engine/README.md) and run `raven review media/04B.mp4 media/review-04B` with a fresh output directory.
 
 | Pair | A | B |
 | --- | --- | --- |
@@ -17,7 +17,7 @@ Run from this folder with Node 24, Bash, curl, sha256sum and FFmpeg/ffprobe with
 | 06 | Continuous aerial | Reversed and mirrored waves |
 | 07 | Four scenes in sequence | Sixteen alternating half-second shots |
 
-These are editorial sketches. Rate pacing, framing, transitions and legibility separately. Several variables change together, so a vote for B cannot identify the effect that won. The interview is a single speaker, not a multi-camera podcast. Review the portrait original for framing because the scanner scales to landscape.
+These are editorial sketches. Rate pacing, framing, transitions and legibility separately. Several variables change together, so a vote for B cannot identify the effect that won. The interview is a single speaker, not a multi-camera podcast.
 
 ## Faster review
 

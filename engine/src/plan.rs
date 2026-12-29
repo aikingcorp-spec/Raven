@@ -9,7 +9,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 /// Bump when the same job should produce different pixels or samples.
-const ENGINE: &str = "raven-1";
+const ENGINE: &str = "raven-2";
 const CHUNK_SECONDS: u32 = 5;
 const PREROLL: f64 = 0.2;
 
@@ -217,6 +217,14 @@ impl Planner<'_> {
         for (i, shot) in self.job.shots.iter().enumerate() {
             let Some(path) = &shot.src else { continue };
             let source = &sources[path];
+            if path
+                .extension()
+                .is_some_and(|e| e.eq_ignore_ascii_case("svg"))
+            {
+                return input(format!(
+                    "shots[{i}].src is an SVG; put it in layers as an image over a color shot"
+                ));
+            }
             if source.size[0] == 0 {
                 return input(format!("shots[{i}].src has no picture"));
             }
@@ -281,7 +289,14 @@ impl Planner<'_> {
                 y: art.y,
                 travel: (art.height as f64 * 0.35).min(self.size()[1] as f64 * 0.06),
                 enter: layer.enter,
-                exit: layer.exit,
+                // A closing title or logo stays to the last frame.
+                exit: layer
+                    .exit
+                    .unwrap_or(if start + self.job.frames(layer.duration) >= total {
+                        Motion::None
+                    } else {
+                        Motion::Fade
+                    }),
             });
         }
         Ok(out)
@@ -450,7 +465,10 @@ impl Planner<'_> {
             let frames = layer.end - layer.start;
             let passed = start as i64 - layer.start as i64;
             // Frames this segment never shows are not drawn.
-            let (skip, stop) = (passed.max(0) as u32, frames.min((end - layer.start) + 1));
+            // The picture runs on past the end: FFmpeg drops an overlay on its last frame,
+            // so `enable` decides when it leaves.
+            let (skip, stop) = (passed.max(0) as u32, frames.min(end - layer.start) + 2);
+            let until = layer.end - start.min(layer.end);
             let wait = (-passed).max(0);
             let ease = (0.4_f64).min(self.seconds(frames) / 2.0);
             let leave = self.seconds(frames) - ease;
@@ -487,7 +505,7 @@ impl Planner<'_> {
                 s
             };
             graph.push(format!(
-                "[v{top}][l{top}]overlay=x='{}':y='{}':eof_action=pass:repeatlast=0[v{}]",
+                "[v{top}][l{top}]overlay=x='{}':y='{}':enable='lt(n,{until})'[v{}]",
                 axis(layer.x, ix, ox, "-"),
                 axis(layer.y, iy, oy, "+"),
                 top + 1

@@ -183,9 +183,9 @@ Rust installed, use new output paths for each run:
 
 ```sh
 mkdir -p build
-rustc --edition 2021 -O tools/frame-review/main.rs -o build/frame-review
+cargo build --release --manifest-path engine/Cargo.toml
 node tools/motion-check/render.mjs --review project/index.html review.mp4 effects.wav
-bash tools/frame-review/review.sh review.mp4 selected 30
+engine/target/release/raven review review.mp4 selected --window 30
 node tools/motion-check/render.mjs --inspect project/index.html selected/full selected/frames.tsv
 ```
 
@@ -235,3 +235,23 @@ to populate the cache. Revising 99 frames took 19.253 s with 291 reused
 scratch. Cache size after revision was 142 MiB. FFmpeg SSIM averaged 0.999963
 (minimum 0.999517) across 390 frames. Audio packet hashes matched. The MP4
 files differed. These are single runs on one host, not a general speed guarantee.
+
+## Rust engine, two CPUs, no GPU
+
+Shared AMD EPYC 9354P host limited to two CPUs, other work running at the same time. Three interleaved rounds, wall time, median. The engine uses the reduced static FFmpeg 9.1 bundle. "Before" is the single-command script in examples/taste with a 2018 FFmpeg build. That script also decodes each result once to count frames, and the looks and titles are similar and not identical, so compare workflows rather than encoders.
+
+| Work | Seconds in each round | Median |
+|---|---|---:|
+| 14 edits of real footage at 540p, before | 67.0, 65.1, 65.1 | 65.1 |
+| The same 14 jobs, empty cache | 58.7, 46.9, 68.6 | 58.7 |
+| The same 14 jobs as 360p drafts, empty cache | 36.2, 21.4, 25.1 | 25.1 |
+| The same 14 jobs again, all cached | 7.3, 1.8, 3.5 | 3.5 |
+| One title changed in one job | 1.8, 2.1, 1.6 | 1.8 |
+| 60 s interview, 1080p30, 20 captions, empty cache | 43.9, 51.7, 48.7 | 48.7 |
+| The same interview, one caption changed | 6.1, 8.0, 5.8 | 6.1 |
+
+The largest FFmpeg process used 219 MB in the interview. A newer FFmpeg alone did not help: the unchanged script took a median 67.8 s with the 2018 build and 82.3 s with 8.1 in a separate comparison.
+
+120 random jobs with one edit each (`engine/fuzz.mjs`, seed 2026) gave cached results identical to clean renders, byte for byte. They re-encoded 198 of 519 segments.
+
+A 13 s browser scene at 1080p30 (`tools/motion-check/render.mjs`) went from a median 37.2 s to 27.0 s in three rounds. The change combines uncapped Chrome frame rate, a CDP pipe, two browser pages and a faster x264 preset. The file grew from 2.1 to 8.6 MB. The second page starts only with 1 GB of free memory.
