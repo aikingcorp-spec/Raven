@@ -11,9 +11,13 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import puppeteer from "puppeteer-core";
+import { blocks, build, catalog } from "./kit/build.mjs";
 
-const HELP = `film: make a motion film from one HTML scene
+const HELP = `film: make a motion film from a short script or your own HTML scene
 
+  film blocks [NAME]                    ready-made scenes and what each one needs
+  film build script.json NEW_DIR        script to index.html and sound.wav
+  film make script.json NEW.mp4         script to finished film in one step
   film study VIDEO NEW_DIR              cuts, rhythm, sound balance and picture sheets
   film still index.html OUT.png T...    full-resolution frames at the given seconds
   film check index.html                 text that overlaps, runs off screen or is too small
@@ -47,14 +51,19 @@ async function open(file) {
   page.on("requestfailed", (r) => problems.push("cannot load " + r.url()));
   await page.setViewport({ width: 1920, height: 1080 });
   await page.goto(pathToFileURL(resolve(file)).href);
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-    const { compositionId } = document.querySelector(
-      "[data-composition-id]",
-    ).dataset;
-    window.film = window.__timelines[compositionId];
-    window.film.seek(0.000001, true);
-  });
+  await page
+    .evaluate(async () => {
+      await document.fonts.ready;
+      const { compositionId } = document.querySelector(
+        "[data-composition-id]",
+      ).dataset;
+      window.film = window.__timelines[compositionId];
+      window.film.seek(0.000001, true);
+    })
+    .catch(async (error) => {
+      await browser.close();
+      throw error;
+    });
   return { browser, page, problems };
 }
 
@@ -410,49 +419,50 @@ function final(file, out, wav) {
         "highpass=f=28,loudnorm=I=-14:TP=-1.2:LRA=11,aresample=48000",
         sound,
       );
-    const raw = join(dir, "raw.mp4");
-    const { elapsedMs } = render(file, raw, sound, false);
-    // Light noise after blending hides banding. Noise inside the page makes every capture slow.
-    const color = [
-      "-colorspace",
-      "bt709",
-      "-color_primaries",
-      "bt709",
-      "-color_trc",
-      "bt709",
-    ];
-    ff(
-      "-i",
-      raw,
-      "-vf",
-      "noise=alls=2:allf=t,format=yuv420p",
-      "-c:v",
-      "libx264",
-      "-preset",
-      "medium",
-      "-crf",
-      "18",
-      ...color,
-      "-c:a",
-      "copy",
-      "-movflags",
-      "+faststart",
-      out,
-    );
+    const { elapsedMs } = render(file, out, sound, false);
     return { output: out, elapsedMs };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 }
 
+function make(script, out) {
+  if (existsSync(out)) throw Error(out + " exists");
+  const dir = mkdtempSync(join(dirname(resolve(out)), ".make-"));
+  try {
+    const made = build(script, dir, ff);
+    return {
+      ...made,
+      ...final(join(dir, "index.html"), out, join(dir, "sound.wav")),
+    };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+function show(name) {
+  if (name && !blocks[name]) throw Error("Unknown scene " + name);
+  return catalog().filter((b) => !name || b.type === name);
+}
+
 const jobs = {
+  blocks: () => show(input),
+  build: () => {
+    if (existsSync(output)) throw Error(output + " exists");
+    return build(input, output, ff);
+  },
+  make: () => make(input, output),
   study: () => study(input, output),
   still: () => still(input, output, rest),
   check: () => check(input),
   draft: () => render(input, output, rest[0], true),
   final: () => final(input, output, rest[0]),
 };
-if (!jobs[command] || !input || (command !== "check" && !output)) {
+if (
+  !jobs[command] ||
+  (command !== "blocks" && !input) ||
+  (!["check", "blocks"].includes(command) && !output)
+) {
   console.log(HELP);
   process.exitCode = command && command !== "--help" ? 2 : 0;
 } else {

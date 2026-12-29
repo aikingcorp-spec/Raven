@@ -417,11 +417,13 @@ try {
           "-c:v",
           "libx264",
           "-preset",
-          review ? "veryfast" : "ultrafast",
+          "veryfast",
           "-crf",
-          review ? "15" : "13",
+          review ? "15" : "18",
           "-vf",
-          "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
+          // Light noise hides banding. Noise inside the page makes every capture slow.
+          "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" +
+            (blending ? ",noise=alls=2:allf=t" : ""),
           ...["-colorspace", "-color_primaries", "-color_trc"].flatMap((k) => [
             k,
             "bt709",
