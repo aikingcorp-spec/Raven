@@ -153,3 +153,25 @@ that resolve to zero or multiple elements in the page. The check covers local
 href links and url fragments in attributes. When instantiating a mascot more
 than once, prefix IDs and their references together. External stylesheets,
 computed CSS references and IDs created after the scan are outside this check.
+
+### Direct capture of a seekable project
+
+Install the dependencies with `npm ci` under tools/motion-check and set
+PUPPETEER_EXECUTABLE_PATH to a local Chrome executable. Put FFmpeg and ffprobe
+on PATH. Use only trusted local HTML. The browser executes project JavaScript.
+
+```sh
+node tools/motion-check/render.mjs project/index.html new.mp4 [effects.wav]
+```
+
+This path does not call the HyperFrames CLI. It expects a single 1920×1080
+root with data-composition-id, data-width, data-height, data-duration and
+optional integer data-fps (default 30). The page registers a paused timeline
+under window.__timelines using the root ID. Only seek-driven graphics are
+supported. Real-time video elements and page audio are not synchronized.
+The optional external audio is padded or trimmed to the frame duration.
+
+Raven seeks each frame in Chrome, streams PNGs to FFmpeg and checks frame
+count, dimensions and audio duration before publishing a new output. The
+veryfast CRF 15 encoder settings differ from the HyperFrames delivery preset.
+Do not use the wall times as an equal-quality renderer comparison.

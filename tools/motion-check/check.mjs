@@ -37,6 +37,7 @@ try {
         }
       }
     }
+    tl.seek(0.000001, true);
     const flags = new Map();
     for (let i = 0; i < frames; i++) {
       tl.seek(i / fps, true);
