@@ -268,3 +268,19 @@ One attempt each, same brief, same assets, medium or default effort. Scores come
 | GPT-6 Luna | 33 | 27 | 60 | 9 |
 
 Every model produced valid jobs. Luna replaced the logo with text after an engine defect blanked the final frame and the review sheets missed the settled logo, so part of its lower score is the tool's fault. Both are fixed. Files were rendered again with the fix before scoring. Review the videos before trusting a difference of a few points.
+
+## Motion films from one reference
+
+Five models received a reference film, a product fact sheet, brand files, a brief with seven required points, and `film`. No templates. One attempt each. One reviewer model scored anonymous files out of 90; sound was measured, not heard. The two anchors answered other briefs and were scored on craft only. The second anchor was made by Claude Opus 5.6 over three rounds, the last two after a critique by the same reviewer model.
+
+| Film | Score | Model minutes | Seconds with almost no movement | Seconds mostly near black |
+|---|---:|---:|---:|---:|
+| Reference | 80 | | 0 | 0 |
+| Opus anchor, three rounds | 80 | | 0 | 0 |
+| Gemini Neon | 68 | 19 | 5.6 | 10.6 |
+| Gemini Hydrogen | 52 | 17 | 7.0 | 16.2 |
+| GPT-6.1 Terra | 51 | 6 | 13.4 | 0 |
+| Claude Haiku 5.5 | 41 | 7 | 11.6 | 0 |
+| GPT-6 Luna | 37 | 19 | 15.6 | 32.0 |
+
+`film study` reports the last two columns for any draft. They are warnings: a held approval card or closing title can be still on purpose. Full HD exports with motion blur took 3 to 7 minutes on two free CPUs.

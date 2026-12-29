@@ -58,6 +58,47 @@ async function open(file) {
   return { browser, page, problems };
 }
 
+/** Stretches where little moves, and stretches where most of the frame is near black. */
+function picture(video) {
+  const [w, h, fps] = [160, 90, 5];
+  const raw = ff(
+    "-i",
+    video,
+    "-an",
+    "-vf",
+    `fps=${fps},scale=${w}:${h}:flags=area,format=gray`,
+    "-f",
+    "rawvideo",
+    "-",
+  );
+  const size = w * h;
+  const still = [];
+  const dark = [];
+  for (let i = 0; (i + 1) * size <= raw.length; i++) {
+    let moved = 0;
+    let black = 0;
+    for (let j = i * size; j < (i + 1) * size; j++) {
+      if (raw[j] < 40) black++;
+      if (i && Math.abs(raw[j] - raw[j - size]) > 6) moved++;
+    }
+    still.push(i > 0 && moved / size < 0.004);
+    dark.push(black / size > 0.85);
+  }
+  const spans = (flags, least) => {
+    const out = [];
+    let from = -1;
+    for (let i = 0; i <= flags.length; i++) {
+      if (flags[i] && from < 0) from = i;
+      if (!flags[i] && from >= 0) {
+        if ((i - from) / fps >= least) out.push([from / fps, i / fps]);
+        from = -1;
+      }
+    }
+    return out;
+  };
+  return { still_seconds: spans(still, 1.5), dark_seconds: spans(dark, 2) };
+}
+
 function study(video, dir) {
   mkdirSync(dir);
   const label = `drawtext=fontfile=${font}:text='%{pts\\:flt}':x=8:y=8:fontsize=20:fontcolor=yellow:box=1:boxcolor=black@0.7`;
@@ -102,7 +143,7 @@ function study(video, dir) {
       join(dir, `cut-${String(i + 1).padStart(2, "0")}-${t.toFixed(2)}s.png`),
     );
   });
-  const report = { cuts };
+  const report = { cuts, ...picture(video) };
   const probe = spawnSync("ffmpeg", [
     "-hide_banner",
     "-i",
@@ -307,7 +348,7 @@ async function check(file) {
             parseFloat(getComputedStyle(el).fontSize) *
             (b.height / (el.offsetHeight || b.height));
           live.push({ el, b, name });
-          if (size < 16) note("smaller than 16px", name, t);
+          if (size < 22) note("smaller than 22px", name, t);
           if (b.left < -4 || b.top < -4 || b.right > 1924 || b.bottom > 1084)
             note("runs off screen", name, t);
         }

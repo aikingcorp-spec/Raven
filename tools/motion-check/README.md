@@ -42,4 +42,4 @@ node film.mjs --help
 
 A 1080p frame takes 0.2 to 0.6 seconds on two CPUs. Large blurred layers, many stacked 3D layers and noise textures cost the most. Work with `still` and `draft`, and export `final` once.
 
-`film study` also works on your own draft: it shows whether cuts land on the sound.
+`film study` also works on your own draft. It shows whether cuts land on the sound, where the picture stands still and where the frame is mostly black. Give each of those stretches a reason or fix it.
