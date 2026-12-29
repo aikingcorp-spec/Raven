@@ -32,7 +32,7 @@ PKG_CONFIG_PATH="$work/lib/lib/pkgconfig" ./configure \
   --enable-demuxer=rawvideo,image2pipe,mov,matroska,avi,concat,image2,image_png_pipe,image_jpeg_pipe,image_webp_pipe,gif,wav,mp3,aac,flac,ogg \
   --enable-muxer=mp4,null,rawvideo,image2,framemd5,wav \
   --enable-bsf=h264_mp4toannexb,hevc_mp4toannexb,aac_adtstoasc,extract_extradata,vp9_superframe_split \
-  --enable-filter="$filters,aformat,anull,aresample,format,null,scale,color,testsrc2,mandelbrot,sine,ssim,tile,select,metadata,noise,loudnorm,highpass,lowpass,volumedetect,showwavespic,pan"
+  --enable-filter="$filters,aformat,anull,aresample,format,null,scale,color,testsrc2,mandelbrot,sine,ssim,tile,select,metadata,noise,loudnorm,highpass,lowpass,volumedetect,showwavespic,pan,anullsrc"
 make -j"$(nproc)" ffmpeg
 strip ffmpeg
 cp ffmpeg "$out/ffmpeg"

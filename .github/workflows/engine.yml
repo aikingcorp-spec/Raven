@@ -101,6 +101,7 @@ jobs:
           echo "PUPPETEER_EXECUTABLE_PATH=$shell" >> "$GITHUB_ENV"
           # Ubuntu 24.04 blocks the sandbox of a downloaded Chrome.
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: bash tests/direct-motion.sh
       - run: bash tests/film.sh film-out
       - uses: actions/upload-artifact@v4
         if: always()

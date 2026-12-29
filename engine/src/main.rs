@@ -498,7 +498,13 @@ fn go() -> Result<Value> {
                 .canonicalize()
                 .or_else(|e| input(format!("{}: {e}", file.display())))?;
             let probe = Ffmpeg::find(o.ffmpeg.clone())?.probe(&file)?;
-            Ok(json!({"seconds": probe.seconds, "size": probe.size}))
+            let mut result = json!({"seconds": probe.seconds, "size": probe.size});
+            // Exact counts come from the MP4 header.
+            if let Ok(info) = mp4::read(&file) {
+                result["frames"] = json!(info.frames);
+                result["audio_seconds"] = json!(info.audio_seconds);
+            }
+            Ok(result)
         }
         ("blend", []) => {
             blend::blend(

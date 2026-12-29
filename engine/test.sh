@@ -56,6 +56,8 @@ grep -v '^#' frames.txt | awk -F, '{ if ($3 + 0 != NR - 1) { print "timestamp ga
 # A closing logo is still there on the last frame.
 [[ $(ff -i one.mp4 -vf "trim=start_frame=251,crop=2:2:240:134,format=rgb24" -f rawvideo - | od -An -tu1 | awk 'NR == 1 { print ($2 > 120) }') == 1 ]]
 
+"$raven" probe one.mp4 | grep -q '"frames":252'
+
 # Unchanged work is reused and gives the same bytes.
 render one.json again.mp4 >result.txt
 [[ $(get encoded <result.txt) == 0 ]]

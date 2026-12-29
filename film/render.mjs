@@ -51,6 +51,8 @@ const start = performance.now();
 const chrome = process.env.PUPPETEER_EXECUTABLE_PATH ?? "";
 const shell = /headless[-_]shell/.test(chrome);
 const raven = process.env.RAVEN ?? "raven";
+if (spawnSync(raven, ["--version"]).status !== 0)
+  throw Error("raven is missing; put it on PATH or set RAVEN");
 const launch = () =>
   puppeteer.launch({
     executablePath: process.env.PUPPETEER_EXECUTABLE_PATH,
@@ -132,10 +134,7 @@ try {
   if (shutter.length && (cache || patch))
     throw Error("Motion blur does not work with a frame cache");
   // JPEG at full quality is much faster to capture than PNG. raven decodes and averages it.
-  const hasRaven = spawnSync(raven, ["--version"]).status === 0;
-  if (shutter.length && !hasRaven)
-    throw Error("Motion blur needs raven; put it on PATH or set RAVEN");
-  const blending = hasRaven && !review && !inspect && !cache && !patch;
+  const blending = !review && !inspect && !cache && !patch;
   const window = (t) => shutter.find(([a, b]) => t >= a && t < b);
   if (
     width !== 1920 ||
@@ -456,28 +455,12 @@ try {
       } finally {
         for (const p of [blend, enc]) if (p?.exitCode === null) p.kill();
       }
-      const { streams } = JSON.parse(
-        execFileSync("ffprobe", [
-          "-v",
-          "error",
-          "-show_entries",
-          "stream=codec_type,nb_frames,duration,width,height",
-          "-of",
-          "json",
-          temp,
-        ]),
-      );
-      const video = streams.find((s) => s.codec_type === "video");
+      const made = JSON.parse(execFileSync(raven, ["probe", temp]));
       if (
-        +video?.nb_frames !== count ||
-        video.width !== width * scale ||
-        video.height !== height * scale ||
-        (audio &&
-          !streams.some(
-            (s) =>
-              s.codec_type === "audio" &&
-              Math.abs(+s.duration - count / fps) < 1 / fps,
-          ))
+        made.frames !== count ||
+        made.size[0] !== width * scale ||
+        made.size[1] !== height * scale ||
+        (audio && !(Math.abs(made.audio_seconds - count / fps) < 1 / fps))
       )
         throw Error("Incomplete export");
       linkSync(temp, out);
@@ -491,7 +474,6 @@ try {
           captureMs: Math.round(captureMs),
           elapsedMs: Math.round(performance.now() - start),
           fps,
-          streams,
         }),
       );
     } finally {
