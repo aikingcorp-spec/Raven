@@ -1,1 +1,0 @@
-Package { name: "ravkernel", ffi: Ffi { symbols: ["rav_columns", "rav_fill"] } }
