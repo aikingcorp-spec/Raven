@@ -14,7 +14,7 @@ fn scan(
     let mut prev = vec![0u8; size];
     let mut curr = prev.clone();
     let mut best = prev.clone();
-    let mut peak = 0u64;
+    let mut peak = 0u32;
     let mut chosen = 0;
     let mut index = 0;
     loop {
@@ -22,18 +22,23 @@ fn scan(
             break;
         }
         input.read_exact(&mut curr[1..])?;
-        let mut delta = 0u64;
+        // At most SIZE * 255. Keep the reduction independent of the luma test.
+        let delta: u32 = if index == 0 {
+            0
+        } else {
+            curr.iter()
+                .zip(&prev)
+                .map(|(p, q)| p.abs_diff(*q) as u32)
+                .sum()
+        };
         let (mut lo, mut hi) = (255u8, 0u8);
-        for (p, q) in curr.chunks_exact(3).zip(prev.chunks_exact(3)) {
+        for p in curr.chunks_exact(3) {
             let y = ((77 * p[0] as u32 + 150 * p[1] as u32 + 29 * p[2] as u32) >> 8) as u8;
             lo = lo.min(y);
             hi = hi.max(y);
-            delta += p[0].abs_diff(q[0]) as u64
-                + p[1].abs_diff(q[1]) as u64
-                + p[2].abs_diff(q[2]) as u64;
-        }
-        if index == 0 {
-            delta = 0;
+            if hi - lo >= 12 {
+                break;
+            }
         }
         if hi - lo < 12 {
             writeln!(report, "flat\t{}", index)?;
