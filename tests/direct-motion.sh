@@ -23,3 +23,9 @@ ffmpeg -v error -i "$tmp/out.mp4" -map 0:v -vsync 0 -vf scale=2:2 -pix_fmt gray 
   node -e 'const b=require("fs").readFileSync(0);require("assert").deepStrictEqual([...b].map(x=>Math.round(x/255)),[...Array(8).fill(0),...Array(8).fill(1)])'
 if render 2>"$tmp/err"; then exit 1; fi
 grep -q 'NEW.mp4' "$tmp/err"
+node tools/motion-check/render.mjs --review "$tmp/index.html" "$tmp/review.mp4"
+test "$(ffprobe -v error -select_streams v -show_entries stream=width,height,nb_frames -of csv=p=0 "$tmp/review.mp4")" = "640,360,4"
+printf 'review\t2\nflat\t2\nframes\t4\n' > "$tmp/selection.tsv"
+node tools/motion-check/render.mjs --inspect "$tmp/index.html" "$tmp/stills" "$tmp/selection.tsv"
+test "$(ffprobe -v error -show_entries stream=width,height -of csv=p=0 "$tmp/stills/000002.png")" = "1920,1080"
+test "$(find "$tmp/stills" -name '*.png' | wc -l)" -eq 1

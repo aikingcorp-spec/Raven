@@ -175,3 +175,35 @@ Raven seeks each frame in Chrome, streams PNGs to FFmpeg and checks frame
 count, dimensions and audio duration before publishing a new output. The
 veryfast CRF 15 encoder settings differ from the HyperFrames delivery preset.
 Do not use the wall times as an equal-quality renderer comparison.
+
+### Review motion before delivery
+
+From the repository root with the direct renderer dependencies, FFmpeg and
+Rust installed, use new output paths for each run:
+
+```sh
+mkdir -p build
+rustc --edition 2021 -O tools/frame-review/main.rs -o build/frame-review
+node tools/motion-check/render.mjs --review project/index.html review.mp4 effects.wav
+bash tools/frame-review/review.sh review.mp4 selected 30
+node tools/motion-check/render.mjs --inspect project/index.html selected/full selected/frames.tsv
+```
+
+Use a fixed-size 1920×1080 composition with an untransformed root. Review
+scales it into a 640×360 viewport, preserving frame rate and optional audio.
+Responsive layout and viewport units can differ. Chrome Headless Shell can use
+BeginFrame. A browser without that method falls back to screenshots.
+
+FFmpeg decodes every frame to 320×180 RGB. The Rust scanner keeps the frame
+with the largest absolute RGB change in each window of 30 frames, including
+the final partial window. Sheets show these in reading order. The TSV also
+flags low luminance range (under 12) separately. Inspect replays the original
+timeline and captures the union of these zero-based indices at 1080p.
+An intentional solid wipe can be flat. Changes outside the selected frames,
+audio issues and compression artifacts still require review of the export.
+
+On one 13 s, 30 fps UI animation using two CPU equivalents, review internally
+measured 8.427, 9.165 and 7.969 seconds. The outputs were byte-identical.
+Decoding, scanning and making a sheet took 0.438, 0.461 and 0.684 seconds.
+A 1080p delivery render previously took 42.468 seconds. This comparison is
+between different resolutions and does not establish faster 1080p encoding.
