@@ -3,6 +3,7 @@ name = "raven-engine"
 version = "0.1.0"
 edition = "2024"
 description = "Segment-cached video editing CLI on top of FFmpeg"
+license = "Apache-2.0"
 publish = false
 
 [[bin]]

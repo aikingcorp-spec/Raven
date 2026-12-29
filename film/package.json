@@ -1,0 +1,12 @@
+{
+  "name": "raven-film",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "film": "film.mjs"
+  },
+  "dependencies": {
+    "puppeteer-core": "25.19.0"
+  }
+}

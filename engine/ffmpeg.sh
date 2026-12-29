@@ -28,11 +28,11 @@ PKG_CONFIG_PATH="$work/lib/lib/pkgconfig" ./configure \
   --extra-ldflags="-static -L$work/lib/lib" --extra-libs=-lpthread \
   --enable-parsers --enable-indev=lavfi --enable-protocol=file,pipe \
   --enable-decoder=h264,hevc,vp8,vp9,mpeg4,prores,mjpeg,png,webp,gif,rawvideo,wrapped_avframe,aac,mp3,opus,vorbis,flac,alac,pcm_s16le,pcm_s24le,pcm_s32le,pcm_f32le \
-  --enable-encoder=libx264,aac,png,rawvideo,wrapped_avframe,pcm_s16le \
-  --enable-demuxer=mov,matroska,avi,concat,image2,image_png_pipe,image_jpeg_pipe,image_webp_pipe,gif,wav,mp3,aac,flac,ogg \
+  --enable-encoder=libx264,aac,png,mjpeg,rawvideo,wrapped_avframe,pcm_s16le \
+  --enable-demuxer=rawvideo,image2pipe,mov,matroska,avi,concat,image2,image_png_pipe,image_jpeg_pipe,image_webp_pipe,gif,wav,mp3,aac,flac,ogg \
   --enable-muxer=mp4,null,rawvideo,image2,framemd5,wav \
   --enable-bsf=h264_mp4toannexb,hevc_mp4toannexb,aac_adtstoasc,extract_extradata,vp9_superframe_split \
-  --enable-filter="$filters,aformat,anull,aresample,format,null,scale,color,testsrc2,mandelbrot,sine,ssim"
+  --enable-filter="$filters,aformat,anull,aresample,format,null,scale,color,testsrc2,mandelbrot,sine,ssim,tile,select,metadata,noise,loudnorm,highpass,lowpass,volumedetect,showwavespic,pan"
 make -j"$(nproc)" ffmpeg
 strip ffmpeg
 cp ffmpeg "$out/ffmpeg"

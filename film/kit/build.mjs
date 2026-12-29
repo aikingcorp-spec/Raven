@@ -315,7 +315,7 @@ export function build(scriptFile, out, ff) {
   const face = (w, name, fallback) => {
     const from = name
       ? resolve(base, name)
-      : join(here, "../../../engine/assets", fallback);
+      : join(here, "../../engine/assets", fallback);
     const to = `media/font-${w.replace(" ", "-")}${extname(from)}`;
     copyFileSync(from, join(out, to));
     return `@font-face{font-family:Film;src:url(${to});font-weight:${w}}`;

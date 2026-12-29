@@ -22,9 +22,20 @@ See `examples/film/script.json` for a complete one.
 
 ```json
 {
-  "bpm": 90, "mood": "warm",
-  "brand": { "name": "…", "accent": "#d9822b", "logo": "logo.svg", "recolor": "#1a1a1a", "mark": "mark.svg", "characters": { "bee": "bee.svg" } },
-  "scenes": [ { "type": "rush", "items": ["…"] }, { "type": "end", "line": "…", "url": "…" } ]
+  "bpm": 90,
+  "mood": "warm",
+  "brand": {
+    "name": "…",
+    "accent": "#d9822b",
+    "logo": "logo.svg",
+    "recolor": "#1a1a1a",
+    "mark": "mark.svg",
+    "characters": { "bee": "bee.svg" }
+  },
+  "scenes": [
+    { "type": "rush", "items": ["…"] },
+    { "type": "end", "line": "…", "url": "…" }
+  ]
 }
 ```
 

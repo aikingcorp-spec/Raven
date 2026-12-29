@@ -1,12 +1,17 @@
-# Motion films
+# film
 
-Draw a film as one HTML page and export it with `film`. The page can use CSS 3D, SVG and canvas. Everything it loads must be local files.
+Write a short script, get a finished film: camera, light, type, transitions, motion blur, music and sound effects, all on the beat.
 
 ```sh
 npm ci
-export PUPPETEER_EXECUTABLE_PATH=/path/to/chrome
-node film.mjs --help
+export PUPPETEER_EXECUTABLE_PATH=/path/to/chrome-headless-shell   # regular Chrome also works, slower
+node film.mjs blocks                                   # scenes and their fields
+node film.mjs make ../examples/film/script.json moc.mp4
 ```
+
+`raven` and `ffmpeg` must be on `PATH`. The [skill](../plugin/skills/raven-film/SKILL.md) explains the script and how to write a good one. Each scene is one file in [kit/blocks](kit/blocks): `fields` documents it, `build` makes its markup, `draw` paints one moment, `cues` places its sounds and `blur` marks its fast moves. Copy one to add your own.
+
+You can also draw a whole film as one HTML page with CSS 3D, SVG and canvas. Everything it loads must be local files.
 
 ## Scene contract
 

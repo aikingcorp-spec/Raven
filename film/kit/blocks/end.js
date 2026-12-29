@@ -25,10 +25,10 @@ block("end", {
     const u = ramp(t, 0.95, 1.95, ease.move);
     const v = ramp(Math.round(t * 15) / 15, 0.95, 1.95, ease.move);
     const slow = Math.round(t * 15) / 15;
-    const glow = ramp(slow, 0.05, 1.9, ease.soft);
+    const glow = ramp(slow, 0.9, 2.3, ease.soft);
     const p = ramp(t, 0.02, 0.6, ease.out);
     $(".sky", el).style.background =
-      `radial-gradient(ellipse 1300px 1000px at ${mix(960, 1330, u)}px ${mix(560, 430, u)}px, ${lch(mix(0.78, 0.98, glow), mix(0.13, 0.06, glow), h)} 0, ${lch(0.74, 0.14, h)} ${mix(20, 34, u)}%, ${lch(0.38, 0.075, h)} 68%, ${lch(0.15, 0.025, h)} 112%)`;
+      `radial-gradient(ellipse 1300px 1000px at ${mix(960, 1330, u)}px ${mix(560, 430, u)}px, ${lch(mix(0.6, 0.98, glow), mix(0.13, 0.06, glow), h)} 0, ${lch(0.74, 0.14, h)} ${mix(20, 34, u)}%, ${lch(0.38, 0.075, h)} 68%, ${lch(0.15, 0.025, h)} 112%)`;
     $(".shade", el).style.background =
       `radial-gradient(ellipse ${mix(760, 860, v)}px ${mix(330, 450, v)}px at ${mix(960, 460, v)}px 545px, ${lch(0.17, 0.04, h, 0.66 * p)} 0, ${lch(0.17, 0.04, h, 0.42 * p)} 45%, transparent 100%)`;
     dust($("canvas", el).getContext("2d"), k, t, 14);

@@ -45,8 +45,8 @@ Use Node 24 and FFmpeg with libx264. Run from the repository root:
 ```sh
 (cd examples/kinetic && npm ci && node render.mjs --preview preview.mp4)
 (cd examples/kinetic && node render.mjs output.mp4)
-(cd tools/motion-check && npm ci)
-PUPPETEER_EXECUTABLE_PATH=/path/to/chrome node tools/motion-check/check.mjs /path/to/index.html 30
+(cd film && npm ci)
+PUPPETEER_EXECUTABLE_PATH=/path/to/chrome node film/check.mjs /path/to/index.html 30
 ```
 
 For timing and layout review, --preview draws at 960×540 and 30 fps with a
@@ -111,12 +111,12 @@ computed CSS references and IDs created after the scan are outside this check.
 
 ### Direct capture of a seekable project
 
-Install the dependencies with `npm ci` under tools/motion-check and set
+Install the dependencies with `npm ci` under film and set
 PUPPETEER_EXECUTABLE_PATH to a local Chrome executable. Put FFmpeg and ffprobe
 on PATH. Use only trusted local HTML. The browser executes project JavaScript.
 
 ```sh
-node tools/motion-check/render.mjs project/index.html new.mp4 [effects.wav]
+node film/render.mjs project/index.html new.mp4 [effects.wav]
 ```
 
 This path does not call the HyperFrames CLI. It expects a single 1920×1080
@@ -139,9 +139,9 @@ Rust installed, use new output paths for each run:
 ```sh
 mkdir -p build
 cargo build --release --manifest-path engine/Cargo.toml
-node tools/motion-check/render.mjs --review project/index.html review.mp4 effects.wav
+node film/render.mjs --review project/index.html review.mp4 effects.wav
 engine/target/release/raven review review.mp4 selected --window 30
-node tools/motion-check/render.mjs --inspect project/index.html selected/full selected/frames.tsv
+node film/render.mjs --inspect project/index.html selected/full selected/frames.tsv
 ```
 
 Use a fixed-size 1920×1080 composition with an untransformed root. Review
@@ -171,10 +171,10 @@ environment fixed. Clear the cache after changing either. PNGs persist until
 removed. This path still encodes the entire movie and audio.
 
 ```sh
-node tools/motion-check/render.mjs --cache ./frames index.html first.mp4 sound.wav
+node film/render.mjs --cache ./frames index.html first.mp4 sound.wav
 echo '{"id":"caption","text":"New title","from":234,"to":333}' > edit.json
-node tools/motion-check/render.mjs --cache ./frames --patch edit.json index.html revised.mp4 sound.wav
-node tools/motion-check/render.mjs --patch edit.json index.html reference.mp4 sound.wav
+node film/render.mjs --cache ./frames --patch edit.json index.html revised.mp4 sound.wav
+node film/render.mjs --patch edit.json index.html reference.mp4 sound.wav
 ```
 
 Use a static, text-only HTML element. Frames are zero-based with an exclusive
@@ -209,7 +209,7 @@ The largest FFmpeg process used 219 MB in the interview. A newer FFmpeg alone di
 
 120 random jobs with one edit each (`engine/fuzz.mjs`, seed 2026) gave cached results identical to clean renders, byte for byte. They re-encoded 198 of 519 segments.
 
-A 13 s browser scene at 1080p30 (`tools/motion-check/render.mjs`) went from a median 37.2 s to 27.0 s in three rounds. The change combines uncapped Chrome frame rate, a CDP pipe, two browser pages and a faster x264 preset. The file grew from 2.1 to 8.6 MB. The second page starts only with 1 GB of free memory.
+A 13 s browser scene at 1080p30 (`film/render.mjs`) went from a median 37.2 s to 27.0 s in three rounds. The change combines uncapped Chrome frame rate, a CDP pipe, two browser pages and a faster x264 preset. The file grew from 2.1 to 8.6 MB. The second page starts only with 1 GB of free memory.
 
 ## Four models editing with the skill
 

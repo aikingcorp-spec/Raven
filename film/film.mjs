@@ -26,7 +26,7 @@ const HELP = `film: make a motion film from a short script or your own HTML scen
 
 --cols N sets the columns of a still sheet. Needs FFmpeg and PUPPETEER_EXECUTABLE_PATH.`;
 const here = dirname(fileURLToPath(import.meta.url));
-const font = join(here, "../../engine/assets/BeVietnamPro-Bold.ttf");
+const font = join(here, "../engine/assets/BeVietnamPro-Bold.ttf");
 const args = process.argv.slice(2);
 const at = args.indexOf("--cols");
 const cols = at < 0 ? 3 : Number(args.splice(at, 2)[1]);
@@ -110,12 +110,15 @@ function picture(video) {
 
 function study(video, dir) {
   mkdirSync(dir);
-  const label = `drawtext=fontfile=${font}:text='%{pts\\:flt}':x=8:y=8:fontsize=20:fontcolor=yellow:box=1:boxcolor=black@0.7`;
+  // Reduced FFmpeg builds cannot draw text; the report still lists the times.
+  const label = ff("-filters").includes(" drawtext ")
+    ? `drawtext=fontfile=${font}:text='%{pts\\:flt}':x=8:y=8:fontsize=20:fontcolor=yellow:box=1:boxcolor=black@0.7,`
+    : "";
   ff(
     "-i",
     video,
     "-vf",
-    `fps=2,scale=480:-2,${label},tile=5x6:padding=4`,
+    `fps=2,scale=480:-2,${label}tile=5x6:padding=4`,
     "-fps_mode",
     "passthrough",
     join(dir, "overview-%d.png"),

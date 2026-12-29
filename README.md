@@ -1,10 +1,39 @@
 # Raven
 
-Raven is a Rust CLI for editing and analyzing video with FFmpeg. Render a JSON job, review contact sheets or find wipes, cuts and graphic changes in a finished video.
+Raven makes finished videos from short text files. It runs on a small machine without a GPU and is built so that an AI assistant can use it.
+
+|                                  |                                                                                                                                       |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| **[film](film/README.md)**       | Product films from a script: 3D phone, chat close-ups, camera flights, matte transitions, motion blur, music and effects on the beat. |
+| **[raven](engine/README.md)**    | Edits real footage from a JSON job, keeps finished parts, reviews drafts and finds cuts in existing videos.                           |
+| **[plugin](plugin/plugin.json)** | Two skills that teach an assistant both workflows.                                                                                    |
 
 ```sh
-cargo build --release --manifest-path engine/Cargo.toml
-engine/target/release/raven analyze video.mp4 > analysis.json
+# a film from the example script
+node film/film.mjs make examples/film/script.json moc.mp4
+
+# an edit of your own clips
+raven render job.json out.mp4
 ```
 
-See the [engine guide](engine/README.md) for setup and commands, the [editing skill](plugin/skills/raven-video/SKILL.md) for job examples and the [benchmarks](BENCHMARK.md) for measurements. The [HyperFrames bridge](ENGINE.md) is optional.
+## Install
+
+Download `raven-linux-amd64.tar.gz` or `raven-linux-arm64.tar.gz` from a release. It contains `raven` and a reduced FFmpeg. Put the folder on `PATH`.
+
+`film` also needs Node 24 and Chrome. Chrome Headless Shell is the fastest:
+
+```sh
+npm ci --prefix film
+npx @puppeteer/browsers install chrome-headless-shell@stable   # prints its path
+export PUPPETEER_EXECUTABLE_PATH=/path/it/printed
+```
+
+Building from source needs Rust: `cargo build --release --manifest-path engine/Cargo.toml`.
+
+## More
+
+[Benchmarks](BENCHMARK.md) list measurements with their conditions. The [HyperFrames bridge](ENGINE.md) is optional.
+
+## License
+
+Raven is licensed under [Apache-2.0](LICENSE). The bundled FFmpeg contains x264 and is GPL licensed. The built-in font uses the [Open Font License](engine/assets/OFL.txt).
