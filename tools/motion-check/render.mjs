@@ -54,6 +54,8 @@ const launch = () =>
   puppeteer.launch({
     executablePath: process.env.PUPPETEER_EXECUTABLE_PATH,
     pipe: !review,
+    // A healthy frame takes under a few seconds.
+    protocolTimeout: 30_000,
     args: [
       "--force-color-profile=srgb",
       ...(review && shell
@@ -96,7 +98,13 @@ async function open(browser) {
       shutter: window.__shutter ?? [],
     };
   }, scale);
-  return { page, sources, facts, session: await page.createCDPSession() };
+  return {
+    browser,
+    page,
+    sources,
+    facts,
+    session: await page.createCDPSession(),
+  };
 }
 // A single Chrome leaves half of a two-core host idle. Cached and patched frames
 // depend on paint order, so they stay on one page.
@@ -244,7 +252,21 @@ try {
     sources?.check();
   }
   /** One picture, or several across half a frame that the encoder averages. */
-  async function slice(page, session, frame) {
+  async function slice(lane, frame, tries = 3) {
+    try {
+      return await draw(lane, frame);
+    } catch (error) {
+      // Chrome sometimes stops answering. Any frame can be drawn again from its time.
+      if (tries === 1 || !/timed out|closed/i.test(error.message)) throw error;
+      console.error(`frame ${frame}: restarting a stuck browser`);
+      lane.browser.process()?.kill("SIGKILL");
+      const browser = await launch();
+      browsers.push(browser);
+      Object.assign(lane, await open(browser));
+      return slice(lane, frame, tries - 1);
+    }
+  }
+  async function draw({ page, session }, frame) {
     const out = [];
     const count = window(frame / fps)?.[2] ?? 1;
     for (let i = 0; i < count; i++) {
@@ -266,7 +288,7 @@ try {
   }
   async function* singleFrames() {
     for (let frame = 0; frame < count; frame++) {
-      yield await slice(page, session, frame);
+      yield await slice(main, frame);
       if (errors.length) throw Error(errors.join("\n"));
     }
   }
@@ -277,8 +299,7 @@ try {
     const turns = lanes.map(() => Promise.resolve());
     const queue = [];
     for (let frame = 0; frame < count; frame++) {
-      const { page, session } = lanes[frame % 2];
-      const shot = turns[frame % 2].then(() => slice(page, session, frame));
+      const shot = turns[frame % 2].then(() => slice(lanes[frame % 2], frame));
       // The consumer reports a failure when it reaches this frame.
       shot.catch(() => {});
       turns[frame % 2] = shot;
@@ -444,5 +465,5 @@ try {
     }
   }
 } finally {
-  await Promise.all(browsers.map((browser) => browser.close()));
+  await Promise.all(browsers.map((browser) => browser.close().catch(() => {})));
 }
