@@ -78,3 +78,23 @@ Use the original exports to check small details lost at half resolution.
 
 Keep generation and rendering costs separate. A single run per model measures
 a first attempt, not model reliability. Record missing usage data as unknown.
+
+## Kinetic typography and HTML checks
+
+Use Node 24 and FFmpeg with libx264. Run from the repository root:
+
+```sh
+(cd examples/kinetic && npm ci && node render.mjs output.mp4)
+(cd tools/motion-check && npm ci)
+PUPPETEER_EXECUTABLE_PATH=/path/to/chrome node tools/motion-check/check.mjs /path/to/index.html 30
+```
+
+The standalone six-second example draws Inter Tight glyph paths directly to
+a Skia canvas at 1080p60. It streams RGBA frames to FFmpeg without a browser.
+The stylized wing is an experimental graphic for this clip.
+
+The separate HTML check runs trusted, local, single-root GSAP projects only.
+It seeks the paused timeline at the export frame rate and reports CSS blur
+and large rounded borders for inspection. Exit 1 indicates findings or an
+execution error. A finding can be intentional. This check cannot inspect
+canvas pixels, pseudo-elements, or the result of video compression.
