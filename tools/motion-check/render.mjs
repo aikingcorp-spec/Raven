@@ -54,7 +54,7 @@ const browser = await puppeteer.launch({
           "--enable-begin-frame-control",
           "--run-all-compositor-stages-before-draw",
         ]
-      : []),
+      : ["--disable-frame-rate-limit"]),
   ],
 });
 try {
