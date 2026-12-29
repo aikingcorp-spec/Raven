@@ -1,0 +1,21 @@
+{
+  "bpm": 90,
+  "mood": "warm",
+  "brand": {
+    "name": "Mộc",
+    "accent": "#d9822b",
+    "logo": "logo.svg",
+    "recolor": "#1a1a1a",
+    "mark": "mark.svg",
+    "characters": { "be": "be.svg", "la": "la.svg", "sua": "sua.svg" }
+  },
+  "scenes": [
+    { "type": "rush", "count": 38, "label": "tin chờ", "items": ["Quán còn mở không?", "Cho mình 2 bạc xỉu", "Có chỗ ngồi không ạ?", "Giao tận nơi được không?", "Đặt bàn tối nay", "Quán ơi", "Còn bánh không?"] },
+    { "type": "title", "text": "Giờ cao điểm.\nHai người trực." },
+    { "type": "device", "left": "Từ nay có", "right": "Bé Mộc", "character": "be", "name": "Bé Mộc", "sub": "Trực tin nhắn của quán", "inside": ["sua", "be", "la"] },
+    { "type": "chat", "character": "be", "name": "Bé Mộc", "role": "Quán cà phê Mộc", "from": "Chị Hoa", "ask": "Cho chị 2 ly bạc xỉu, 15 phút nữa chị ghé", "answer": "Dạ, 19:20 có liền nha chị!", "card": { "tag": "Đơn mới", "title": "2 × Bạc xỉu", "note": "Ghé lấy lúc 19:20", "label": "Tổng cộng", "value": 58000, "suffix": "đ" }, "action": "Vuốt để nhận đơn" },
+    { "type": "clear", "from": 38, "label": "tin nhắn đang chờ", "done": "Không ai phải đợi." },
+    { "type": "notify", "time": "19:24", "date": "Thứ Bảy", "character": "be", "notes": [["Đã nhận đơn chị Hoa", "2 bạc xỉu, 19:20"], ["Đã giữ bàn cho 4 người", "Anh Tuấn, 20:00"]], "line": "Bạn cứ pha.\nTin nhắn có Bé lo." },
+    { "type": "end", "line": "Quán nhỏ, trả lời nhanh", "url": "moc.example", "character": "be", "characters": ["la", "be", "sua"] }
+  ]
+}

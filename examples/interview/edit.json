@@ -1,0 +1,7 @@
+{
+  "start": 7.5, "duration": 20,
+  "cutaways": [
+    {"at": 4.1, "length": 5.6, "source": 1},
+    {"at": 13.7, "length": 4.8, "source": 15}
+  ]
+}

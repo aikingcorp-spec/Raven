@@ -1,0 +1,27 @@
+[package]
+name = "raven-engine"
+version = "0.1.0"
+edition = "2024"
+description = "Segment-cached video editing CLI on top of FFmpeg"
+license = "Apache-2.0"
+publish = false
+
+[[bin]]
+name = "raven"
+path = "src/main.rs"
+
+[dependencies]
+blake3 = { version = "1", default-features = false, features = ["std", "pure"] }
+lexopt = "0.3"
+libc = "0.2"
+resvg = { version = "0.51", default-features = false, features = ["text", "fontdb", "raster-images"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+signal-hook = { version = "0.3", default-features = false, features = ["iterator"] }
+zune-jpeg = { version = "0.5", default-features = false, features = ["std", "x86", "neon"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = true

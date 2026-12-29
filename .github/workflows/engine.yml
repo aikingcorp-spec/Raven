@@ -1,0 +1,127 @@
+name: engine
+on:
+  push:
+    branches: [main]
+    paths:
+      [
+        engine/**,
+        film/**,
+        examples/film/**,
+        tests/**,
+        .github/workflows/engine.yml,
+      ]
+  pull_request:
+    paths:
+      [
+        engine/**,
+        film/**,
+        examples/film/**,
+        tests/**,
+        .github/workflows/engine.yml,
+      ]
+  workflow_dispatch:
+concurrency:
+  group: engine-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {
+              arch: amd64,
+              runner: ubuntu-24.04,
+              target: x86_64-unknown-linux-musl,
+            }
+          - {
+              arch: arm64,
+              runner: ubuntu-24.04-arm,
+              target: aarch64-unknown-linux-musl,
+            }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v5
+      - run: mkdir -p bundle/raven
+      - uses: actions/cache@v4
+        id: ffmpeg
+        with:
+          path: bundle/raven
+          key: ffmpeg-${{ matrix.arch }}-${{ hashFiles('engine/ffmpeg.sh', 'engine/src/filters.txt') }}
+      - if: steps.ffmpeg.outputs.cache-hit != 'true'
+        run: |
+          docker run --rm -v "$PWD:/w" -w /w alpine:3.22 sh -c '
+            apk add -q build-base bash nasm curl xz git linux-headers zlib-dev zlib-static perl pkgconf diffutils coreutils &&
+            bash engine/ffmpeg.sh bundle/raven' > ffmpeg.log 2>&1 || { tail -60 ffmpeg.log; exit 1; }
+      - run: rustup toolchain install stable --profile minimal -c clippy,rustfmt -t ${{ matrix.target }} && rustup default stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            engine/target
+          key: cargo-${{ matrix.arch }}-${{ hashFiles('engine/Cargo.lock') }}
+      - working-directory: engine
+        env:
+          CARGO_BUILD_TARGET: ${{ matrix.target }}
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER: rust-lld
+        run: |
+          cargo fmt --check
+          cargo clippy --locked -- -D warnings
+          cargo test --locked
+          cargo build --release --locked
+          cp target/${{ matrix.target }}/release/raven assets/OFL.txt ../LICENSE ../bundle/raven/
+      - run: bash engine/test.sh bundle/raven/raven "$PWD/bundle/raven/ffmpeg"
+      - run: |
+          cd bundle
+          (cd raven && sha256sum raven ffmpeg > SHA256SUMS && ls -l)
+          tar czf raven-linux-${{ matrix.arch }}.tar.gz raven
+          ls -l *.tar.gz
+          docker run --rm -v "$PWD/raven:/r:ro" debian:trixie-slim /r/raven doctor
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raven-linux-${{ matrix.arch }}
+          path: bundle/raven-linux-${{ matrix.arch }}.tar.gz
+  film:
+    needs: linux
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { name: raven-linux-amd64 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: |
+          tar xzf raven-linux-amd64.tar.gz
+          echo "$PWD/raven" >> "$GITHUB_PATH"
+          npm ci --prefix film
+          shell=$(npx -y @puppeteer/browsers@2.10.5 install chrome-headless-shell@stable --path "$RUNNER_TEMP/chrome" | cut -d' ' -f2-)
+          echo "PUPPETEER_EXECUTABLE_PATH=$shell" >> "$GITHUB_ENV"
+          # Ubuntu 24.04 blocks the sandbox of a downloaded Chrome.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: bash tests/direct-motion.sh
+      - run: bash tests/film.sh film-out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: film, path: film-out }
+      - run: |
+          rm -rf film/node_modules
+          tar czf raven-film.tar.gz film engine/assets examples/film LICENSE LICENSING.md
+      - uses: actions/upload-artifact@v4
+        with: { name: raven-film, path: raven-film.tar.gz }
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: brew install ffmpeg
+      - run: rustup toolchain install stable --profile minimal && rustup default stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            engine/target
+          key: cargo-macos-${{ hashFiles('engine/Cargo.lock') }}
+      - run: cargo build --release --locked --manifest-path engine/Cargo.toml
+      - run: bash engine/test.sh engine/target/release/raven
