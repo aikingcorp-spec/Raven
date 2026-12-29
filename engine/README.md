@@ -5,10 +5,21 @@ One small binary that edits real footage from a JSON job. It plans the work, run
 ```sh
 raven doctor
 raven render job.json out.mp4
+raven analyze out.mp4 > analysis.json
 raven review out.mp4 sheets
 ```
 
 The job format and an editing workflow are in the [plugin skill](../plugin/skills/raven-video/SKILL.md). `raven --help` lists the flags and exit codes.
+
+## Analyze a finished video
+
+`raven analyze VIDEO` writes JSON to stdout. Frame numbers start at zero and follow decoded frames, even for variable-rate footage. `fps` is the nominal rate reported by FFmpeg.
+
+- `wipes` lists solid-color wipes with the inclusive full-coverage interval, YUV color and per-frame coverage from the left or right edge.
+- `cut_candidates` lists isolated large changes outside wipes.
+- `graphic_change_candidates` lists smaller changes between still frames. These can flag title changes but do not identify text or layers.
+
+The result is a set of review points. Rendering requires a separate job.
 
 ## How it saves time
 

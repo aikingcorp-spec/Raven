@@ -1,51 +1,10 @@
-# Linux CPU smoke benchmark
-
-Debian 13 x86-64, AMD EPYC 9V74 shared environment, GCC 14.2 Release, FFmpeg 7.1.6, 4 decoder and 4 encoder threads. VNBot-Brand-Motion.mp4, 1920x1080 at 30 fps, 540 frames, H.264/AAC. Wall time measured around individual CLI processes. Three runs of each command using fresh output names. Results are workload-specific and affected by system load.
-
-| Operation | Seconds | Median | Peak RSS across runs |
-|---|---|---|---|
-| analyze reference.mp4 project.json | 1.919, 1.256, 1.543 | 1.543 s | 56,932 KiB |
-| render reference.mp4 examples/recolor.json out.mp4 | 6.676, 6.049, 3.826 | 6.049 s | 319,428 KiB |
-
-The first command measures sparse analysis of all frames. The second decodes existing footage, overlays color, encodes H.264 and remuxes AAC. It is not equivalent to generating a composition from source. Peak RSS is the cumulative child maximum reported after each group. Timing excludes build, manual project editing and QA.
-
-Five wipes in the known source between six scenes. Detected full-coverage intervals, inclusive, were 88–90, 201, 303, 394, 463–464. This tests event count and approximate timing on one known clip. The detector was developed with access to the reference, so this is not a blind evaluation.
-
-Transferred indices 1 and 2 onto a second 360-frame VNBot clip. Reanalysis recovered full frames 120 and 255 as requested. The independent smoke test uses FFmpeg testsrc2 and recovers frames 30 and 60. Both source and edited 18 s clips have 540 frames and matching AAC packet payload hashes.
-
-## Paired experiment with Blood 0.0.25
-
-Same input, same encoder settings. The pairs below use the CLI's internal elapsed clock, from entry to the end of the analysis or encode loop including the mux trailer, excluding process startup and final cleanup. Run tests/compare.sh for this protocol. The initial wall-clock smoke test above was separate and runs on this shared host can vary substantially. These timings measure end-to-end commands and cannot isolate compiler speed.
-
-```
-build round 1
-wipes=5 cuts=0 frames=540 elapsed_s=0.553872
-frames=540 elapsed_s=3.69423
-build-blood round 1
-wipes=5 cuts=0 frames=540 elapsed_s=0.579626
-frames=540 elapsed_s=4.41116
-identical JSON and MP4
-build-blood round 2
-wipes=5 cuts=0 frames=540 elapsed_s=0.627189
-frames=540 elapsed_s=3.81944
-build round 2
-wipes=5 cuts=0 frames=540 elapsed_s=0.604069
-frames=540 elapsed_s=4.2365
-identical JSON and MP4
-build round 3
-wipes=5 cuts=0 frames=540 elapsed_s=0.679505
-frames=540 elapsed_s=4.57854
-build-blood round 3
-wipes=5 cuts=0 frames=540 elapsed_s=0.870916
-frames=540 elapsed_s=4.84309
-identical JSON and MP4
- ```
+# Raven benchmarks
 
 ## Recovery from third-party motion graphics
 
 Use the unmodified HyperFrames producer outputs (HeyGen, revision below).
 Only decoded video enters the detector. Source timelines are for scoring.
-Download separately from the repository and run from the Raven root after building.
+Download separately from the repository and run from the Raven root with `raven` on PATH or `RAVEN` set to the binary.
 
 ```bash
 fixtures=$(mktemp -d)
@@ -58,7 +17,7 @@ node tests/recovery.mjs "$fixtures"
 
 The runner verifies Git LFS SHA-256 digests. In [Magic Cut](https://github.com/heygen-com/hyperframes/blob/805304e79d619f880949bf9d41e0eb5991dd93bf/packages/producer/tests/many-cuts/src/script.js), 13 held styles switch at 0.2 s intervals. Score the 12 changes at zero-based frames 6 through 72 in steps of 6, verified by consecutive decoded frames with FFmpeg passthrough timing. The animated outro is not a switch between holds. The continuous D3 chart is a negative control. Count exact matches once and flag extras, including false cuts and wipes.
 
-These are development cases. The existing cut detector and HyperFrames measure cuts both returned no scene cuts. The new graphic_change_candidates field reports isolated luma changes between stable frames. It cannot identify fonts, text, layers or objects. Test unseen clips with flashes, camera motion and overlays before claiming general accuracy. Elapsed time includes process startup and decoding.
+The detector measures isolated luma changes between stable frames. It cannot identify fonts, text, layers or objects. Elapsed time includes process startup and decoding.
 
 ## Blind motion comparison
 
@@ -134,11 +93,7 @@ speed. Contention can outweigh the improvement on shared CPUs.
 
 [Interview recipe](examples/interview/README.md) renders two cutaways over
 continuous speech with timed Vietnamese captions. Two local exports took
-12.803 and 14.201 seconds for 20 seconds of 720p30 output. The detector found
-all four planned cut boundaries. The earlier 20.2-second trim accidentally
-included the next question at frame 602. This is why the integration test
-checks the complete cut list. Graphics-change candidates on moving footage
-remain noisy and are not scored as recovered objects.
+12.803 and 14.201 seconds for 20 seconds of 720p30 output. The integration test checks all four planned cut boundaries and the final duration to catch any extra footage.
 
 | HyperFrames workflow | Evidence in Raven | Still unverified |
 | --- | --- | --- |
