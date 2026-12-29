@@ -1,8 +1,46 @@
 import { execFileSync as run } from "node:child_process";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+  openSync,
+  closeSync,
+  readSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 
+const options = process.argv.slice(3);
+const preview = options.includes("--preview");
+const reuse = options.includes("--reuse");
+const selected = options.find((arg) => !arg.startsWith("--"));
+const version = reuse ? run("ffmpeg", ["-version"]).toString() : "";
+const hashes = new Map();
+function digest(path) {
+  const fd = openSync(path, "r");
+  try {
+    const hash = createHash("sha256");
+    const buffer = Buffer.allocUnsafe(1024 * 1024);
+    let n;
+    while ((n = readSync(fd, buffer)) > 0) hash.update(buffer.subarray(0, n));
+    return hash.digest("hex");
+  } finally {
+    closeSync(fd);
+  }
+}
+function sourceDigest(path) {
+  if (!hashes.has(path)) hashes.set(path, digest(path));
+  return hashes.get(path);
+}
+function cached(out, key) {
+  try {
+    const meta = JSON.parse(readFileSync(out + ".json", "utf8"));
+    return meta.key === key && meta.digest === digest(out);
+  } catch (error) {
+    if (error.code === "ENOENT" || error instanceof SyntaxError) return false;
+    throw error;
+  }
+}
 const dir = resolve(process.argv[2]);
 const interview = fileURLToPath(new URL("../interview/", import.meta.url));
 const files = {
@@ -121,11 +159,23 @@ const titles = {
   "06A": ["Ocean studies"],
   "07A": ["A day in motion"],
 };
+if (
+  (selected && !Object.hasOwn(cases, selected)) ||
+  options.some((arg) => !["--preview", "--reuse", selected].includes(arg))
+)
+  throw Error("Expected [case ID] [--preview] [--reuse]");
 for (const [id, shots] of Object.entries(cases)) {
-  if (process.argv[3] && id !== process.argv[3]) continue;
+  if (selected && id !== selected) continue;
   const talk = id.startsWith("03"),
     vertical = id.startsWith("02");
-  const [w, h] = vertical ? [540, 960] : [960, 540];
+  const [w, h] = preview
+    ? vertical
+      ? [360, 640]
+      : [640, 360]
+    : vertical
+      ? [540, 960]
+      : [960, 540];
+  const unit = (n) => (preview ? Math.round((n * 2) / 3) : n);
   const len = shots.reduce((s, a) => s + a[2], 0);
   if (len !== (talk ? 6.5 : 8)) throw Error(id + " duration " + len);
   const args = ["-v", "error", "-y", "-filter_complex_threads", "2"];
@@ -151,7 +201,8 @@ for (const [id, shots] of Object.entries(cases)) {
         Math.ceil((w * z) / 2) * 2 +
         ":" +
         Math.ceil((h * z) / 2) * 2 +
-        ":force_original_aspect_ratio=increase",
+        ":force_original_aspect_ratio=increase" +
+        (preview ? ":flags=fast_bilinear" : ""),
       "crop=" + w + ":" + h,
       "setsar=1",
       "format=yuv420p",
@@ -178,9 +229,11 @@ for (const [id, shots] of Object.entries(cases)) {
         "fonts/NotoSans-Bold.ttf:text='" +
         text +
         "':fontsize=" +
-        size +
-        ":fontcolor=white:box=1:boxcolor=black@0.52:boxborderw=11:x=(w-tw)/2:y=" +
-        y +
+        unit(size) +
+        ":fontcolor=white:box=1:boxcolor=black@0.52:boxborderw=" +
+        unit(11) +
+        ":x=(w-tw)/2:y=" +
+        unit(y) +
         ":enable='between(t," +
         start +
         "," +
@@ -203,42 +256,51 @@ for (const [id, shots] of Object.entries(cases)) {
     ),
   );
   graph.push(layers.join(",") + "[out]");
-  const out = resolve(dir, id + ".mp4");
+  const out = resolve(dir, id + (preview ? ".preview.mp4" : ".mp4"));
+  const command = [
+    ...args,
+    "-filter_complex",
+    graph.join(";"),
+    "-map",
+    "[out]",
+    "-map",
+    shots.length + ":a",
+    "-af",
+    "afade=t=out:st=" + (len - 0.2) + ":d=0.2",
+    "-t",
+    String(len),
+    "-c:v",
+    "libx264",
+    "-preset",
+    preview ? "ultrafast" : "veryfast",
+    "-crf",
+    preview ? "16" : "18",
+    "-threads",
+    "2",
+    "-c:a",
+    "aac",
+    "-ar",
+    "48000",
+    "-ac",
+    "2",
+    "-movflags",
+    "+faststart",
+    out,
+  ];
+  let key;
+  if (reuse) {
+    const sources = args.filter((_, i) => args[i - 1] === "-i");
+    if (talk || titles[id]) sources.push(interview + "fonts/NotoSans-Bold.ttf");
+    key = createHash("sha256")
+      .update(JSON.stringify([version, command, sources.map(sourceDigest)]))
+      .digest("hex");
+    if (cached(out, key)) {
+      console.log(id, "reused");
+      continue;
+    }
+  }
   const start = performance.now();
-  run(
-    "ffmpeg",
-    [
-      ...args,
-      "-filter_complex",
-      graph.join(";"),
-      "-map",
-      "[out]",
-      "-map",
-      shots.length + ":a",
-      "-af",
-      "afade=t=out:st=" + (len - 0.2) + ":d=0.2",
-      "-t",
-      String(len),
-      "-c:v",
-      "libx264",
-      "-preset",
-      "veryfast",
-      "-crf",
-      "18",
-      "-threads",
-      "2",
-      "-c:a",
-      "aac",
-      "-ar",
-      "48000",
-      "-ac",
-      "2",
-      "-movflags",
-      "+faststart",
-      out,
-    ],
-    { stdio: "inherit" },
-  );
+  run("ffmpeg", command, { stdio: "inherit" });
   const seconds = (performance.now() - start) / 1000;
   const { streams } = JSON.parse(
     run("ffprobe", [
@@ -259,7 +321,19 @@ for (const [id, shots] of Object.entries(cases)) {
     throw Error(id + " stream mismatch");
   writeFileSync(
     out + ".json",
-    JSON.stringify({ id, shots, seconds, len, frames: len * 24 }, null, 2),
+    JSON.stringify(
+      {
+        id,
+        shots,
+        seconds,
+        len,
+        frames: len * 24,
+        key,
+        digest: reuse ? digest(out) : undefined,
+      },
+      null,
+      2,
+    ),
   );
   console.log(id, seconds);
 }

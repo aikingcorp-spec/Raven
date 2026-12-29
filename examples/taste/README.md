@@ -18,3 +18,9 @@ Run from this folder with Node 24, Bash, curl, sha256sum and FFmpeg/ffprobe with
 | 07 | Four scenes in sequence | Sixteen alternating half-second shots |
 
 These are editorial sketches. Rate pacing, framing, transitions and legibility separately. Several variables change together, so a vote for B cannot identify the effect that won. The interview is a single speaker, not a multi-camera podcast. Review the portrait original for framing because the scanner scales to landscape.
+
+## Faster review
+
+Run `node edit.mjs media --preview --reuse` to write separate 640×360 (portrait 360×640) files ending in .preview.mp4. The fast scaling and ultrafast x264 preset are for timing and framing checks. Inspect the regular output for texture, text and final color. The reel script still takes the regular outputs.
+
+Use `--reuse` independently with either resolution. Raven hashes each input once per invocation, including the relevant audio and font. It skips a case only when the FFmpeg version, command, source hashes and existing MP4 digest match the last verified render. Keep inputs stable during a run. The JSON timing stays with the original render. Omit the flag to force fresh renders. This is per output, so changing one shot rebuilds that whole case.
