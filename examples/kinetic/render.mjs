@@ -15,7 +15,10 @@ const font = opentype.loadSync(
 const ink = "#101012",
   paper = "#fffdf7";
 const preview = process.argv.includes("--preview");
-const output = process.argv.slice(2).find((arg) => arg !== "--preview");
+const fast = process.argv.includes("--fast");
+const output = process.argv
+  .slice(2)
+  .find((arg) => arg !== "--preview" && arg !== "--fast");
 const outputScale = preview ? 0.5 : 1;
 const fps = preview ? 30 : 60;
 const canvas = createCanvas(1920 * outputScale, 1080 * outputScale),
@@ -45,7 +48,7 @@ const encoder = spawn(
     "-crf",
     preview ? "22" : "15",
     "-preset",
-    preview ? "veryfast" : "medium",
+    preview || fast ? "veryfast" : "medium",
     "-pix_fmt",
     "yuv420p",
     "-movflags",
@@ -179,8 +182,7 @@ function draw(t) {
 }
 for (let i = 0; i < 6 * fps; i++) {
   draw(i / fps);
-  if (!encoder.stdin.write(canvas.data()))
-    await once(encoder.stdin, "drain");
+  if (!encoder.stdin.write(canvas.data())) await once(encoder.stdin, "drain");
 }
 encoder.stdin.end();
 if ((await exit)[0] !== 0) throw Error("Encoding failed");

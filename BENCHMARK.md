@@ -120,3 +120,12 @@ All six full exports matched byte for byte. The preview was measured separately.
 This small sample measures one composition on a shared machine. Preview
 reduces resolution, frame rate and encoding effort. It is not a full-quality
 speed comparison.
+
+### Optional fast encoding
+
+Run `node render.mjs --fast fast.mp4` in examples/kinetic for 1080p60 with
+x264 veryfast at CRF 15. The default stays medium. In one sequential test,
+medium took 20.861 s and veryfast took 15.993 s. The files measured
+3,138,444 and 3,514,589 bytes respectively. FFmpeg reported SSIM 0.998900
+between decoded outputs. This changes compression and trades file size for
+speed. Contention can outweigh the improvement on shared CPUs.
