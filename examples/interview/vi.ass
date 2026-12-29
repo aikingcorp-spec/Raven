@@ -1,0 +1,25 @@
+[Script Info]
+ScriptType: v4.00+
+PlayResX: 1280
+PlayResY: 720
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,Noto Sans,40,&H00FFFFFF,&H00FFFFFF,&H35150F0A,&H00150F0A,-1,0,0,0,100,100,0,0,3,9,0,2,40,40,50,1
+Style: Name,Noto Sans,42,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,0,0,7,50,50,55,1
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.00,0:00:04.10,Name,,0,0,0,,{\fad(200,150)\pos(56,368)\fs23\c&H80FCD2&\fsp3}NASA  /  GOLD
+Dialogue: 0,0:00:00.00,0:00:04.10,Name,,0,0,0,,{\fad(200,150)\pos(54,401)\fs54}Sarah Jones
+Dialogue: 0,0:00:00.00,0:00:04.10,Name,,0,0,0,,{\fad(200,150)\pos(56,467)\fs25}Nhà khoa học của sứ mệnh GOLD
+Dialogue: 0,0:00:00.05,0:00:02.12,Default,,0,0,0,,GOLD đo đạc tầng khí quyển trên,
+Dialogue: 0,0:00:02.12,0:00:04.08,Default,,0,0,0,,nơi chịu tác động trực tiếp của Mặt Trời
+Dialogue: 0,0:00:04.08,0:00:06.65,Default,,0,0,0,,và hiện tượng gọi là thời tiết không gian.
+Dialogue: 0,0:00:06.65,0:00:10.50,Default,,0,0,0,,Các nhà khoa học đang tìm cách dự báo\Nthời tiết không gian chính xác hơn
+Dialogue: 0,0:00:10.50,0:00:13.70,Default,,0,0,0,,vì nó ảnh hưởng trực tiếp đến độ an toàn của vệ tinh,
+Dialogue: 0,0:00:13.70,0:00:15.30,Default,,0,0,0,,sức khỏe của các phi hành gia
+Dialogue: 0,0:00:15.30,0:00:17.70,Default,,0,0,0,,và các công nghệ chúng ta dùng hằng ngày,
+Dialogue: 0,0:00:17.70,0:00:20.00,Default,,0,0,0,,chẳng hạn như định vị GPS.
+Dialogue: 0,0:00:04.10,0:00:09.70,Name,,0,0,0,,{\fs21\fsp2}ISS   /   NASA GODDARD
+Dialogue: 0,0:00:13.70,0:00:18.50,Name,,0,0,0,,{\fs21\fsp2}ISS   /   NASA GODDARD

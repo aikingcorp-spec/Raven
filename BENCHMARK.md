@@ -129,3 +129,21 @@ medium took 20.861 s and veryfast took 15.993 s. The files measured
 3,138,444 and 3,514,589 bytes respectively. FFmpeg reported SSIM 0.998900
 between decoded outputs. This changes compression and trades file size for
 speed. Contention can outweigh the improvement on shared CPUs.
+
+## Real footage
+
+[Interview recipe](examples/interview/README.md) renders two cutaways over
+continuous speech with timed Vietnamese captions. Two local exports took
+12.803 and 14.201 seconds for 20 seconds of 720p30 output. The detector found
+all four planned cut boundaries. The earlier 20.2-second trim accidentally
+included the next question at frame 602. This is why the integration test
+checks the complete cut list. Graphics-change candidates on moving footage
+remain noisy and are not scored as recovered objects.
+
+| HyperFrames workflow | Evidence in Raven | Still unverified |
+| --- | --- | --- |
+| HTML authoring and rendering | Upstream CLI bridge and moving title test | Cross-platform and GPU parity |
+| Reverse video | Hard cuts, simple wipes, isolated graphic changes | Editable text, segmentation and motion paths |
+| Captioned interviews | Timed ASS captions and B-roll over original audio | Automatic transcription and speaker tracking |
+| Agent-authored graphics | Local 16:9 comparison and style checks | General creative preference across briefs |
+| Registry, slideshows, Figma and 3D | No parity claim | Import, editing and export tests |
