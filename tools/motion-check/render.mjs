@@ -93,6 +93,7 @@ async function open(browser) {
       width: Number(width),
       height: Number(height),
       fps: Number(fps ?? 30),
+      shutter: window.__shutter ?? [],
     };
   }, scale);
   return { page, sources, facts, session: await page.createCDPSession() };
@@ -111,6 +112,13 @@ try {
   const main = await open(browsers[0]);
   const { page, sources, session } = main;
   const { fps, duration, width, height } = main.facts;
+  // Scenes list [from, to, samples] for motion blur. Every count must divide the largest.
+  // Drafts and stills skip it.
+  const shutter = review || inspect ? [] : main.facts.shutter;
+  if (shutter.length && (cache || patch))
+    throw Error("Motion blur does not work with a frame cache");
+  const slices = Math.max(1, ...shutter.map(([, , n]) => n));
+  const window = (t) => shutter.find(([a, b]) => t >= a && t < b);
   if (
     width !== 1920 ||
     height !== 1080 ||
@@ -235,6 +243,33 @@ try {
     if (errors.length) throw Error(errors.join("\n"));
     sources?.check();
   }
+  /** One picture, or several across half a frame that the encoder averages. */
+  async function slice(page, session, frame) {
+    const out = [];
+    const count = window(frame / fps)?.[2] ?? 1;
+    for (let i = 0; i < count; i++) {
+      const before = performance.now();
+      await page.evaluate(
+        (t) => window.seekRaven(t),
+        (frame + i / count / 2) / fps,
+      );
+      const afterSeek = performance.now();
+      seekMs += afterSeek - before;
+      out.push(Buffer.from(await capture(session), "base64"));
+      captureMs += performance.now() - afterSeek;
+    }
+    return out;
+  }
+  async function* sliced(source) {
+    for await (const shots of source)
+      for (let i = 0; i < slices; i++) yield shots[i % shots.length];
+  }
+  async function* singleFrames() {
+    for (let frame = 0; frame < count; frame++) {
+      yield await slice(page, session, frame);
+      if (errors.length) throw Error(errors.join("\n"));
+    }
+  }
   /** Two pages take turns. A short queue keeps the frames in order. */
   async function* pairedFrames() {
     browsers.push(await launch());
@@ -243,15 +278,7 @@ try {
     const queue = [];
     for (let frame = 0; frame < count; frame++) {
       const { page, session } = lanes[frame % 2];
-      const shot = turns[frame % 2].then(async () => {
-        const before = performance.now();
-        await page.evaluate((t) => window.seekRaven(t), frame / fps);
-        const afterSeek = performance.now();
-        seekMs += afterSeek - before;
-        const data = await capture(session);
-        captureMs += performance.now() - afterSeek;
-        return Buffer.from(data, "base64");
-      });
+      const shot = turns[frame % 2].then(() => slice(page, session, frame));
       // The consumer reports a failure when it reaches this frame.
       shot.catch(() => {});
       turns[frame % 2] = shot;
@@ -307,7 +334,7 @@ try {
           "-f",
           "image2pipe",
           "-framerate",
-          String(fps),
+          String(fps * slices),
           "-c:v",
           "png",
           "-i",
@@ -328,6 +355,14 @@ try {
                 "192k",
               ]
             : ["-an"]),
+          ...(slices > 1
+            ? [
+                "-vf",
+                `tmix=frames=${slices},select='eq(mod(n,${slices}),${slices - 1})',setpts=N/(${fps}*TB)`,
+                "-r",
+                String(fps),
+              ]
+            : []),
           "-t",
           String(count / fps),
           "-c:v",
@@ -349,9 +384,16 @@ try {
         const [[code]] = await Promise.all([
           done,
           pipeline(
-            Readable.from(pair ? pairedFrames() : frames(), {
-              highWaterMark: 1,
-            }),
+            Readable.from(
+              pair
+                ? sliced(pairedFrames())
+                : shutter.length
+                  ? sliced(singleFrames())
+                  : frames(),
+              {
+                highWaterMark: 1,
+              },
+            ),
             enc.stdin,
           ),
         ]);
