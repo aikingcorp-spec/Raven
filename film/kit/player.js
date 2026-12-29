@@ -37,7 +37,7 @@ const film = {
 };
 const scenes = script.scenes.map((s, i) => {
   const b = blocks[s.type];
-  const k = look(s.look ?? b.look, script.hue);
+  const k = look(s.look ?? b.look, script.hue, script.seed);
   const el = document.createElement("section");
   el.className = "scene";
   el.dataset.type = s.type;
@@ -101,7 +101,12 @@ function seek(T) {
         });
       } else
         el.style.clipPath = `circle(${from.r + ease.in(p) * 2300}px at ${from.x}px ${from.y}px)`;
-    } else if (i && s.via === "cut" && t < 0.3 && s.type !== "end")
+    } else if (
+      i &&
+      s.via === "cut" &&
+      t < 0.3 &&
+      !["end", "cast"].includes(s.type)
+    )
       el.style.transform = `scale(${1 + 0.05 * (1 - ramp(t, 0, 0.3))})`;
     if (next && via === "whip" && t > s.length - LEAD)
       el.style.transform = `translateX(${-ease.move((t - s.length + LEAD) / LEAD) * 1920}px)`;

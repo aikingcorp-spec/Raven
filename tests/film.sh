@@ -22,8 +22,9 @@ grep -q 'scenes\[0\] rush: unknown field cuont' "$out/error.txt"
 node -e '
 const fs = require("fs");
 const film = JSON.parse(fs.readFileSync("examples/film/script.json"));
-film.scenes = [{ ...film.scenes[1], beats: 2 }, { ...film.scenes[5], beats: 3 }];
+film.scenes = [{ ...film.scenes[1], beats: 2 }, { ...film.scenes[5], beats: 3 },
+  { type: "cast", line: "Quán nhỏ, trả lời nhanh", url: "moc.example", characters: ["be", "la"], beats: 4 }];
 fs.writeFileSync("examples/film/short.json", JSON.stringify(film));'
 film make examples/film/short.json "$out/short.mp4"
 film study "$out/short.mp4" "$out/study" | tee "$out/study.json"
-raven review "$out/short.mp4" "$out/review" | grep -q '"frames":100'
+raven review "$out/short.mp4" "$out/review" | grep -q '"frames":180'

@@ -9,6 +9,8 @@ block("decision", {
     character: "who asks",
     title: "what will happen (required)",
     note: "details, amount, who receives it",
+    message:
+      "the exact text or order that will go out, so the viewer sees what is approved",
     waiting: "words while it waits",
     options: "2 or 3 button texts, first is the main one (required)",
     choose: "index of the choice, default 0",
@@ -16,7 +18,7 @@ block("decision", {
     then: "up to 3 results that follow",
   },
   build(el, s, film) {
-    el.innerHTML = `<div class="light"></div><canvas class="dust" width="1920" height="1080"></canvas><div class="layer dim"></div><div class="wave"></div><div class="panel ask"><div class="who">${film.character(s.character)}</div><div class="pill wait">${esc(s.waiting ?? "")}</div><h2>${esc(s.title)}</h2><p>${esc(s.note ?? "")}</p><div class="opts">${s.options.map((o) => `<div class="opt">${esc(o)}</div>`).join("")}</div><div class="done"><svg viewBox="0 0 48 48"><path d="m13 25 8 8 15-18" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg>${esc(s.done)}</div></div><div class="then">${(
+    el.innerHTML = `<div class="light"></div><canvas class="dust" width="1920" height="1080"></canvas><div class="layer dim"></div><div class="wave"></div><div class="panel ask"><div class="who">${film.character(s.character)}</div><div class="pill wait">${esc(s.waiting ?? "")}</div><h2>${esc(s.title)}</h2><p>${esc(s.note ?? "")}</p>${s.message ? `<blockquote>${esc(s.message)}</blockquote>` : ""}<div class="opts">${s.options.map((o) => `<div class="opt">${esc(o)}</div>`).join("")}</div><div class="done"><svg viewBox="0 0 48 48"><path d="m13 25 8 8 15-18" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg>${esc(s.done)}</div></div><div class="then">${(
       s.then ?? []
     )
       .slice(0, 3)
@@ -25,6 +27,11 @@ block("decision", {
         "",
       )}</div><svg class="hand" viewBox="0 0 24 24"><path d="M5 3v17l4.600-4.200 3 6.600 3-1.300-3-6.500h6.300z" fill="#fff" stroke="#111" stroke-width="1.300" stroke-linejoin="round"/></svg>`;
     fit($("h2", el), 1010, 160);
+    const quote = $("blockquote", el);
+    if (quote) {
+      $(".ask", el).classList.add("tall");
+      fit(quote, 1012, 170);
+    }
     el.spots = $$(".opt", el).map((o) => spot(o, el, 0.62, 0.66));
   },
   draw(el, s, t, d, k) {
@@ -111,7 +118,7 @@ block("decision", {
       css(p, { opacity: q, transform: `translateX(${(1 - q) * 120}px)` });
     });
   },
-  css: `.ask{position:absolute;left:390px;top:215px;width:1140px;height:650px;padding:58px 64px}.ask .who{position:absolute;right:54px;top:44px;width:150px}.ask .wait{position:absolute;left:64px;top:54px;font-size:25px;padding:11px 22px;border-radius:30px}.ask .wait:empty{display:none}.ask h2{margin-top:92px;font-size:74px;line-height:1.08;letter-spacing:-.045em;max-width:850px;display:inline-block}.ask p{font-size:36px;color:#b9bdb1;margin-top:22px;letter-spacing:-.02em}.opts{position:absolute;left:64px;right:64px;bottom:58px;display:flex;gap:18px}.opt{flex:1 1 auto;text-align:center;padding:30px 24px;border-radius:26px;font-size:32px;font-weight:700;letter-spacing:-.025em;background:#2a2e27;white-space:nowrap}.opt:first-child{background:var(--accent-soft);color:var(--on-accent)}.done{position:absolute;left:64px;right:64px;bottom:58px;height:100px;border-radius:26px;background:var(--accent-soft);color:var(--on-accent);font-size:40px;font-weight:800;letter-spacing:-.03em;display:flex;align-items:center;justify-content:center;gap:18px}.done svg{width:54px}.done path{stroke-dasharray:1}.hand{position:absolute;width:74px;height:74px;filter:drop-shadow(0 8px 14px #0009)}.wave{position:absolute;width:90px;height:90px;border-radius:50%;border:5px solid var(--accent-soft)}.then{position:absolute;left:1210px;top:330px;width:590px;display:flex;flex-direction:column;gap:24px}.then .panel{padding:32px 36px;font-size:36px;font-weight:700;letter-spacing:-.025em;line-height:1.2}`,
+  css: `.ask.tall{top:120px;height:840px}.ask blockquote{margin-top:26px;padding:26px 32px;border-radius:26px 26px 26px 8px;background:#2a2e27;font-size:36px;line-height:1.35;letter-spacing:-.02em}.ask{position:absolute;left:390px;top:215px;width:1140px;height:650px;padding:58px 64px}.ask .who{position:absolute;right:54px;top:44px;width:150px}.ask .wait{position:absolute;left:64px;top:54px;font-size:25px;padding:11px 22px;border-radius:30px}.ask .wait:empty{display:none}.ask h2{margin-top:92px;font-size:74px;line-height:1.08;letter-spacing:-.045em;max-width:850px;display:inline-block}.ask p{font-size:36px;color:#b9bdb1;margin-top:22px;letter-spacing:-.02em}.opts{position:absolute;left:64px;right:64px;bottom:58px;display:flex;gap:18px}.opt{flex:1 1 auto;text-align:center;padding:30px 24px;border-radius:26px;font-size:32px;font-weight:700;letter-spacing:-.025em;background:#2a2e27;white-space:nowrap}.opt:first-child{background:var(--accent-soft);color:var(--on-accent)}.done{position:absolute;left:64px;right:64px;bottom:58px;height:100px;border-radius:26px;background:var(--accent-soft);color:var(--on-accent);font-size:40px;font-weight:800;letter-spacing:-.03em;display:flex;align-items:center;justify-content:center;gap:18px}.done svg{width:54px}.done path{stroke-dasharray:1}.hand{position:absolute;width:74px;height:74px;filter:drop-shadow(0 8px 14px #0009)}.wave{position:absolute;width:90px;height:90px;border-radius:50%;border:5px solid var(--accent-soft)}.then{position:absolute;left:1210px;top:330px;width:590px;display:flex;flex-direction:column;gap:24px}.then .panel{padding:32px 36px;font-size:36px;font-weight:700;letter-spacing:-.025em;line-height:1.2}`,
   exit: ".done svg",
   cues: (s, d) => [
     ["hush", 0, d * 0.64],

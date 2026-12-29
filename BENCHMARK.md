@@ -239,3 +239,17 @@ Five models received a reference film, a product fact sheet, brand files, a brie
 | GPT-6 Luna | 37 | 19 | 15.6 | 32.0 |
 
 `film study` reports the last two columns for any draft. They are warnings: a held approval card or closing title can be still on purpose. Full HD exports with motion blur took 3 to 7 minutes on two free CPUs.
+
+## The same story from a script
+
+Three models that scored lowest when they drew a film themselves wrote a script for the same story instead. One reviewer model scored old and new films together without knowing which was which, out of 90. Sound was measured, not heard.
+
+| Model | Drew the film | Wrote a script |
+|---|---:|---:|
+| Claude Haiku 5.5 | 33 | 61 |
+| GPT-6 Luna | 31 | 60 |
+| GPT-6.1 Terra | 50 | 56 |
+
+In the same round the best hand-drawn film (Gemini Neon) scored 71 and the reference 82. Scores differ a few points between rounds. The reviewer noticed that the three scripted films look alike. Light now varies with the script, there is a second closing scene, and an approval can show the exact message; these changes came after the scores.
+
+A 36.7 s film at 1080p30 with motion blur took 4 min 8 s on two CPUs without a GPU, down from 7 min 42 s for the first version of the same script.

@@ -50,6 +50,8 @@ See `examples/film/script.json` for a complete one.
 - Tell one story with one person and one task from start to finish. The same order, name or number returns in later scenes, and the arithmetic is right.
 - Hook with the viewer's own problem in their own words, not with the product name.
 - One idea a line. Titles up to 6 words, rows up to 5, results up to 6. Say it the way a person would say it aloud, in the viewer's language with correct accents.
+- Close with `end` (phone over a horizon) or `cast` (the characters, large). Pick the one that fits the story.
+- In `decision`, give `message`: people trust an approval when they can read what goes out.
 - `tour` shows several helpers handing work on. `decision` is the moment of tension: use it once, late, for something that matters.
 - Change `look` between neighbours. Dark after bright after paper keeps the eye awake.
 - The last line promises one thing. The address stands alone.

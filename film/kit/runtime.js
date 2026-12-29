@@ -41,11 +41,11 @@ function lch(l, c, h, a = 1) {
   return `oklch(${l.toFixed(3)} ${c.toFixed(3)} ${h.toFixed(1)} / ${a})`;
 }
 /** Light and colour of a scene, built from the brand hue so scenes differ but belong together. */
-function look(name, hue) {
+function look(name, hue, seed = 0) {
   const set = {
     brand: { h: hue, dark: true },
-    cool: { h: 225, dark: true },
-    warm: { h: 58, dark: true },
+    cool: { h: 195 + 55 * seed, dark: true },
+    warm: { h: 40 + 36 * seed, dark: true },
     bright: { h: hue, dark: false },
     paper: { h: hue, dark: false },
   }[name];
@@ -57,28 +57,32 @@ function look(name, hue) {
       soft: lch(0.45, 0.03, h),
       h,
       paper: true,
+      flip: seed < 0.5,
     };
   return {
     dark: set.dark,
     ink: set.dark ? lch(0.97, 0.012, h) : lch(0.2, 0.03, h),
     soft: set.dark ? lch(0.85, 0.03, h) : lch(0.35, 0.04, h),
     h,
+    flip: seed < 0.5,
   };
 }
 /** An off-centre lamp, a rim glow and a floor. Never one flat circle. */
 function light(el, k, t, d, { x = 1290, y = 300 } = {}) {
   // Slow light in steps of a tenth of a second lets Chrome reuse the painted layer.
   t = Math.round(t * 10) / 10;
-  const px = x + 90 * (t / d);
+  // Each film is lit from its own side.
+  const side = (v) => (k.flip ? 100 - v : v);
+  const px = k.flip ? 1920 - x - 90 * (t / d) : x + 90 * (t / d);
   const py = y + 50 * (t / d);
   const { h } = k;
   if (k.paper) {
     const warm = 1 - ramp(t, 0, Math.min(1.8, d), ease.soft);
-    el.style.background = `radial-gradient(circle at ${mix(50, 34, warm)}% ${mix(46, 24, warm)}%, ${lch(0.995, 0.006, h)} 0, ${lch(0.975, 0.014, h)} ${mix(38, 44, warm)}%, ${lch(mix(0.85, 0.89, warm), mix(0.022, 0.09, warm), h)} 118%)`;
+    el.style.background = `radial-gradient(circle at ${side(mix(50, 34, warm))}% ${mix(46, 24, warm)}%, ${lch(0.995, 0.006, h)} 0, ${lch(0.975, 0.014, h)} ${mix(38, 44, warm)}%, ${lch(mix(0.85, 0.89, warm), mix(0.022, 0.09, warm), h)} 118%)`;
   } else if (!k.dark) {
-    el.style.background = `radial-gradient(ellipse 1500px 460px at 62% 112%, ${lch(0.42, 0.075, h)} 0, transparent 100%), radial-gradient(circle at 28% 22%, ${lch(0.97, 0.05, h)} 0, ${lch(0.83, 0.13, h)} 34%, ${lch(0.6, 0.12, h)} 70%, ${lch(0.44, 0.08, h)} 100%)`;
+    el.style.background = `radial-gradient(ellipse 1500px 460px at ${side(62)}% 112%, ${lch(0.42, 0.075, h)} 0, transparent 100%), radial-gradient(circle at ${side(28)}% 22%, ${lch(0.97, 0.05, h)} 0, ${lch(0.83, 0.13, h)} 34%, ${lch(0.6, 0.12, h)} 70%, ${lch(0.44, 0.08, h)} 100%)`;
   } else {
-    el.style.background = `radial-gradient(ellipse 620px 720px at ${px}px ${py}px, ${lch(0.975, 0.05, h)} 0, ${lch(0.76, 0.14, h, 0.8)} 44%, transparent 100%), radial-gradient(ellipse 1560px 940px at ${px - 430}px ${py + 220}px, ${lch(0.52, 0.11, h, 0.7)} 0, transparent 100%), radial-gradient(ellipse 1500px 420px at 66% 108%, ${lch(0.82, 0.14, h, 0.33)} 0, transparent 100%), linear-gradient(${112 + t * 2}deg, ${lch(0.17, 0.03, h)}, ${lch(0.25, 0.05, h)} 58%, ${lch(0.13, 0.02, h)})`;
+    el.style.background = `radial-gradient(ellipse 620px 720px at ${px}px ${py}px, ${lch(0.975, 0.05, h)} 0, ${lch(0.76, 0.14, h, 0.8)} 44%, transparent 100%), radial-gradient(ellipse 1560px 940px at ${px + (k.flip ? 430 : -430)}px ${py + 220}px, ${lch(0.52, 0.11, h, 0.7)} 0, transparent 100%), radial-gradient(ellipse 1500px 420px at ${side(66)}% 108%, ${lch(0.82, 0.14, h, 0.33)} 0, transparent 100%), linear-gradient(${112 + t * 2}deg, ${lch(0.17, 0.03, h)}, ${lch(0.25, 0.05, h)} 58%, ${lch(0.13, 0.02, h)})`;
   }
 }
 /** Out-of-focus dust in front of the light. */

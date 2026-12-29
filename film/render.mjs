@@ -460,9 +460,12 @@ try {
         made.frames !== count ||
         made.size[0] !== width * scale ||
         made.size[1] !== height * scale ||
-        (audio && !(Math.abs(made.audio_seconds - count / fps) < 1 / fps))
+        (audio && // AAC adds a short lead-in.
+          !(Math.abs(made.audio_seconds - count / fps) < 0.07))
       )
-        throw Error("Incomplete export");
+        throw Error(
+          `Incomplete export: expected ${count} frames, got ${JSON.stringify(made)}`,
+        );
       linkSync(temp, out);
       console.log(
         JSON.stringify({

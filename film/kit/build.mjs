@@ -157,8 +157,8 @@ export function check(film, base) {
     warnings.push(
       "open with rush or title: the first two seconds decide whether people stay",
     );
-  if (film.scenes.at(-1).type !== "end")
-    warnings.push("finish with an end scene");
+  if (!["end", "cast"].includes(film.scenes.at(-1).type))
+    warnings.push("finish with an end or cast scene");
   looks.forEach((l, i) => {
     if (i > 1 && l === looks[i - 1] && l === looks[i - 2])
       warnings.push(
@@ -244,7 +244,7 @@ export function build(scriptFile, out, ff) {
               s.type === "decision" ||
               before.type === "tour"
             ? "iris"
-            : s.type === "end" && shape && film.brand.mark
+            : ["end", "cast"].includes(s.type) && shape && film.brand.mark
               ? "shape"
               : "cut";
     for (const k of ["footage", "fill"]) {
@@ -291,6 +291,14 @@ export function build(scriptFile, out, ff) {
   const script = {
     brand: { name: film.brand.name },
     hue,
+    // Different scripts get different light, the same script always the same.
+    seed:
+      ([...JSON.stringify(film.scenes)].reduce(
+        (a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) | 0,
+        7,
+      ) >>>
+        0) /
+      2 ** 32,
     duration,
     scenes,
     logo,
