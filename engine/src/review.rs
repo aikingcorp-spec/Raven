@@ -91,7 +91,7 @@ pub fn review(ffmpeg: &Ffmpeg, video: &Path, dir: &Path, window: u32) -> Result<
         .or_else(|e| input(format!("{}: {e}", video.display())))?;
     let [w, h] = ffmpeg
         .probe(&video)?
-        .1
+        .size
         .ok_or(Error::Input("no picture to review".into()))?;
     let fit = 320.0 / w.max(h) as f64;
     let [cw, ch] = [w, h].map(|v| ((v as f64 * fit / 2.0).round() as u32 * 2).max(2));

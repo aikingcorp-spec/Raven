@@ -1,3 +1,5 @@
+mod analyze;
+mod blend;
 mod cache;
 mod error;
 mod job;
@@ -21,6 +23,7 @@ const HELP: &str = "raven: segment-cached video editing on FFmpeg
 
   raven render JOB.json OUT.mp4   render a job, reusing unchanged segments
   raven check JOB.json            validate a job and show what would be encoded
+  raven analyze VIDEO             detect wipes, cuts and graphic changes
   raven review VIDEO.mp4 NEW_DIR  labelled contact sheets of the busiest frames
   raven probe FILE                duration and picture size
   raven doctor                    check FFmpeg, cache, CPU and memory
@@ -486,6 +489,7 @@ fn go() -> Result<Value> {
     match (name, &words[words.len().min(1)..]) {
         ("render", [job, out]) => render(&o, job, out),
         ("check", [job]) => check(&o, job),
+        ("analyze", [video]) => analyze::analyze(&Ffmpeg::find(o.ffmpeg.clone())?, video),
         ("review", [video, dir]) => {
             review::review(&Ffmpeg::find(o.ffmpeg.clone())?, video, dir, o.window)
         }
@@ -493,8 +497,21 @@ fn go() -> Result<Value> {
             let file = file
                 .canonicalize()
                 .or_else(|e| input(format!("{}: {e}", file.display())))?;
-            let (seconds, size) = Ffmpeg::find(o.ffmpeg.clone())?.probe(&file)?;
-            Ok(json!({"seconds": seconds, "size": size}))
+            let probe = Ffmpeg::find(o.ffmpeg.clone())?.probe(&file)?;
+            let mut result = json!({"seconds": probe.seconds, "size": probe.size});
+            // Exact counts come from the MP4 header.
+            if let Ok(info) = mp4::read(&file) {
+                result["frames"] = json!(info.frames);
+                result["audio_seconds"] = json!(info.audio_seconds);
+            }
+            Ok(result)
+        }
+        ("blend", []) => {
+            blend::blend(
+                std::io::stdin().lock(),
+                std::io::BufWriter::with_capacity(1 << 20, std::io::stdout().lock()),
+            )?;
+            std::process::exit(0);
         }
         ("doctor", []) => doctor(&o),
         ("gc", []) => match Cache::open(o.cache)?.clean(o.cache_max)? {

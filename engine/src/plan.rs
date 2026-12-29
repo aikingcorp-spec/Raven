@@ -191,8 +191,9 @@ impl Planner<'_> {
     fn source(&self, path: &Path) -> Result<Source> {
         let digest = self.cache.source(path)?;
         let facts = self.cache.remember(&format!("probe|{digest}"), || {
-            let (seconds, size) = self.ffmpeg.probe(path)?;
-            serde_json::to_string(&(seconds, size)).map_err(|e| Error::Render(e.to_string()))
+            let probe = self.ffmpeg.probe(path)?;
+            serde_json::to_string(&(probe.seconds, probe.size))
+                .map_err(|e| Error::Render(e.to_string()))
         })?;
         let (seconds, size): (Option<f64>, Option<[u32; 2]>) =
             serde_json::from_str(&facts).map_err(|e| Error::Render(e.to_string()))?;

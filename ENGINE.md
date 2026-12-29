@@ -19,7 +19,7 @@ Use trusted projects only. HTML executes code and can fetch external assets. Thi
 ## What to reuse
 
 - [HyperFrames](https://github.com/heygen-com/hyperframes/tree/805304e79d619f880949bf9d41e0eb5991dd93bf) owns HTML timing, capture, audio and encoding. Keep the CLI boundary. The source snapshot has 9 examples, 213 blocks and 239 components. Review assets and fonts separately before redistributing. Use its launch and vertical guides to design the next two fixtures.
-- Keep FFmpeg for cuts and muxing. Preserve Raven's existing motion analysis. Try [Vork](https://github.com/voyager-so/vork) sessions for repeated GPU previews and [Bloodshot](https://github.com/anomalyco/bloodshot) for compositing. Test [Bob](https://github.com/Bndrwe/bob) with one animated GLB before making any Rattle build a dependency.
+- Use FFmpeg for decoding and muxing. Run `raven analyze result.mp4` on the final export to check transition and cut frames against the source timeline.
 - Start a maintained fork only for a measured limitation that configuration or an upstream patch cannot solve. Record the base SHA, licenses, patch delta, parity test and rebase owner. Keep each upstream independent.
 
 ## Product and model evaluation

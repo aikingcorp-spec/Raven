@@ -5,7 +5,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 dir=examples/interview
 node "$dir/edit.mjs" "$dir/Sarah_Jones.mp4" "$dir/ISS_Airglow.mp4" "$work/render.mp4"
-build/rav analyze "$work/render.mp4" "$work/timeline.json"
+"${RAVEN:-raven}" analyze "$work/render.mp4" >"$work/timeline.json"
 ffprobe -v error -show_entries stream=codec_type,duration -of json "$work/render.mp4" > "$work/streams.json"
 node - "$work" <<'JS'
 const assert = require('node:assert/strict');
