@@ -13,7 +13,7 @@ description: Edit video files into a finished MP4 with the raven command line to
 2. Write `job.json`. Run `raven check job.json` and fix what it reports.
 3. `raven render job.json draft.mp4 --preview --force`
 4. `raven review draft.mp4 NEW_DIR` and look at every sheet. The number on each picture is its frame. Divide by fps for seconds. Check that text is readable, inside the frame and off faces, that cuts land where you meant, and that no shot is empty or repeated by accident.
-5. Fix the job and repeat 3 and 4. Then `raven render job.json final.mp4`. Add `--max-bytes 9M` when the file goes to a chat with a size limit.
+5. Fix the job and repeat 3 and 4. Then `raven render job.json final.mp4`. If sending the file fails because it is too large, render again with `--max-bytes` a little under the stated limit, such as `48M`.
 
 stdout is one JSON result. Exit 2 means the job is wrong and the message names the field. Exit 3 is a missing program, 4 a memory, disk or size limit, 5 a failed render.
 
