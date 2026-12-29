@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Raven motion check</title>
+<style>
+body { margin:0; background:#101525 }
+main { width:640px; height:360px; display:grid; place-items:center; color:#a6ffcb; font:bold 72px sans-serif }
+</style>
+<script src="gsap.min.js"></script>
+</head>
+<body>
+<main data-composition-id="main" data-width="640" data-height="360" data-start="0" data-duration="2">
+  <div id="title">RAVEN</div>
+</main>
+<script>
+window.__timelines = { main: gsap.timeline({paused:true})
+  .fromTo("#title", {x:-120}, {x:120, duration:2, ease:"none"}) };
+</script>
+</body>
+</html>

@@ -70,3 +70,7 @@ bash tests/compare.sh VNBot-Brand-Motion.mp4
 The comparison requires both build/rav and build-blood/rav. It alternates execution order and checks the complete JSON and encoded MP4 byte for byte in each round. The reference video is external. For a self-contained input, generate one with the ffmpeg command from tests/smoke.sh and use the 30 fps file as the argument.
 
 The experimental Linux build uses Blood for plane sampling, column statistics and solid rectangle fills on decoded YUV buffers, through a generated C header and a shared library. Frames stay in process. Column samples are copied to small work buffers. C++ handles timeline logic, cut and wipe inference, CLI, JSON and codec coordination. FFmpeg handles codecs and muxing. The selftest exercises generic C++ detection logic. The end-to-end comparison specifically exercises the Blood code path. No Rattle toolchain is required. This is a research build for trusted test inputs.
+
+## Optional HyperFrames experiment
+
+Run trusted local HTML compositions through the upstream CLI. See [setup, measurements and integration plan](ENGINE.md). The existing C++ build is unchanged.
