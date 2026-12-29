@@ -147,3 +147,9 @@ remain noisy and are not scored as recovered objects.
 | Captioned interviews | Timed ASS captions and B-roll over original audio | Automatic transcription and speaker tracking |
 | Agent-authored graphics | Local 16:9 comparison and style checks | General creative preference across briefs |
 | Registry, slideshows, Figma and 3D | No parity claim | Import, editing and export tests |
+
+Before the frame scan, motion-check reports inline SVG fragment references
+that resolve to zero or multiple elements in the page. The check covers local
+href links and url fragments in attributes. When instantiating a mascot more
+than once, prefix IDs and their references together. External stylesheets,
+computed CSS references and IDs created after the scan are outside this check.

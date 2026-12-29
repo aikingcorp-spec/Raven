@@ -18,6 +18,25 @@ try {
     const tl = window.__timelines[root.dataset.compositionId];
     const frames = Math.round(Number(root.dataset.duration) * fps);
     if (!tl || !(frames > 0)) throw Error("Missing timeline or duration");
+    // Repeated inline icons share the page's fragment namespace.
+    const ids = new Map();
+    for (const node of document.querySelectorAll("[id]")) {
+      ids.set(node.id, (ids.get(node.id) ?? 0) + 1);
+    }
+    const fragments = new Map();
+    for (const el of root.querySelectorAll("svg, svg *")) {
+      for (const { localName, value } of el.attributes) {
+        const refs = [
+          ...value.matchAll(/url\(\s*["']?#([^"')\s]+)["']?\s*\)/g),
+        ].map((m) => m[1]);
+        if (localName === "href" && value.startsWith("#"))
+          refs.push(value.slice(1));
+        for (const ref of refs) {
+          const count = ids.get(ref) ?? 0;
+          if (count !== 1) fragments.set(ref, count);
+        }
+      }
+    }
     const flags = new Map();
     for (let i = 0; i < frames; i++) {
       tl.seek(i / fps, true);
@@ -50,10 +69,15 @@ try {
         flags.set(key, entry);
       }
     }
-    return { frames, flags: [...flags.values()] };
+    return {
+      frames,
+      flags: [...flags.values()],
+      invalidSvgTargets: Object.fromEntries(fragments),
+    };
   }, fps);
   console.log(JSON.stringify(report, null, 2));
-  if (report.flags.length) process.exitCode = 1;
+  if (report.flags.length || Object.keys(report.invalidSvgTargets).length)
+    process.exitCode = 1;
 } finally {
   await browser.close();
 }
