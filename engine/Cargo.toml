@@ -17,6 +17,7 @@ resvg = { version = "0.51", default-features = false, features = ["text", "fontd
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 signal-hook = { version = "0.3", default-features = false, features = ["iterator"] }
+zune-jpeg = { version = "0.5", default-features = false, features = ["std", "x86", "neon"] }
 
 [profile.release]
 lto = "thin"

@@ -2,7 +2,7 @@ import { parseArgs } from "node:util";
 import { createHash } from "node:crypto";
 import { fingerprint, saveFrame } from "./cache.mjs";
 import puppeteer from "puppeteer-core";
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { availableParallelism } from "node:os";
 import {
@@ -46,19 +46,20 @@ if (
     "Usage: node render.mjs [--review] [--cache DIR] [--patch edit.json] index.html NEW.mp4 [sound.wav] or --inspect index.html NEW_DIR frames.tsv",
   );
 const start = performance.now();
-// Frame control only works in Headless Shell. Other builds wait forever for a frame.
-const shell = /headless[-_]shell/.test(
-  process.env.PUPPETEER_EXECUTABLE_PATH ?? "",
-);
+// Headless Shell draws one frame per request. Other builds draw more than they need and
+// would wait forever with these switches.
+const chrome = process.env.PUPPETEER_EXECUTABLE_PATH ?? "";
+const shell = /headless[-_]shell/.test(chrome);
+const raven = process.env.RAVEN ?? "raven";
 const launch = () =>
   puppeteer.launch({
     executablePath: process.env.PUPPETEER_EXECUTABLE_PATH,
-    pipe: !review,
+    pipe: true,
     // A healthy frame takes under a few seconds.
     protocolTimeout: 30_000,
     args: [
       "--force-color-profile=srgb",
-      ...(review && shell
+      ...(shell
         ? [
             "--enable-begin-frame-control",
             "--run-all-compositor-stages-before-draw",
@@ -106,14 +107,19 @@ async function open(browser) {
     session: await page.createCDPSession(),
   };
 }
-// A single Chrome leaves half of a two-core host idle. Cached and patched frames
-// depend on paint order, so they stay on one page.
-const pair =
-  !cache &&
-  !patch &&
-  !inspect &&
-  availableParallelism() > 1 &&
-  process.availableMemory() > 2 ** 30;
+// One Chrome uses little more than one CPU. Cached and patched frames depend on paint
+// order, so they stay on one page.
+const pages =
+  cache || patch || inspect
+    ? 1
+    : Math.max(
+        1,
+        Math.min(
+          4,
+          availableParallelism(),
+          Math.floor(process.availableMemory() / 2 ** 29) - 1,
+        ),
+      );
 const browsers = [];
 try {
   browsers.push(await launch());
@@ -125,7 +131,11 @@ try {
   const shutter = review || inspect ? [] : main.facts.shutter;
   if (shutter.length && (cache || patch))
     throw Error("Motion blur does not work with a frame cache");
-  const slices = Math.max(1, ...shutter.map(([, , n]) => n));
+  // JPEG at full quality is much faster to capture than PNG. raven decodes and averages it.
+  const hasRaven = spawnSync(raven, ["--version"]).status === 0;
+  if (shutter.length && !hasRaven)
+    throw Error("Motion blur needs raven; put it on PATH or set RAVEN");
+  const blending = hasRaven && !review && !inspect && !cache && !patch;
   const window = (t) => shutter.find(([a, b]) => t >= a && t < b);
   if (
     width !== 1920 ||
@@ -192,10 +202,14 @@ try {
     });
   const missing = files?.map((file) => !existsSync(file));
   let warmups = 0;
-  let beginFrame = review && shell;
+  let beginFrame = shell;
   let seekMs = 0,
     captureMs = 0;
-  const screenshot = { format: "png", optimizeForSpeed: true };
+  const screenshot = {
+    format: blending ? "jpeg" : "png",
+    ...(blending ? { quality: 100 } : {}),
+    optimizeForSpeed: true,
+  };
   async function capture(session) {
     if (beginFrame) {
       try {
@@ -282,29 +296,42 @@ try {
     }
     return out;
   }
-  async function* sliced(source) {
-    for await (const shots of source)
-      for (let i = 0; i < slices; i++) yield shots[i % shots.length];
+  async function* flat(source) {
+    for await (const [shot] of source) yield shot;
   }
-  async function* singleFrames() {
-    for (let frame = 0; frame < count; frame++) {
-      yield await slice(main, frame);
-      if (errors.length) throw Error(errors.join("\n"));
+  /** Groups of pictures for `raven blend`: a count, then each length and JPEG. */
+  async function* grouped(source) {
+    const number = (n) => {
+      const b = Buffer.alloc(4);
+      b.writeUInt32LE(n);
+      return b;
+    };
+    for await (const shots of source) {
+      yield number(shots.length);
+      for (const shot of shots) {
+        yield number(shot.length);
+        yield shot;
+      }
     }
   }
-  /** Two pages take turns. A short queue keeps the frames in order. */
-  async function* pairedFrames() {
-    browsers.push(await launch());
-    const lanes = [main, await open(browsers[1])];
+  /** Pages take turns. A short queue keeps the frames in order. */
+  async function* pagedFrames() {
+    const lanes = [main];
+    while (lanes.length < pages) {
+      browsers.push(await launch());
+      lanes.push(await open(browsers.at(-1)));
+    }
     const turns = lanes.map(() => Promise.resolve());
     const queue = [];
     for (let frame = 0; frame < count; frame++) {
-      const shot = turns[frame % 2].then(() => slice(lanes[frame % 2], frame));
+      const shot = turns[frame % pages].then(() =>
+        slice(lanes[frame % pages], frame),
+      );
       // The consumer reports a failure when it reaches this frame.
       shot.catch(() => {});
-      turns[frame % 2] = shot;
+      turns[frame % pages] = shot;
       queue.push(shot);
-      if (queue.length === 4) yield await queue.shift();
+      if (queue.length === pages * 2) yield await queue.shift();
       if (errors.length) throw Error(errors.join("\n"));
     }
     for (const shot of queue) yield await shot;
@@ -347,17 +374,26 @@ try {
     const dir = mkdtempSync(join(dirname(resolve(out)), ".rav-"));
     try {
       const temp = join(dir, "video.mp4");
+      const blend = blending
+        ? spawn(raven, ["blend"], { stdio: ["pipe", "pipe", "inherit"] })
+        : null;
       const enc = spawn(
         "ffmpeg",
         [
           "-v",
           "error",
-          "-f",
-          "image2pipe",
+          ...(blend
+            ? [
+                "-f",
+                "rawvideo",
+                "-pix_fmt",
+                "rgb24",
+                "-s",
+                width + "x" + height,
+              ]
+            : ["-f", "image2pipe", "-c:v", "png"]),
           "-framerate",
-          String(fps * slices),
-          "-c:v",
-          "png",
+          String(fps),
           "-i",
           "pipe:0",
           ...(audio
@@ -376,14 +412,6 @@ try {
                 "192k",
               ]
             : ["-an"]),
-          ...(slices > 1
-            ? [
-                "-vf",
-                `tmix=frames=${slices},select='eq(mod(n,${slices}),${slices - 1})',setpts=N/(${fps}*TB)`,
-                "-r",
-                String(fps),
-              ]
-            : []),
           "-t",
           String(count / fps),
           "-c:v",
@@ -392,35 +420,39 @@ try {
           review ? "veryfast" : "ultrafast",
           "-crf",
           review ? "15" : "13",
-          "-pix_fmt",
-          "yuv420p",
+          "-vf",
+          "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p",
+          ...["-colorspace", "-color_primaries", "-color_trc"].flatMap((k) => [
+            k,
+            "bt709",
+          ]),
           "-movflags",
           "+faststart",
           temp,
         ],
-        { stdio: ["pipe", "ignore", "inherit"] },
+        { stdio: [blend?.stdout ?? "pipe", "ignore", "inherit"] },
       );
+      // The encoder now holds the other end.
+      blend?.stdout.destroy();
       const done = once(enc, "close");
       try {
         const [[code]] = await Promise.all([
           done,
           pipeline(
             Readable.from(
-              pair
-                ? sliced(pairedFrames())
-                : shutter.length
-                  ? sliced(singleFrames())
+              blend
+                ? grouped(pagedFrames())
+                : !cache && !patch
+                  ? flat(pagedFrames())
                   : frames(),
-              {
-                highWaterMark: 1,
-              },
+              { highWaterMark: 1 },
             ),
-            enc.stdin,
+            (blend ?? enc).stdin,
           ),
         ]);
         if (code !== 0) throw Error("Encoder failed");
       } finally {
-        if (enc.exitCode === null) enc.kill();
+        for (const p of [blend, enc]) if (p?.exitCode === null) p.kill();
       }
       const { streams } = JSON.parse(
         execFileSync("ffprobe", [

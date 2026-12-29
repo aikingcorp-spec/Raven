@@ -438,6 +438,7 @@ dependencies = [
  "serde",
  "serde_json",
  "signal-hook",
+ "zune-jpeg",
 ]
 
 [[package]]

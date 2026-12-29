@@ -1,3 +1,4 @@
+mod blend;
 mod cache;
 mod error;
 mod job;
@@ -495,6 +496,13 @@ fn go() -> Result<Value> {
                 .or_else(|e| input(format!("{}: {e}", file.display())))?;
             let (seconds, size) = Ffmpeg::find(o.ffmpeg.clone())?.probe(&file)?;
             Ok(json!({"seconds": seconds, "size": size}))
+        }
+        ("blend", []) => {
+            blend::blend(
+                std::io::stdin().lock(),
+                std::io::BufWriter::with_capacity(1 << 20, std::io::stdout().lock()),
+            )?;
+            std::process::exit(0);
         }
         ("doctor", []) => doctor(&o),
         ("gc", []) => match Cache::open(o.cache)?.clean(o.cache_max)? {
