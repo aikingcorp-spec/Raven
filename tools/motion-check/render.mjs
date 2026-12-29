@@ -47,6 +47,7 @@ if (
 const start = performance.now();
 const browser = await puppeteer.launch({
   executablePath: process.env.PUPPETEER_EXECUTABLE_PATH,
+  pipe: !review,
   args: [
     "--force-color-profile=srgb",
     ...(review
