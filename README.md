@@ -1,5 +1,12 @@
 # Raven
 
+Two tools share this repository.
+
+- [engine/](engine/README.md) edits real footage from a JSON job: cuts, speed, transitions, titles, sound and draft review. Start here. [plugin/](plugin/plugin.json) teaches a chat assistant to use it.
+- `rav`, described below, recovers editable motion from finished videos.
+
+## Motion recovery
+
 Linux-first experiment in recovering editable motion from finished videos. One C++20 CLI links FFmpeg directly. It samples decoded YUV planes to infer solid horizontal wipes and isolated luminance cuts, serializes the animation, and paints measured keyframes or animated rectangles into a target video. CPU only. No browser, Python runtime, model server or intermediate PNG sequence.
 
 ## Build and test

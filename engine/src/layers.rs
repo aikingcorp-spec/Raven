@@ -113,6 +113,25 @@ impl Type<'_> {
         }
         Ok(lines)
     }
+
+    /// Narrows the block while it keeps the same number of lines, so no word is left alone.
+    fn balance(&self, text: &str, max: f32) -> Result<Vec<String>> {
+        let mut best = self.wrap(text, max)?;
+        if best.len() == text.lines().filter(|l| !l.trim().is_empty()).count() {
+            return Ok(best);
+        }
+        let (mut low, mut high) = (max / 3.0, max);
+        for _ in 0..5 {
+            let middle = (low + high) / 2.0;
+            let lines = self.wrap(text, middle)?;
+            if lines.len() == best.len() {
+                (best, high) = (lines, middle);
+            } else {
+                low = middle;
+            }
+        }
+        Ok(best)
+    }
 }
 
 fn is_light(color: &str) -> bool {
@@ -144,7 +163,7 @@ fn text_svg(
     let main = face(1.0, weight);
     let [px, py] = layer.position.unwrap_or(place).map(|v| v as f32);
     let (cx, cy) = (px * w, py * h);
-    let mut lines = main.wrap(text, max * w)?;
+    let mut lines = main.balance(text, max * w)?;
     if lines.is_empty() {
         return input("a text layer is empty");
     }
