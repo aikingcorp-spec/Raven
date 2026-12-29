@@ -50,6 +50,12 @@ pub struct Ffmpeg {
     pub version: String,
 }
 
+pub struct Probe {
+    pub seconds: Option<f64>,
+    pub size: Option<[u32; 2]>,
+    pub fps: Option<f64>,
+}
+
 pub struct Child {
     pub inner: std::process::Child,
 }
@@ -108,8 +114,8 @@ impl Ffmpeg {
         self.spawn(&all, Stdio::null())?.finish()
     }
 
-    /// Duration in seconds and picture size, read from the FFmpeg input banner.
-    pub fn probe(&self, path: &Path) -> Result<(Option<f64>, Option<[u32; 2]>)> {
+    /// Duration, picture size and nominal frame rate, read from the FFmpeg input banner.
+    pub fn probe(&self, path: &Path) -> Result<Probe> {
         let out = std::process::Command::new(&self.path)
             .args(["-hide_banner", "-nostdin", "-protocol_whitelist", "file"])
             .arg("-i")
@@ -127,22 +133,35 @@ impl Ffmpeg {
                 }
                 Some(total)
             });
-        let size = text
+        let video = text
             .lines()
-            .find(|l| l.contains("Stream #") && l.contains("Video:"))
-            .and_then(|l| {
-                l.split([' ', ',']).find_map(|word| {
-                    let (w, h) = word.split_once('x')?;
-                    Some([w.parse().ok()?, h.parse().ok()?]).filter(|[w, _]| *w > 0)
-                })
-            });
+            .find(|l| l.contains("Stream #") && l.contains("Video:"));
+        let fps = video.and_then(|line| {
+            let rate = line.split_once(" tbr")?.0.split_whitespace().last()?;
+            match rate {
+                "23.98" => Some(24000.0 / 1001.0),
+                "29.97" => Some(30000.0 / 1001.0),
+                "59.94" => Some(60000.0 / 1001.0),
+                _ => rate.parse().ok(),
+            }
+        });
+        let size = video.and_then(|l| {
+            l.split([' ', ',']).find_map(|word| {
+                let (w, h) = word.split_once('x')?;
+                Some([w.parse().ok()?, h.parse().ok()?]).filter(|[w, _]| *w > 0)
+            })
+        });
         if duration.is_none() && size.is_none() {
             return Err(Error::Input(format!(
                 "{} is not readable media",
                 path.display()
             )));
         }
-        Ok((duration, size))
+        Ok(Probe {
+            seconds: duration,
+            size,
+            fps,
+        })
     }
 }
 

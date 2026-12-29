@@ -17,6 +17,11 @@ fails() {
 }
 render() { "$raven" render "$@" 2>/dev/null; }
 
+ff -f lavfi -i color=black:s=64x64:r=10:d=1 -f lavfi -i color=white:s=64x64:r=10:d=1 \
+  -filter_complex "overlay=enable='gte(n,5)'" -c:v libx264 cut.mp4
+analysis=$("$raven" analyze cut.mp4)
+[[ $(get frames <<<"$analysis") == 10 && $analysis == *'"cut_candidates":[5]'* ]]
+
 ff -f lavfi -i testsrc2=s=640x360:r=30:d=12 -f lavfi -i sine=440:d=12 -c:v libx264 -preset ultrafast -c:a aac a.mp4
 ff -f lavfi -i mandelbrot=s=480x640:r=25 -t 6 -c:v libx264 -preset ultrafast b.mp4
 echo '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><circle cx="20" cy="20" r="18" fill="#0a7"/></svg>' >logo.svg
