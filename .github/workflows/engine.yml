@@ -1,6 +1,7 @@
 name: engine
 on:
   push:
+    branches: [main]
     paths: [engine/**, .github/workflows/engine.yml]
   pull_request:
     paths: [engine/**, .github/workflows/engine.yml]
@@ -62,8 +63,6 @@ jobs:
           name: raven-linux-${{ matrix.arch }}
           path: bundle/raven-linux-${{ matrix.arch }}.tar.gz
   macos:
-    # Hosted macOS runners queue for minutes, so branch pushes skip them.
-    if: github.event_name != 'push' || github.ref == 'refs/heads/main'
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5

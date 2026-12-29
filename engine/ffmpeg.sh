@@ -3,6 +3,7 @@
 # Run on Alpine with build-base bash nasm curl xz git linux-headers: bash ffmpeg.sh OUT_DIR
 set -euo pipefail
 version=9.1
+sha256=1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433
 x264=b35605ace3ddf7c1a5d67a2eb553f034aef41d55
 here=$(realpath "$(dirname "$0")/src")
 out=$(realpath "$1")
@@ -15,7 +16,9 @@ git checkout -q FETCH_HEAD
 ./configure --prefix="$work/lib" --enable-static --disable-cli --enable-pic --bit-depth=8
 make -j"$(nproc)" install
 cd ..
-curl -sSfL https://ffmpeg.org/releases/ffmpeg-$version.tar.xz | tar xJ
+curl -sSfL --retry 5 --retry-all-errors -o ffmpeg.tar.xz "https://ffmpeg.org/releases/ffmpeg-$version.tar.xz"
+echo "$sha256  ffmpeg.tar.xz" | sha256sum -c -
+tar xJf ffmpeg.tar.xz
 cd ffmpeg-$version
 filters=$(paste -sd, "$here/filters.txt")
 PKG_CONFIG_PATH="$work/lib/lib/pkgconfig" ./configure \
