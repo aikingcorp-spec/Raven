@@ -4,6 +4,7 @@ import { fingerprint, saveFrame } from "./cache.mjs";
 import puppeteer from "puppeteer-core";
 import { execFileSync, spawn } from "node:child_process";
 import { once } from "node:events";
+import { availableParallelism } from "node:os";
 import {
   existsSync,
   linkSync,
@@ -45,53 +46,67 @@ if (
     "Usage: node render.mjs [--review] [--cache DIR] [--patch edit.json] index.html NEW.mp4 [sound.wav] or --inspect index.html NEW_DIR frames.tsv",
   );
 const start = performance.now();
-const browser = await puppeteer.launch({
-  executablePath: process.env.PUPPETEER_EXECUTABLE_PATH,
-  pipe: !review,
-  args: [
-    "--force-color-profile=srgb",
-    ...(review
-      ? [
-          "--enable-begin-frame-control",
-          "--run-all-compositor-stages-before-draw",
-        ]
-      : ["--disable-frame-rate-limit"]),
-  ],
-});
-try {
+const launch = () =>
+  puppeteer.launch({
+    executablePath: process.env.PUPPETEER_EXECUTABLE_PATH,
+    pipe: !review,
+    args: [
+      "--force-color-profile=srgb",
+      ...(review
+        ? [
+            "--enable-begin-frame-control",
+            "--run-all-compositor-stages-before-draw",
+          ]
+        : ["--disable-frame-rate-limit"]),
+    ],
+  });
+const errors = [];
+async function open(browser) {
   const page = await browser.newPage();
-  const errors = [];
   const sources = cache ? fingerprint(page) : null;
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("requestfailed", (r) => errors.push(r.url()));
   await page.setViewport({ width: 1920 * scale, height: 1080 * scale });
   await page.goto(pathToFileURL(resolve(input)).href);
-  const { fps, duration, width, height } = await page.evaluate(
-    async (factor) => {
-      await document.fonts.ready;
-      const root = document.querySelector("[data-composition-id]");
-      if (factor !== 1) {
-        root.style.transformOrigin = "0 0";
-        root.style.scale = String(factor);
-      }
-      const { compositionId, duration, width, height, fps } = root.dataset;
-      const tl = window.__timelines?.[compositionId];
-      if (!tl?.seek || !tl.paused())
-        throw Error("Expected a paused, seekable timeline");
-      // Prime time-zero setters before seeking back to the first frame.
-      tl.seek(0.000001, true);
-      window.seekRaven = (time) => {
-        tl.seek(time, true);
-      };
-      return {
-        duration: Number(duration),
-        width: Number(width),
-        height: Number(height),
-        fps: Number(fps ?? 30),
-      };
-    },
-    scale,
-  );
+  const facts = await page.evaluate(async (factor) => {
+    await document.fonts.ready;
+    const root = document.querySelector("[data-composition-id]");
+    if (factor !== 1) {
+      root.style.transformOrigin = "0 0";
+      root.style.scale = String(factor);
+    }
+    const { compositionId, duration, width, height, fps } = root.dataset;
+    const tl = window.__timelines?.[compositionId];
+    if (!tl?.seek || !tl.paused())
+      throw Error("Expected a paused, seekable timeline");
+    // Prime time-zero setters before seeking back to the first frame.
+    tl.seek(0.000001, true);
+    window.seekRaven = (time) => {
+      tl.seek(time, true);
+    };
+    return {
+      duration: Number(duration),
+      width: Number(width),
+      height: Number(height),
+      fps: Number(fps ?? 30),
+    };
+  }, scale);
+  return { page, sources, facts, session: await page.createCDPSession() };
+}
+// A single Chrome leaves half of a two-core host idle. Cached and patched frames
+// depend on paint order, so they stay on one page.
+const pair =
+  !cache &&
+  !patch &&
+  !inspect &&
+  availableParallelism() > 1 &&
+  process.availableMemory() > 2 ** 30;
+const browsers = [];
+try {
+  browsers.push(await launch());
+  const main = await open(browsers[0]);
+  const { page, sources, session } = main;
+  const { fps, duration, width, height } = main.facts;
   if (
     width !== 1920 ||
     height !== 1080 ||
@@ -140,7 +155,7 @@ try {
   if (errors.length) throw Error(errors.join("\n"));
   const directory = sources?.directory(cache, {
     version: 1,
-    browser: await browser.version(),
+    browser: await browsers[0].version(),
     scale,
     fps,
     count,
@@ -157,12 +172,11 @@ try {
     });
   const missing = files?.map((file) => !existsSync(file));
   let warmups = 0;
-  const session = await page.createCDPSession();
   let beginFrame = review;
   let seekMs = 0,
     captureMs = 0;
   const screenshot = { format: "png", optimizeForSpeed: true };
-  async function capture() {
+  async function capture(session) {
     if (beginFrame) {
       try {
         const { screenshotData } = await session.send(
@@ -200,7 +214,7 @@ try {
       const afterSeek = performance.now();
       seekMs += afterSeek - before;
       if (selected && !selected.has(frame)) continue;
-      const data = await capture();
+      const data = await capture(session);
       captureMs += performance.now() - afterSeek;
       if (errors.length) throw Error(errors.join("\n"));
       sources?.check();
@@ -216,6 +230,33 @@ try {
     }
     if (errors.length) throw Error(errors.join("\n"));
     sources?.check();
+  }
+  /** Two pages take turns. A short queue keeps the frames in order. */
+  async function* pairedFrames() {
+    browsers.push(await launch());
+    const lanes = [main, await open(browsers[1])];
+    const turns = lanes.map(() => Promise.resolve());
+    const queue = [];
+    for (let frame = 0; frame < count; frame++) {
+      const { page, session } = lanes[frame % 2];
+      const shot = turns[frame % 2].then(async () => {
+        const before = performance.now();
+        await page.evaluate((t) => window.seekRaven(t), frame / fps);
+        const afterSeek = performance.now();
+        seekMs += afterSeek - before;
+        const data = await capture(session);
+        captureMs += performance.now() - afterSeek;
+        return Buffer.from(data, "base64");
+      });
+      // The consumer reports a failure when it reaches this frame.
+      shot.catch(() => {});
+      turns[frame % 2] = shot;
+      queue.push(shot);
+      if (queue.length === 4) yield await queue.shift();
+      if (errors.length) throw Error(errors.join("\n"));
+    }
+    for (const shot of queue) yield await shot;
+    if (errors.length) throw Error(errors.join("\n"));
   }
   if (inspect) {
     const rows = readFileSync(extra, "utf8").trim().split("\n");
@@ -303,7 +344,12 @@ try {
       try {
         const [[code]] = await Promise.all([
           done,
-          pipeline(Readable.from(frames(), { highWaterMark: 1 }), enc.stdin),
+          pipeline(
+            Readable.from(pair ? pairedFrames() : frames(), {
+              highWaterMark: 1,
+            }),
+            enc.stdin,
+          ),
         ]);
         if (code !== 0) throw Error("Encoder failed");
       } finally {
@@ -352,5 +398,5 @@ try {
     }
   }
 } finally {
-  await browser.close();
+  await Promise.all(browsers.map((browser) => browser.close()));
 }
