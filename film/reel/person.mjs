@@ -52,7 +52,32 @@ async function mask(frame, w, h) {
   const out = await s.run({
     [s.inputNames[0]]: new ort.Tensor("float32", x, [1, 3, N, N]),
   });
-  return out[s.outputNames[0]].data;
+  return tidy(Float32Array.from(out[s.outputNames[0]].data));
+}
+/** Keeps the largest figure and what is a fair part of it, such as a raised hand. Specks go. */
+function tidy(m) {
+  const of = new Int32Array(N * N);
+  const sizes = [0];
+  const stack = [];
+  for (let i = 0; i < m.length; i++) {
+    if (of[i] || m[i] < 0.35) continue;
+    const id = sizes.push(0) - 1;
+    of[i] = id;
+    stack.push(i);
+    while (stack.length) {
+      const k = stack.pop();
+      sizes[id]++;
+      const x = k % N;
+      for (const n of [x > 0 && k - 1, x < N - 1 && k + 1, k - N, k + N])
+        if (n !== false && n >= 0 && n < m.length && !of[n] && m[n] >= 0.35) {
+          of[n] = id;
+          stack.push(n);
+        }
+    }
+  }
+  const least = Math.max(...sizes) * 0.04;
+  for (let i = 0; i < m.length; i++) if (sizes[of[i]] < least) m[i] = 0;
+  return m;
 }
 
 let ready;
@@ -140,6 +165,7 @@ export async function locate(src, [vw, vh], times) {
       +clamp(middle("top") + 0.75 * middle("wide") * (vw / vh)).toFixed(3),
     ],
     top: middle("top"),
+    wide: middle("wide"),
   };
 }
 /** Top of the head, its middle and width, as parts of the grid. Ignores small islands. */
@@ -279,11 +305,13 @@ export class Stage {
     const { W, H, fps, look } = this;
     const [vw, vh] = shot.size;
     const cover = Math.max(W / vw, H / vh);
-    const k =
-      Math.max(
-        W / vw,
-        look.room ? Math.min(cover, (H * look.room) / vh) : cover,
-      ) * shot.z;
+    const fit = Math.max(
+      W / vw,
+      look.room ? Math.min(cover, (H * look.room) / vh) : cover,
+    );
+    // Someone filmed from afar comes closer, as far as the picture allows.
+    const near = clamp((0.27 * W) / (shot.wide * vw * fit), 1, 2.4);
+    const k = fit * near * shot.z;
     const [sw, sh] = [vw * k, vh * k].map((v) =>
       Math.max(2, Math.round(v / 2) * 2),
     );
@@ -321,7 +349,7 @@ export class Stage {
       "-ss",
       String(shot.in),
     ])) {
-      const m = Float32Array.from(await mask(raw, W, h));
+      const m = await mask(raw, W, h);
       if (before)
         for (let i = 0; i < m.length; i++) m[i] = m[i] * 0.7 + before[i] * 0.3;
       before = m;

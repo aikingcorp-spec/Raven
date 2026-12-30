@@ -325,6 +325,7 @@ export async function plan(file, dir, ff, raven) {
         size: [vw, vh],
         face,
         top: seen.top,
+        wide: seen.wide,
         z: near ? CLOSE : 1,
         f0,
         duration,
