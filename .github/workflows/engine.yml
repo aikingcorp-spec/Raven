@@ -117,9 +117,39 @@ jobs:
         with: { name: film, path: film-out }
       - run: |
           rm -rf film/node_modules && npm ci --prefix film --omit=dev
+          # Only the plain WebAssembly build for Node is used.
+          find film/node_modules/onnxruntime-web -type f ! -name package.json ! -name 'ort.node.min.mjs' ! -name 'ort-wasm-simd-threaded.mjs' ! -name 'ort-wasm-simd-threaded.wasm' -delete
+          node film/film.mjs reel >/dev/null
           tar czf raven-film.tar.gz film engine/assets examples/film LICENSE LICENSING.md
       - uses: actions/upload-artifact@v4
         with: { name: raven-film, path: raven-film.tar.gz }
+  # Every look on one real clip, from the packed release files.
+  looks:
+    needs: film
+    strategy:
+      fail-fast: false
+      matrix:
+        look: [poster, paper, magazine, cinema, glow, studio]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { merge-multiple: true, pattern: "raven-*" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: |
+          tar xzf raven-linux-amd64.tar.gz
+          mkdir app bin
+          tar xzf raven-film.tar.gz -C app
+          du -sh app
+          printf '#!/bin/sh\nexec node "%s/app/film/film.mjs" "$@"\n' "$PWD" > bin/film
+          chmod +x bin/film
+          echo "$PWD/raven" >> "$GITHUB_PATH"
+          echo "$PWD/bin" >> "$GITHUB_PATH"
+      - run: bash tests/looks.sh ${{ matrix.look }} looks-out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "look-${{ matrix.look }}", path: looks-out }
   # The plugin on the public image of a bot computer, with the limits such a computer has.
   bot:
     needs: film

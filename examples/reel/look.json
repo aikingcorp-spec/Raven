@@ -1,0 +1,59 @@
+{
+  "template": "host",
+  "look": "poster",
+  "host": "Sarah_Jones.mp4",
+  "words": "sarah.srt",
+  "from": 7.58,
+  "to": 27.6,
+  "hook": "Thời tiết vũ trụ",
+  "note": "KHOA HỌC DỄ HIỂU",
+  "lines": [
+    {
+      "at": "GOLD measures",
+      "text": "GOLD đo tầng khí quyển trên cao, nơi chịu ảnh hưởng trực tiếp từ Mặt Trời"
+    },
+    {
+      "at": "and what we call",
+      "text": "và thứ ta gọi là thời tiết không gian."
+    },
+    {
+      "at": "Scientists are working",
+      "text": "Các nhà khoa học đang tìm cách dự báo nó chính xác hơn,"
+    },
+    {
+      "at": "because it directly",
+      "text": "vì nó ảnh hưởng trực tiếp đến độ an toàn của vệ tinh,"
+    },
+    {
+      "at": "the health",
+      "text": "sức khỏe của các phi hành gia"
+    },
+    {
+      "at": "and the technologies",
+      "text": "và công nghệ ta dùng hằng ngày như định vị GPS."
+    }
+  ],
+  "big": [
+    {
+      "at": "safety",
+      "text": "Vệ tinh"
+    },
+    {
+      "at": "technologies",
+      "text": "GPS",
+      "seconds": 3
+    }
+  ],
+  "broll": [
+    {
+      "src": "ISS_Airglow.mp4",
+      "in": 1,
+      "at": "what we call",
+      "to": "space weather"
+    }
+  ],
+  "end": {
+    "text": "Lưu lại xem sau",
+    "note": "@moc.example"
+  }
+}

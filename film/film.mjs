@@ -4,6 +4,7 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   renameSync,
   rmSync,
   statSync,
@@ -14,6 +15,9 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import puppeteer from "puppeteer-core";
 import { blocks, build, catalog } from "./kit/build.mjs";
+import { LOOKS } from "./reel/looks.mjs";
+import { listen } from "./reel/listen.mjs";
+import { align } from "./reel/words.mjs";
 import { TEMPLATES, plan } from "./reel/reel.mjs";
 
 const HELP = `film: make a motion film from a short script or your own HTML scene
@@ -23,6 +27,8 @@ const HELP = `film: make a motion film from a short script or your own HTML scen
   film make script.json NEW.mp4         script to finished film in one step
   film reel [reel.json NEW.mp4]         a talking clip to a vertical reel; alone lists templates.
                                         --max-mb N keeps the file under N megabytes
+  film words CLIP NEW.json [TEXT.txt]   Vietnamese speech to words with times, on this computer.
+                                        With TEXT its spelling and punctuation are kept
   film study VIDEO NEW_DIR              cuts, rhythm, sound balance and picture sheets
   film still index.html OUT.png T...    full-resolution frames at the given seconds
   film check index.html                 text that overlaps, runs off screen or is too small
@@ -494,14 +500,17 @@ function fit(video, out) {
   }
 }
 
-function reel(file, out) {
-  if (!file) return TEMPLATES;
+async function reel(file, out) {
+  if (!file) {
+    const looks = Object.entries(LOOKS).map(([k, l]) => [k, l.about]);
+    return { templates: TEMPLATES, looks: Object.fromEntries(looks) };
+  }
   if (!out) throw Error("give the new video");
   if (existsSync(out)) throw Error(out + " exists");
   const raven = process.env.RAVEN ?? "raven";
   const dir = mkdtempSync(join(dirname(resolve(out)), ".reel-"));
   try {
-    const { job, ...made } = plan(file, dir, ff, raven);
+    const { job, ...made } = await plan(file, dir, ff, raven);
     const temp = join(dir, "reel.mp4");
     const done = spawnSync(
       raven,
@@ -521,6 +530,27 @@ function reel(file, out) {
   }
 }
 
+async function words(clip, out, script) {
+  if (existsSync(out)) throw Error(out + " exists");
+  const heard = await listen(clip, ff);
+  if (!heard.length) throw Error("nobody speaks in " + clip);
+  const made = script
+    ? align(heard, readFileSync(script, "utf8"))
+    : { words: heard };
+  writeFileSync(out, JSON.stringify(made.words, null, 1));
+  const warnings = [];
+  if (made.same < 0.7)
+    warnings.push(
+      `only ${Math.round(made.same * 100)}% of the text was heard; is it the text of this clip?`,
+    );
+  return {
+    output: out,
+    words: made.words.length,
+    text: made.words.map((w) => w.word).join(" "),
+    warnings,
+  };
+}
+
 function show(name) {
   if (name && !blocks[name]) throw Error("Unknown scene " + name);
   return catalog().filter((b) => !name || b.type === name);
@@ -529,6 +559,7 @@ function show(name) {
 const jobs = {
   blocks: () => show(input),
   reel: () => reel(input, output),
+  words: () => words(input, output, rest[0]),
   build: () => {
     if (existsSync(output)) throw Error(output + " exists");
     return build(input, output, ff);

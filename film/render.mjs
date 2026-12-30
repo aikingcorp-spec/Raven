@@ -420,7 +420,7 @@ try {
                 "-map",
                 "1:a:0",
                 "-af",
-                "apad",
+                `apad=whole_dur=${count / fps}`,
                 "-c:a",
                 "aac",
                 "-b:a",

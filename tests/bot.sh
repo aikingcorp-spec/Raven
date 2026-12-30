@@ -47,6 +47,16 @@ rm -r "$out/raven"
 docker cp "$out/reel" bot:/home/rakazo/reel
 bot 'time film reel reel/host.json out.mp4 --max-mb 8 && raven probe out.mp4 && ls -l out.mp4' | tee "$out/reel.txt"
 docker cp bot:/home/rakazo/out.mp4 "$out/reel.mp4"
+# A look on a real speaker, the heaviest thing a reel can ask for.
+bash examples/reel/prepare.sh
+docker cp examples/reel bot:/home/rakazo/looks
+bot 'time film reel looks/look.json look.mp4 --max-mb 9 && raven probe look.mp4 && ls -l look.mp4 && echo "peak bytes:" && cat /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.events' | tee "$out/look.txt"
+grep -q 'oom_kill 0' "$out/look.txt"
+docker cp bot:/home/rakazo/look.mp4 "$out/look.mp4"
+# Vietnamese speech to words. A Google FLEURS sentence, CC BY 4.0.
+docker cp tests/speech-vi.m4a bot:/home/rakazo/speech.m4a
+bot 'time film words speech.m4a words.json' | tee "$out/words.txt"
+grep -q 'các nhà khoa học cho biết vụ va chạm đã gây ra vụ nổ rất lớn' "$out/words.txt"
 bot 'cd work && raven probe film.mp4 && film fit film.mp4 small.mp4 --max-mb 4 && ls -l *.mp4' | tee "$out/files.txt"
 grep -q '"frames":840' "$out/files.txt"
 docker cp bot:/home/rakazo/work/film.mp4 "$out/"

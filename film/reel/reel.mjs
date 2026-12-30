@@ -4,7 +4,18 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { compose } from "../kit/sound.mjs";
-import { caption, closing, headline, known, points } from "./type.mjs";
+import { paint } from "./crew.mjs";
+import { LOOKS } from "./looks.mjs";
+import { BESIDE, CLOSE, locate } from "./person.mjs";
+import {
+  CAPTIONS,
+  FACES,
+  caption,
+  closing,
+  headline,
+  known,
+  points,
+} from "./type.mjs";
 import { find, read, share, speech } from "./words.mjs";
 
 export const TEMPLATES = {
@@ -36,13 +47,13 @@ export const TEMPLATES = {
   },
 };
 const FIELDS =
-  "template size fps host voice words lines hook accent captions face from to pauses broll points end music mood keep_sound".split(
+  "template look note big keep stickers size fps host voice words lines hook accent captions face from to pauses broll points end music mood keep_sound".split(
     " ",
   );
 const isPicture = (f) => /\.(png|jpe?g|webp)$/i.test(f);
 const RATE = 48000;
 
-export function plan(file, dir, ff, raven) {
+export async function plan(file, dir, ff, raven) {
   const root = dirname(resolve(file));
   const r = JSON.parse(readFileSync(file, "utf8"));
   const bad = (t) => {
@@ -66,10 +77,16 @@ export function plan(file, dir, ff, raven) {
     bad("the voice template needs broll");
   if (r.template === "list" && !r.points?.length)
     bad("the list template needs points");
-  const style = r.captions ?? t.captions;
-  if (!["box", "pop", "clean", "none"].includes(style))
-    bad("captions is box, pop, clean or none");
-  const accent = r.accent ?? "#ffd60a";
+  const look =
+    r.look === undefined
+      ? null
+      : (LOOKS[r.look] ?? bad(`look is ${Object.keys(LOOKS).join(", ")}`));
+  if (look && !["host", "list"].includes(r.template))
+    bad("a look needs a speaker: template host or list");
+  if (r.big && !look) bad("big words stand behind the speaker and need a look");
+  const style = r.captions ?? look?.captions ?? t.captions;
+  if (!CAPTIONS.includes(style)) bad(`captions is ${CAPTIONS.join(", ")}`);
+  const accent = r.accent ?? look?.accent ?? "#ffd60a";
   if (!/^#[0-9a-f]{6}$/i.test(accent))
     bad("accent is a colour such as #ffd60a");
   const [W, H] = r.size ?? [1080, 1920];
@@ -81,6 +98,8 @@ export function plan(file, dir, ff, raven) {
     "-i",
     talk,
     "-vn",
+    "-af",
+    "aresample=async=1:first_pts=0",
     "-ac",
     "1",
     "-ar",
@@ -95,7 +114,7 @@ export function plan(file, dir, ff, raven) {
   if (!pcm.length) bad("the clip has no sound");
   const long = pcm.length / RATE;
   const [first, last] = [r.from ?? 0, Math.min(r.to ?? long, long)];
-  const voiced = speech(pcm, RATE)
+  let voiced = speech(pcm, RATE)
     .map(([a, b]) => [Math.max(a, first), Math.min(b, last)])
     .filter(([a, b]) => b - a > 0.05);
   if (!voiced.length) bad("nobody speaks between from and to");
@@ -104,6 +123,47 @@ export function plan(file, dir, ff, raven) {
         (w) => w.end > first && w.start < last,
       )
     : [];
+  // `keep` names the passages that stay, by their first and last words.
+  let passages = [[first, last]];
+  if (r.keep) {
+    let from = 0;
+    passages = r.keep.map(([a, b], i) => {
+      const what = `keep[${i}]`;
+      if (Number.isFinite(a) && Number.isFinite(b)) return [a, b];
+      const one =
+        find(words, String(a), from) ??
+        bad(`${what}: nobody says "${a}" there`);
+      const two =
+        find(words, String(b), one[0]) ??
+        bad(`${what}: nobody says "${b}" after "${a}"`);
+      from = two[1] + 1;
+      // Air on both sides, but nothing of the words next to it.
+      const before = words[one[0] - 1]?.end ?? first;
+      const after = words[from]?.start ?? last;
+      return [
+        Math.max(before, words[one[0]].start - 0.1),
+        Math.min(after, words[two[1]].end + 0.16),
+      ];
+    });
+    passages.forEach(([a, b], i) => {
+      if (!(b > a) || (i && a < passages[i - 1][1]))
+        bad(`keep[${i}] must come after the one before`);
+    });
+    const middle = (w) => (w.start + w.end) / 2;
+    words = words.filter((w) =>
+      passages.some(([a, b]) => middle(w) > a && middle(w) < b),
+    );
+    voiced = voiced.flatMap(([a, b]) =>
+      passages
+        .map(([p, q]) => [Math.max(a, p), Math.min(b, q)])
+        .filter(([x, y]) => y - x > 0.05),
+    );
+  }
+  const passage = (time) =>
+    passages.find(([a, b]) => time >= a - 0.01 && time <= b + 0.01) ?? [
+      first,
+      last,
+    ];
   if (!words.length) {
     if (style !== "none")
       bad(
@@ -118,9 +178,10 @@ export function plan(file, dir, ff, raven) {
     (a, b) => a[0] - b[0],
   );
   for (const [a, b] of said) {
-    const [x, y] = [Math.max(first, a - 0.08), Math.min(last, b + 0.12)];
+    const [low, high] = passage((a + b) / 2);
+    const [x, y] = [Math.max(low, a - 0.08), Math.min(high, b + 0.12)];
     const p = kept.at(-1);
-    if (p && x - p[1] < most - 0.2) p[1] = Math.max(p[1], y);
+    if (p && p[0] >= low && x - p[1] < most - 0.2) p[1] = Math.max(p[1], y);
     else kept.push([x, y]);
   }
   // Everything after this lives on whole output frames.
@@ -153,7 +214,9 @@ export function plan(file, dir, ff, raven) {
     .map((b, i) => {
       const what = `broll[${i}]`;
       for (const k of Object.keys(b))
-        if (!["src", "in", "at", "to", "seconds", "focus"].includes(k))
+        if (
+          !["src", "in", "at", "to", "seconds", "focus", "beside"].includes(k)
+        )
           bad(`${what}: unknown field ${k}`);
       const src = own(what, b.src ?? bad(what + " needs src"));
       const even = r.template === "voice" && b.at === undefined;
@@ -169,6 +232,7 @@ export function plan(file, dir, ff, raven) {
           ? spot(what + ".to", b.to, 0, true)
           : Math.min(total, f0 + Math.round((b.seconds ?? 3) * fps));
       if (f1 - f0 < fps * 0.5) bad(`${what} is shorter than half a second`);
+      if (b.beside && !look) bad(`${what}.beside needs a look`);
       const info = isPicture(src)
         ? null
         : JSON.parse(execFileSync(raven, ["probe", src]));
@@ -226,11 +290,23 @@ export function plan(file, dir, ff, raven) {
       hard.has(e) || (e - edges[i - 1] >= least && edges[i + 1] - e >= least),
   );
   // `face` is where the face is in the clip; this is the crop that brings it to the middle.
-  const face = r.face ?? [0.5, 0.4];
   const [vw, vh] =
     r.template === "voice"
       ? [W, H]
       : JSON.parse(execFileSync(raven, ["probe", talk])).size;
+  const seen =
+    r.template === "voice" || (r.face && !look)
+      ? null
+      : await locate(
+          talk,
+          [vw, vh],
+          [0.15, 0.4, 0.65, 0.9].map((k) => first + (last - first) * k),
+        );
+  if (!seen && !r.face && r.template !== "voice")
+    warnings.push("no person found in the clip; give face");
+  if (!seen && look)
+    bad("a look needs a person in the clip, and none was found");
+  const face = r.face ?? seen?.face ?? [0.5, 0.4];
   const aim = (w, h, z = 1) => {
     const k = Math.max(w / vw, h / vh) * z;
     return [
@@ -245,11 +321,30 @@ export function plan(file, dir, ff, raven) {
           ).toFixed(4),
     );
   };
+  // Words behind the speaker. The hook is the first of them.
+  const big = [];
+  const work = [];
   let near = false;
   let since = 0;
   const shots = [];
   mkdirSync(join(dir, "art"), { recursive: true });
   const under = broll.length && r.template === "split";
+  // The head moves about in a long clip, so it is looked for in every shot.
+  const heads = [];
+  if (look)
+    for (const [i, f0] of cuts.slice(0, -1).entries()) {
+      const p = parts.findLast((v) => v.at <= f0);
+      const [a, d] = [p.a + (f0 - p.at) / fps, (cuts[i + 1] - f0) / fps];
+      heads.push(
+        r.face
+          ? seen
+          : ((await locate(
+              talk,
+              [vw, vh],
+              [a + d * 0.25, a + d * 0.5, a + d * 0.75],
+            )) ?? seen),
+      );
+    }
   cuts.slice(0, -1).forEach((f0, i) => {
     const f1 = cuts[i + 1];
     const duration = (f1 - f0) / fps;
@@ -262,8 +357,21 @@ export function plan(file, dir, ff, raven) {
     }
     const z = near ? 1 + t.zoom : 1;
     if (b && under) shots.push({ pair: [b, start], f0, duration });
-    else if (b)
+    else if (b && look?.card && !b.beside) {
+      const out = join(dir, "art", `look-${i}.mp4`);
+      work.push({
+        kind: "card",
+        src: b.src,
+        still: isPicture(b.src),
+        in: (b.in ?? 0) + (f0 - b.f0) / fps,
+        focus: b.focus,
+        duration,
+        out,
+      });
+      shots.push({ src: out, duration });
+    } else if (b && !b.beside)
       shots.push({
+        ...(look ? { look: look.broll } : {}),
         src: b.src,
         ...(isPicture(b.src) ? {} : { in: (b.in ?? 0) + (f0 - b.f0) / fps }),
         duration,
@@ -271,7 +379,38 @@ export function plan(file, dir, ff, raven) {
         ...(b.focus ? { focus: b.focus } : {}),
       });
     else if (r.template === "voice") shots.push({ color: "#101012", duration });
-    else
+    else if (look) {
+      const out = join(dir, "art", `look-${i}.mp4`);
+      work.push({
+        kind: "speaker",
+        src: talk,
+        in: start,
+        size: [vw, vh],
+        ...heads[i],
+        ...(r.face ? { face: r.face } : {}),
+        z: near && !b ? CLOSE : 1,
+        ...(b
+          ? {
+              beside: {
+                src: b.src,
+                still: isPicture(b.src),
+                in: (b.in ?? 0) + (f0 - b.f0) / fps,
+                focus: b.focus,
+              },
+            }
+          : {}),
+        f0,
+        duration,
+        out,
+      });
+      shots.push({
+        src: out,
+        duration,
+        ...(look.art || b
+          ? {}
+          : { zoom: [1, +(1 + 0.006 * duration).toFixed(4)] }),
+      });
+    } else
       shots.push({
         src: talk,
         in: start,
@@ -393,26 +532,31 @@ export function plan(file, dir, ff, raven) {
   if (style !== "none")
     groups.forEach((g, i) => {
       const next = groups[i + 1]?.[0].f0 ?? total;
-      const stop = Math.min(next, g.at(-1).f1 + Math.round(fps * 0.35));
-      const y =
-        under && broll.some((b) => g[0].f0 >= b.f0 && g[0].f0 < b.f1)
-          ? 0.5
-          : r.template === "split"
-            ? 0.7
-            : t.at;
-      g.forEach((w, k) =>
-        lay(
-          caption(
-            g.map((v) => v.word),
-            k,
-            { w: wide, size: text, style, accent },
-          ),
-          wide,
-          k ? w.f0 : g[0].f0,
-          k + 1 < g.length ? g[k + 1].f0 : stop,
-          y,
-        ),
+      // In a look the closing card takes the place of the captions, never the face.
+      const stop = Math.min(
+        next,
+        g.at(-1).f1 + Math.round(fps * 0.35),
+        look ? total - outro : total,
       );
+      const pair = (f) =>
+        broll.find((b) => (under || b.beside) && f >= b.f0 && f < b.f1);
+      const usual = r.template === "split" ? 0.7 : (look?.at ?? t.at);
+      g.forEach((w, k) => {
+        const art = caption(
+          g.map((v) => v.word),
+          k,
+          { w: wide, size: text, style, accent },
+        );
+        const end = Math.min(stop, g[k + 1]?.f0 ?? stop);
+        // Words move with the picture: a caption that outlives its shot would land on the face.
+        for (let f0 = k ? w.f0 : g[0].f0; f0 < end;) {
+          const b = pair(f0);
+          const later = broll.find((v) => (under || v.beside) && v.f0 > f0);
+          const f1 = Math.min(end, b ? b.f1 : (later?.f0 ?? end));
+          lay(art, wide, f0, f1, b ? (look ? BESIDE.words : 0.5) : usual);
+          f0 = f1;
+        }
+      });
     });
   const low = ["host", "list"].includes(r.template);
   let start = total;
@@ -422,7 +566,27 @@ export function plan(file, dir, ff, raven) {
       ? Math.round(p * fps)
       : (words[find(words, p ?? "")?.[0]]?.f0 ?? total);
   }
-  if (r.hook) {
+  for (const [i, b] of (r.big ?? []).entries()) {
+    if (!b.text?.trim()) bad(`big[${i}] needs text`);
+    const f0 = spot(`big[${i}].at`, b.at ?? bad(`big[${i}] needs at`));
+    big.push({
+      text: b.text,
+      f0,
+      f1:
+        b.to === undefined
+          ? Math.min(total, f0 + Math.round((b.seconds ?? 2.4) * fps))
+          : spot(`big[${i}].to`, b.to, 0, true),
+    });
+    if (broll.some((v) => f0 >= v.f0 && f0 < v.f1))
+      warnings.push(`big[${i}] starts while a cutaway hides the speaker`);
+  }
+  if (r.hook && look?.hook === "behind")
+    big.unshift({
+      text: r.hook,
+      f0: 0,
+      f1: Math.min(total, start, big[0]?.f0 ?? total, Math.round(fps * 3)),
+    });
+  else if (r.hook && !look) {
     const f1 = Math.min(total, start, Math.round(fps * 3));
     lay(
       headline(r.hook, { w: wide, size: Math.round(short * 0.068), accent }),
@@ -432,12 +596,38 @@ export function plan(file, dir, ff, raven) {
       low ? 0.58 : 0.17,
       { enter: "none", exit: "fade" },
     );
+  }
+  if (r.hook) {
     if (r.hook.split(/\s+/).length > 9)
       warnings.push(
         "the hook has more than 9 words; nobody reads that in 3 seconds",
       );
   }
   const cues = [];
+  for (const [i, s] of (r.stickers ?? []).entries()) {
+    const what = `stickers[${i}]`;
+    for (const k of Object.keys(s))
+      if (
+        !["src", "at", "to", "seconds", "position", "size", "enter"].includes(k)
+      )
+        bad(`${what}: unknown field ${k}`);
+    const image = own(what, s.src ?? bad(what + " needs src"));
+    const f0 = spot(what + ".at", s.at ?? bad(what + " needs at"));
+    const f1 =
+      s.to === undefined
+        ? Math.min(total, f0 + Math.round((s.seconds ?? 2) * fps))
+        : spot(what + ".to", s.to, 0, true);
+    layers.push({
+      image,
+      at: f0 / fps,
+      duration: (f1 - f0) / fps,
+      size: s.size ?? 0.24,
+      position: s.position ?? [0.82, 0.3],
+      enter: s.enter ?? "rise",
+      exit: "fade",
+    });
+    cues.push(["pop", f0 / fps, i % 3]);
+  }
   if (r.points) {
     const w = Math.round(W * 0.8);
     let from = 0;
@@ -453,7 +643,7 @@ export function plan(file, dir, ff, raven) {
         points(
           r.points.map((p) => p.text),
           i + 1,
-          { w, size: Math.round(short * 0.047), accent },
+          { w, size: Math.round(short * 0.047), accent, panel: look?.panel },
         ),
         w,
         times[i],
@@ -470,11 +660,12 @@ export function plan(file, dir, ff, raven) {
         w,
         size: Math.round(short * 0.062),
         accent,
+        panel: look?.panel,
       }),
       w,
       total - outro,
       total,
-      r.template === "split" ? 0.25 : 0.57,
+      r.template === "split" ? 0.25 : look ? look.at : 0.57,
       { enter: "rise" },
     );
     cues.push(["ding", (total - outro) / fps, 1]);
@@ -573,11 +764,26 @@ export function plan(file, dir, ff, raven) {
     "highpass=f=60,loudnorm=I=-14:TP=-1.2:LRA=9,aresample=48000",
     join(dir, "sound.wav"),
   );
+  if (work.length) {
+    const stage = {
+      look: r.look,
+      accent,
+      size: [W, H],
+      fps,
+      big,
+      hook: r.hook,
+      note: r.note,
+    };
+    await paint(stage, work);
+  }
   writeFileSync(
     join(dir, "job.json"),
     JSON.stringify(
       {
         version: 1,
+        fonts: look
+          ? ["tall", "serif", "italic"].map((k) => FACES[k].file)
+          : [],
         size: [W, H],
         fps,
         shots,
@@ -613,6 +819,13 @@ export function plan(file, dir, ff, raven) {
     warnings,
     job: join(dir, "job.json"),
     seconds: +seconds.toFixed(2),
+    // Where each sentence is now, to place pictures by.
+    said: words.reduce((list, w, i) => {
+      if (!i || /[.!?…]["”]?$/.test(words[i - 1].word))
+        list.push(`${(w.f0 / fps).toFixed(1)}`);
+      list[list.length - 1] += " " + w.word;
+      return list;
+    }, []),
     removed_seconds: +(last - first - seconds).toFixed(2),
     shots: shots.length,
   };
