@@ -36,7 +36,7 @@ const far = (cam, p) => Math.hypot(...sub(p, cam.at));
 export function sketch(
   story,
   s,
-  state = s.before,
+  state = s.state,
   [w, h] = [1280, Math.round(1280 / story.aspectRatio)],
 ) {
   const { cam, room } = s;
@@ -166,7 +166,7 @@ export function sketch(
     });
     const arms = ["left", "right"].map((side) => {
       const d = side === "right" ? 0.2 : -0.2;
-      const holds = st.holds[side];
+      const holds = st.holds[side] ?? st.holds.both;
       const shoulder = at(d, 0, top * 0.81);
       const elbow = at(d * 1.15, holds ? 0.08 : 0, top * 0.62);
       const wrist = holds
@@ -202,7 +202,7 @@ export function sketch(
     const r = size(0.115, head);
     const [hx, hy] = [head.x * w, head.y * h];
     const v =
-      s.views[n] && state === s.before
+      s.views[n] && state === s.state
         ? s.views[n]
         : { across: 0, toward: 0, ...look(cam, st, top) };
     // Two eyes and a nose show where the head points; a plain back of the head shows none.
@@ -252,7 +252,7 @@ const esc = (s) =>
   );
 /** The floor from above: people, things, the line between speakers and every camera. */
 export function floorplan(story, shots, [w, h] = [900, 700]) {
-  const { room, raw, axis, before } = shots[0];
+  const { room, raw, axis, state } = shots[0];
   const all = [
     [0, 0],
     room.size ?? [8, 8],
@@ -283,7 +283,7 @@ export function floorplan(story, shots, [w, h] = [900, 700]) {
     );
   }
   if (axis) {
-    const [a, b] = axis.map((n) => before[n].at);
+    const [a, b] = axis.map((n) => state[n].at);
     const d = sub(b, a);
     out.push(
       `<line x1="${X(a[0] - d[0])}" y1="${Y(a[1] - d[1])}" x2="${X(b[0] + d[0])}" y2="${Y(b[1] + d[1])}" stroke="#d33" stroke-width="2" stroke-dasharray="9 7"/>`,
@@ -306,7 +306,7 @@ export function floorplan(story, shots, [w, h] = [900, 700]) {
       text([a[0], a[1] + 0.16], s.id, "#1d5fd0", 15),
     );
   });
-  Object.entries(before).forEach(([n, p], i) => {
+  Object.entries(state).forEach(([n, p], i) => {
     const b = add(p.at, along(p.faces, 0.4));
     out.push(
       `<line x1="${X(p.at[0])}" y1="${Y(p.at[1])}" x2="${X(b[0])}" y2="${Y(b[1])}" stroke="#222" stroke-width="4"/><circle cx="${X(p.at[0])}" cy="${Y(p.at[1])}" r="15" fill="${TINTS[i % TINTS.length]}" stroke="#222" stroke-width="2"/>`,

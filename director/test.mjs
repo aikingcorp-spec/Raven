@@ -30,7 +30,7 @@ test("the example has no errors and stays on one side of the line", () => {
   const s = read();
   assert.deepEqual(errors(s), []);
   const sides = s.shots.map((v) =>
-    side(v.before.lan.at, v.before.tuan.at, v.cam.at),
+    side(v.state.lan.at, v.state.tuan.at, v.cam.at),
   );
   assert.equal(new Set(sides).size, 1);
   for (const v of s.shots)
@@ -74,15 +74,28 @@ test("speech, speed, props and furniture are counted", () => {
 });
 test("state is carried to the next shot", () => {
   const s = read();
+  assert.equal(s.shots[3].state.lan.holds.right, "a glass of iced milk coffee");
+  assert.equal(s.shots[5].state.lan.holds.right, undefined);
   assert.equal(
-    s.shots[3].before.lan.holds.right,
+    s.shots[5].state.tuan.holds.right,
     "a glass of iced milk coffee",
   );
-  assert.equal(s.shots[5].before.lan.holds.right, undefined);
-  assert.equal(
-    s.shots[5].before.tuan.holds.right,
-    "a glass of iced milk coffee",
+});
+test("before changes hands between two shots", () => {
+  const s = read((_, scene) => {
+    delete scene.shots[2].after;
+    scene.shots[3].before = { lan: { holds: { both: "a glass" } } };
+  });
+  assert.deepEqual(s.shots[2].afterwards.lan.holds, {});
+  assert.equal(s.shots[3].state.lan.holds.both, "a glass");
+  assert.ok(exam(s, s.shots[3]).some((q) => q.id === "holds-lan"));
+});
+test("eyes follow a person who moves", () => {
+  const s = read(
+    (_, scene) =>
+      (scene.shots[0].after = { tuan: { at: [2.95, 4], faces: "lan" } }),
   );
+  assert.ok(s.shots[1].state.lan.faces > 30);
 });
 test("mistakes in the file name their place", () => {
   assert.throws(

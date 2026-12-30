@@ -67,7 +67,7 @@ export function visible(s) {
 const tag = (n) => n.toUpperCase();
 const hand = (s, n, which) => {
   // Where a hand is on screen follows from where its owner faces.
-  const v = along(s.before[n].faces + (which === "right" ? -90 : 90));
+  const v = along(s.state[n].faces + (which === "right" ? -90 : 90));
   const x = v[0] * s.cam.right[0] + v[1] * s.cam.right[1];
   return Math.abs(x) < 0.3
     ? ""
@@ -80,17 +80,19 @@ export function describe(story, s, pictures) {
   const people = visible(s);
   const who = people.map(([n, v]) => {
     const p = story.people[n];
-    const st = s.before[n];
+    const st = s.state[n];
     const ref = pictures.findIndex((q) => q.person === n);
     const main = s.angle === "over-shoulder" && n === s.on[1];
     const gaze =
       st.gaze && s.views[st.gaze]?.visible
         ? `, looking at ${tag(st.gaze)}`
-        : st.gaze && s.before[st.gaze]
+        : st.gaze && s.state[st.gaze]
           ? `, looking at ${tag(st.gaze)}, who is outside the frame`
           : "";
-    const holds = Object.entries(st.holds).map(
-      ([h, what]) => `${what} in the ${h} hand${hand(s, n, h)}`,
+    const holds = Object.entries(st.holds).map(([h, what]) =>
+      h === "both"
+        ? `${what} in both hands`
+        : `${what} in the ${h} hand${hand(s, n, h)}`,
     );
     return main
       ? `Out-of-focus shoulder and back of the head of ${tag(n)} ${third(v.x)}, close to the camera.`
@@ -137,7 +139,7 @@ export function describe(story, s, pictures) {
       ...Object.entries(s.after ?? {}).map(([n, c]) => {
         const parts = [];
         if (c.at) {
-          const d = sub(c.at, s.before[n].at);
+          const d = sub(c.at, s.state[n].at);
           const x = d[0] * s.cam.right[0] + d[1] * s.cam.right[1];
           const z = d[0] * s.cam.forward[0] + d[1] * s.cam.forward[1];
           parts.push(
@@ -148,8 +150,8 @@ export function describe(story, s, pictures) {
         for (const [h, what] of Object.entries(c.holds ?? {}))
           parts.push(
             what
-              ? `ends with ${what} in the ${h} hand`
-              : `ends with an empty ${h} hand`,
+              ? `ends with ${what} in ${h === "both" ? "both hands" : `the ${h} hand`}`
+              : `ends with ${h === "both" ? "empty hands" : `an empty ${h} hand`}`,
           );
         return parts.length ? `${tag(n)} ${list(parts)}.` : "";
       }),
@@ -207,12 +209,12 @@ export function exam(story, s) {
       });
     q.push({
       id: "wears-" + n,
-      ask: `Is ${label(n)} wearing ${s.before[n].wears}?`,
+      ask: `Is ${label(n)} wearing ${s.state[n].wears}?`,
       answers: ["yes", "no", "cannot tell"],
       want: "yes",
       weight: 2,
     });
-    for (const what of Object.values(s.before[n].holds))
+    for (const what of Object.values(s.state[n].holds))
       q.push({
         id: `holds-${n}`,
         ask: `What does ${label(n)} hold? Is it ${what}?`,

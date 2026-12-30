@@ -85,7 +85,7 @@ export function check(story) {
               s.views[a].x - s.views[b].x,
             ];
             const moved = [a, b].some(
-              (n) => length(sub(s.before[n].at, p.before[n].at)) > 0.3,
+              (n) => length(sub(s.state[n].at, p.state[n].at)) > 0.3,
             );
             if (
               !moved &&
@@ -101,7 +101,7 @@ export function check(story) {
               );
           }
       const [a, b] = [p.on[0], s.on[0]];
-      if (a !== b && s.before[a]?.gaze === b && s.before[b]?.gaze === a) {
+      if (a !== b && s.state[a]?.gaze === b && s.state[b]?.gaze === a) {
         const [u, v] = [pointing(p.views[a]), pointing(s.views[b])];
         if (u === v && ["left", "right"].includes(u))
           note(
@@ -114,7 +114,7 @@ export function check(story) {
       }
     }
     for (const [n, c] of Object.entries(s.after ?? {})) {
-      const far = c.at ? length(sub(c.at, s.before[n].at)) : 0;
+      const far = c.at ? length(sub(c.at, s.state[n].at)) : 0;
       if (far / s.seconds > 2.2)
         note(
           "error",
@@ -127,7 +127,7 @@ export function check(story) {
       const later = next?.scene === s.scene && next.after?.[n]?.at;
       if (far > 0.5 && later && !next.cross) {
         const dir = (q, to) => {
-          const d = sub(to, q.before[n].at);
+          const d = sub(to, q.state[n].at);
           return d[0] * q.cam.right[0] + d[1] * q.cam.right[1];
         };
         if (dir(s, c.at) * dir(next, later) < -0.1)
@@ -140,6 +140,26 @@ export function check(story) {
           );
       }
     }
+    // Between two shots things may change hands, but nobody may jump through the room.
+    for (const [n, c] of Object.entries(s.before ?? {}))
+      if (c.at && p && length(sub(c.at, s.left[n].at)) > 0.6)
+        note(
+          "warning",
+          s,
+          "place",
+          `${n} has moved since ${p.id} and nobody saw it`,
+          "show the way in after of the shot before, or cut away between",
+        );
+    for (const [n, c] of Object.entries(s.after ?? {}))
+      for (const what of Object.values(c.holds ?? {}))
+        if (what && !Object.values(s.state[n].holds).includes(what))
+          note(
+            "info",
+            s,
+            "still",
+            `${n} has ${what} only at the end; the still shows the first moment without it`,
+            "use before if the shot should open with it",
+          );
     const held = {};
     for (const [n, state] of Object.entries(s.afterwards)) {
       for (const what of Object.values(state.holds)) {

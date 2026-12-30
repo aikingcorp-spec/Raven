@@ -90,7 +90,7 @@ Run `director --help`. If the command is missing, install it with the block at t
 - `at` is the middle of a person or thing in metres; `size` of a thing is width, depth, height, and `lift` raises it from the floor. `faces` is a name or degrees.
 - `on` names who the shot is about, the main person first. For `over-shoulder` the second one is the shoulder.
 - `size`: `extreme-close` `close` `medium-close` `medium` `cowboy` `full` `wide`. `angle`: `front` `three-quarter` `profile` `behind` `over-shoulder` `any`. `height`: `low` `eye` `high`. `move`: `static` `push in` `pull back` `pan` `follow` `handheld`.
-- `after` says how people end the shot: `{ "lan": { "at": [2, 1], "holds": { "right": null } } }`. The next shot starts there. Whatever is not in `after` did not happen.
+- A shot opens in the state the last one ended in, and its still shows that first moment. `before` changes something in the cut: `{ "lan": { "holds": { "right": "a cup" } } }`. `after` says what the shot itself changes: `{ "lan": { "at": [2, 1], "holds": { "right": null } } }`. Whatever is in neither did not happen. Hands are `left`, `right` or `both`; `null` empties one.
 - Leave out the camera position. `camera_at` and `lens` exist for a reason you can name. `cross` with a reason allows a shot across the line.
 - `pose`: `standing` `sitting` `walking` `lying` `crouching`.
 

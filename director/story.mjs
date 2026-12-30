@@ -11,7 +11,7 @@ const FIELDS = {
   thing: "text at size lift",
   scene: "place time light people axis side shots",
   state: "at faces pose holds wears",
-  shot: "id on size angle height lens camera_at move seconds action say after cross picture",
+  shot: "id on size angle height lens camera_at move seconds action say before after cross",
 };
 const ANGLES = [
   "front",
@@ -98,6 +98,12 @@ export function load(file) {
       };
       if (s.pose) one(`${where}.people.${n}.pose`, s.pose, POSES);
     }
+    const hands = (w, holds) => {
+      for (const h of Object.keys(holds ?? {}))
+        one(w + ".holds", h, ["left", "right", "both"]);
+    };
+    for (const [n, st] of Object.entries(people))
+      hands(`${where}.people.${n}`, st.holds);
     const facing = (at, v, w) => {
       if (Number.isFinite(v)) return v;
       const target = people[v]?.at ?? room.things?.[v]?.at;
@@ -140,11 +146,14 @@ export function load(file) {
       if (!s.action) bad(w + ".action", "says what happens");
       if (s.say && (!people[s.say.who] || !s.say.line))
         bad(w + ".say", "needs who and line");
-      for (const [n, c] of Object.entries(s.after ?? {})) {
-        if (!people[n]) bad(`${w}.after.${n}`, "is not in the scene");
-        known(`${w}.after.${n}`, c, "state");
-        if (c.at) point(`${w}.after.${n}.at`, c.at);
-      }
+      for (const when of ["before", "after"])
+        for (const [n, c] of Object.entries(s[when] ?? {})) {
+          const here = `${w}.${when}.${n}`;
+          if (!people[n]) bad(here, "is not in the scene");
+          known(here, c, "state");
+          if (c.at) point(here + ".at", c.at);
+          hands(here, c.holds);
+        }
     });
     // Everybody's state is carried along, so nobody can teleport between two shots.
     const solve = (side) => {
@@ -158,24 +167,37 @@ export function load(file) {
           ...s,
           id: s.id ?? `${index + 1}-${i + 1}`,
         };
+        const change = (when) => {
+          const old = now;
+          now = structuredClone(now);
+          for (const [n, c] of Object.entries(s[when] ?? {})) {
+            Object.assign(now[n], c, {
+              holds: { ...now[n].holds, ...c.holds },
+            });
+            if (c.faces !== undefined) {
+              now[n].gaze = typeof c.faces === "string" ? c.faces : undefined;
+              now[n].faces = facing(
+                now[n].at,
+                c.faces,
+                `${where}.shots[${i}].${when}.${n}.faces`,
+              );
+            } else if (c.at && length(sub(c.at, old[n].at)) > 0.3)
+              now[n].faces = heading(old[n].at, c.at);
+            for (const [hand, what] of Object.entries(now[n].holds))
+              if (!what) delete now[n].holds[hand];
+          }
+          // Whoever looks at somebody keeps looking when that person moves.
+          for (const p of Object.values(now)) {
+            const target = now[p.gaze]?.at ?? room.things?.[p.gaze]?.at;
+            if (target) p.faces = heading(p.at, target);
+          }
+        };
+        const left = now;
+        change("before");
         const scene = { index, place: room, people: now, axis, side };
         const found = place(shot, scene, story, previous);
         const before = now;
-        now = structuredClone(now);
-        for (const [n, c] of Object.entries(s.after ?? {})) {
-          Object.assign(now[n], c, { holds: { ...now[n].holds, ...c.holds } });
-          if (c.faces !== undefined) {
-            now[n].gaze = typeof c.faces === "string" ? c.faces : undefined;
-            now[n].faces = facing(
-              now[n].at,
-              c.faces,
-              `${where}.shots[${i}].after.${n}.faces`,
-            );
-          } else if (c.at && length(sub(c.at, before[n].at)) > 0.3)
-            now[n].faces = heading(before[n].at, c.at);
-          for (const [hand, what] of Object.entries(now[n].holds))
-            if (!what) delete now[n].holds[hand];
-        }
+        change("after");
         cost += found.cost;
         previous = {
           ...shot,
@@ -185,7 +207,8 @@ export function load(file) {
           room,
           axis,
           side,
-          before,
+          left,
+          state: before,
           afterwards: now,
         };
         return previous;
