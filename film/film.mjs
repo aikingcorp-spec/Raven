@@ -4,7 +4,9 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  renameSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -23,13 +25,24 @@ const HELP = `film: make a motion film from a short script or your own HTML scen
   film check index.html                 text that overlaps, runs off screen or is too small
   film draft index.html NEW.mp4 [WAV]   640x360, no motion blur
   film final index.html NEW.mp4 [WAV]   1920x1080, motion blur, sound levels, small file
+  film fit VIDEO NEW.mp4 --max-mb N     the same film in a smaller file
 
---cols N sets the columns of a still sheet. Needs FFmpeg and PUPPETEER_EXECUTABLE_PATH.`;
+--cols N sets the columns of a still sheet. Long renders report progress on stderr.
+Needs FFmpeg and PUPPETEER_EXECUTABLE_PATH.`;
 const here = dirname(fileURLToPath(import.meta.url));
 const font = join(here, "../engine/assets/BeVietnamPro-Bold.ttf");
 const args = process.argv.slice(2);
-const at = args.indexOf("--cols");
-const cols = at < 0 ? 3 : Number(args.splice(at, 2)[1]);
+const flags = (process.env.FILM_CHROME_FLAGS ?? "").split(" ").filter(Boolean);
+function option(name, fallback) {
+  const at = args.indexOf(name);
+  if (at < 0) return fallback;
+  const value = Number(args.splice(at, 2)[1]);
+  if (value > 0) return value;
+  console.error(name + " needs a number above 0");
+  process.exit(2);
+}
+const cols = option("--cols", 3);
+const maxMb = option("--max-mb");
 const [command, input, output, ...rest] = args;
 
 function ff(...list) {
@@ -43,7 +56,11 @@ async function open(file) {
   const browser = await puppeteer.launch({
     executablePath: process.env.PUPPETEER_EXECUTABLE_PATH,
     pipe: true,
-    args: ["--force-color-profile=srgb", "--disable-frame-rate-limit"],
+    args: [
+      "--force-color-profile=srgb",
+      "--disable-frame-rate-limit",
+      ...flags,
+    ],
   });
   const page = await browser.newPage();
   const problems = [];
@@ -443,6 +460,37 @@ function make(script, out) {
   }
 }
 
+/** Two passes hit the size without drawing the film again. */
+function fit(video, out) {
+  if (existsSync(out)) throw Error(out + " exists");
+  if (!maxMb) throw Error("Give --max-mb");
+  const { seconds } = JSON.parse(
+    execFileSync(process.env.RAVEN ?? "raven", ["probe", video]),
+  );
+  // Leaves room for 192k of sound and the container.
+  const rate = Math.floor((maxMb * 7.7e6) / seconds - 200_000);
+  if (rate < 400_000) throw Error(`${maxMb} MB is too small for ${seconds} s`);
+  const dir = mkdtempSync(join(dirname(resolve(out)), ".fit-"));
+  try {
+    const pass = (n, ...rest) =>
+      ff(
+        ...["-i", video, "-c:v", "libx264", "-preset", "medium"],
+        ...["-b:v", String(rate), "-maxrate", String(rate * 2)],
+        ...["-bufsize", String(rate * 4), "-pass", String(n)],
+        ...["-passlogfile", join(dir, "log"), ...rest],
+      );
+    pass(1, "-an", "-f", "null", "-");
+    const temp = join(dir, "video.mp4");
+    pass(2, "-c:a", "copy", "-movflags", "+faststart", temp);
+    const bytes = statSync(temp).size;
+    if (bytes > maxMb * 1e6) throw Error("The file came out too large");
+    renameSync(temp, out);
+    return { output: out, bytes };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 function show(name) {
   if (name && !blocks[name]) throw Error("Unknown scene " + name);
   return catalog().filter((b) => !name || b.type === name);
@@ -460,6 +508,7 @@ const jobs = {
   check: () => check(input),
   draft: () => render(input, output, rest[0], true),
   final: () => final(input, output, rest[0]),
+  fit: () => fit(input, output),
 };
 if (
   !jobs[command] ||

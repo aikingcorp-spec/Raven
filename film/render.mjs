@@ -61,6 +61,7 @@ const launch = () =>
     protocolTimeout: 30_000,
     args: [
       "--force-color-profile=srgb",
+      ...(process.env.FILM_CHROME_FLAGS ?? "").split(" ").filter(Boolean),
       ...(shell
         ? [
             "--enable-begin-frame-control",
@@ -322,6 +323,21 @@ try {
     }
     const turns = lanes.map(() => Promise.resolve());
     const queue = [];
+    const began = performance.now();
+    let sent = 0;
+    let told = 0;
+    // A line for each tenth, so whoever waits can see it move.
+    const progress = (shot) => {
+      const tenth = Math.floor((++sent / count) * 10);
+      if (tenth > told && count > 100) {
+        told = tenth;
+        const left = ((performance.now() - began) / sent) * (count - sent);
+        console.error(
+          `${tenth * 10}% drawn, about ${Math.ceil(left / 1000)} s left`,
+        );
+      }
+      return shot;
+    };
     for (let frame = 0; frame < count; frame++) {
       const shot = turns[frame % pages].then(() =>
         slice(lanes[frame % pages], frame),
@@ -330,10 +346,10 @@ try {
       shot.catch(() => {});
       turns[frame % pages] = shot;
       queue.push(shot);
-      if (queue.length === pages * 2) yield await queue.shift();
+      if (queue.length === pages * 2) yield progress(await queue.shift());
       if (errors.length) throw Error(errors.join("\n"));
     }
-    for (const shot of queue) yield await shot;
+    for (const shot of queue) yield progress(await shot);
     if (errors.length) throw Error(errors.join("\n"));
   }
   if (inspect) {

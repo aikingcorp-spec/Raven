@@ -1,0 +1,18 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
+  "name": "raven-video",
+  "version": "0.1.1",
+  "description": "Make product films from a short script and edit video on the bot's own computer: cuts, titles, captions, transitions, music and sound.",
+  "repository": "https://github.com/tonynak04-source/Raven",
+  "license": "Apache-2.0",
+  "keywords": ["video", "editing", "captions", "ads"],
+  "extensions": {
+    "vnbot": {
+      "examples": [
+        "Làm video 30 giây giới thiệu quán cà phê của mình",
+        "Ghép các clip này thành video dọc có phụ đề",
+        "Cắt video này còn 20 giây và thêm nhạc nền"
+      ]
+    }
+  }
+}

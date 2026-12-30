@@ -2,11 +2,11 @@
 
 Raven makes finished videos from short text files. It runs on a small machine without a GPU and is built so that an AI assistant can use it.
 
-|                                  |                                                                                                                                       |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| **[film](film/README.md)**       | Product films from a script: 3D phone, chat close-ups, camera flights, matte transitions, motion blur, music and effects on the beat. |
-| **[raven](engine/README.md)**    | Edits real footage from a JSON job, keeps finished parts, reviews drafts and finds cuts in existing videos.                           |
-| **[plugin](plugin/plugin.json)** | Two skills that teach an assistant both workflows.                                                                                    |
+|                               |                                                                                                                                       |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| **[film](film/README.md)**    | Product films from a script: 3D phone, chat close-ups, camera flights, matte transitions, motion blur, music and effects on the beat. |
+| **[raven](engine/README.md)** | Edits real footage from a JSON job, keeps finished parts, reviews drafts and finds cuts in existing videos.                           |
+| **[plugin](plugin.json)**     | Two skills that teach a bot both workflows and install the programs on its computer.                                                  |
 
 ```sh
 # a film from the example script
@@ -18,9 +18,17 @@ raven render job.json out.mp4
 
 ## Install
 
-Download `raven-linux-amd64.tar.gz` or `raven-linux-arm64.tar.gz` from a release. It contains `raven` and a reduced FFmpeg. Put the folder on `PATH`.
+On Linux this installs everything for the current user, without root:
 
-`film` also needs Node 24 and Chrome. Chrome Headless Shell is the fastest:
+```sh
+bash skills/raven-film/scripts/install.sh film
+```
+
+VNBot and other apps that read [Agent Plugins](https://agent-plugins.org) can add the address of this repository as a plugin. The bot then runs the same installer when it first needs it.
+
+By hand: download `raven-linux-amd64.tar.gz` or `raven-linux-arm64.tar.gz` from a release. It contains `raven` and a reduced FFmpeg. Put the folder on `PATH`.
+
+`film` also needs Node 24 and Chrome (the release archive already holds its packages). Chrome Headless Shell is the fastest:
 
 ```sh
 npm ci --prefix film

@@ -9,7 +9,7 @@ raven analyze out.mp4 > analysis.json
 raven review out.mp4 sheets
 ```
 
-The job format and an editing workflow are in the [plugin skill](../plugin/skills/raven-video/SKILL.md). `raven --help` lists the flags and exit codes.
+The job format and an editing workflow are in the [plugin skill](../skills/raven-video/SKILL.md). `raven --help` lists the flags and exit codes.
 
 ## Analyze a finished video
 

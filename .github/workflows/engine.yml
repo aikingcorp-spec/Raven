@@ -7,6 +7,8 @@ on:
         engine/**,
         film/**,
         examples/film/**,
+        skills/**,
+        plugin.json,
         tests/**,
         .github/workflows/engine.yml,
       ]
@@ -16,6 +18,8 @@ on:
         engine/**,
         film/**,
         examples/film/**,
+        skills/**,
+        plugin.json,
         tests/**,
         .github/workflows/engine.yml,
       ]
@@ -107,10 +111,28 @@ jobs:
         if: always()
         with: { name: film, path: film-out }
       - run: |
-          rm -rf film/node_modules
+          rm -rf film/node_modules && npm ci --prefix film --omit=dev
           tar czf raven-film.tar.gz film engine/assets examples/film LICENSE LICENSING.md
       - uses: actions/upload-artifact@v4
         with: { name: raven-film, path: raven-film.tar.gz }
+  # The plugin on the public image of a bot computer, with the limits such a computer has.
+  bot:
+    needs: film
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { path: release, merge-multiple: true, pattern: "raven-*" }
+      - run: bash tests/bot.sh release bot-out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "bot-${{ matrix.arch }}", path: bot-out }
   macos:
     runs-on: macos-latest
     steps:
