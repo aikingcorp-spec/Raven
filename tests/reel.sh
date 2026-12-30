@@ -74,6 +74,20 @@ done
 sed 's/voice-times/words/; s/"at": "giá"/"at": "vui"/' "$out/tts.json" >"$out/tts-bad.json"
 if film reel "$out/tts-bad.json" "$out/tts-bad.mp4" 2>"$out/error.txt"; then exit 1; fi
 grep -q 'nobody says "vui"' "$out/error.txt"
+# Only the named passages stay, and pictures still sit on the words.
+cat >"$out/keep.json" <<'JSON'
+{ "template": "host", "host": "talk.mp4", "words": "talk.srt", "music": false,
+  "keep": [["Quán nhỏ", "điều"], ["Hai là", "nhanh"], ["Bạn thử", "nhé"]],
+  "stickers": [{ "src": "dot.svg", "at": "trả lời", "to": "nhanh", "size": 0.1 }] }
+JSON
+echo '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><circle cx="4" cy="4" r="4" fill="red"/></svg>' >"$out/dot.svg"
+film reel "$out/keep.json" "$out/keep.mp4" | tee "$out/keep.txt"
+node -e '
+const { seconds, said } = JSON.parse(require("fs").readFileSync(process.argv[1]));
+if (Math.abs(seconds - 5.2) > 0.5 || said.length !== 3 || !said[1].endsWith("Hai là trả lời nhanh.")) throw Error(seconds + " " + said);' "$out/keep.txt"
+sed 's/"Hai là", "nhanh"/"Hai là", "điều"/' "$out/keep.json" >"$out/keep-bad.json"
+if film reel "$out/keep-bad.json" "$out/keep-bad.mp4" 2>"$out/error.txt"; then exit 1; fi
+grep -q 'keep\[1\]: nobody says "điều" after "Hai là"' "$out/error.txt"
 # A look needs somebody to cut out.
 sed 's/"template": "host"/"template": "host", "look": "poster"/' "$out/host.json" >"$out/nobody.json"
 if film reel "$out/nobody.json" "$out/nobody.mp4" 2>"$out/error.txt"; then exit 1; fi

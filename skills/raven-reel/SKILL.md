@@ -70,6 +70,9 @@ A 20 second reel takes about a minute on two CPUs, with a look 2 to 4 minutes. S
 ## Fields
 
 - `at` and `to` are words that are said, so they stay right after every cut. Seconds of the finished reel also work.
+- `keep: [["first words", "last words"], …]` makes a short reel from a long talk: only these passages stay, in this order of the clip. Choose the hook, one idea and its proof. Never join passages so that someone says what they did not mean, and never drop a name to make praise for one product sound like praise for another without asking.
+- `beside: true` on a cutaway keeps the speaker in the lower half and puts the picture on a card above. Best for explaining with screens and drawings (needs a look). Make the drawings with `film final` or `film draft` from your own HTML scene, 4:3 in the middle of the frame, large type, and time them to the `said` list that `film reel` prints.
+- `stickers: [{ "src": "bee.png", "at": "phrase", "seconds": 2, "position": [0.8, 0.2], "size": 0.24 }]` lets a small picture pop up on a word: a mascot, a logo, a product.
 - `from` and `to` cut a piece out of a longer clip, in its own seconds. `pauses` is the longest silence that stays (0.35); `false` keeps all.
 - `captions`: `box`, `pop`, `clean`, `none`, or the ones of the looks: `tall`, `serif`, `ink`, `label`, `bright`, `card`. `clean` suits serious topics.
 - `lines: [{ "at": "spoken phrase", "text": "bản dịch" }]` shows captions in another language.

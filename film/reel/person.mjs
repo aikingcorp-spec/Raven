@@ -12,6 +12,15 @@ import { large, ring } from "./looks.mjs";
 const N = 256;
 /** How much nearer the closer of the two framings is. */
 export const CLOSE = 1.07;
+/** A picture above, the speaker below, the words between them. Parts of the frame. */
+export const BESIDE = {
+  x: 0.055,
+  y: 0.05,
+  w: 0.89,
+  h: 0.405,
+  words: 0.512,
+  head: 0.575,
+};
 const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 const smooth = (a, b, v) => {
   const t = clamp((v - a) / (b - a));
@@ -164,7 +173,8 @@ export async function locate(src, [vw, vh], times) {
       +middle("x").toFixed(3),
       +clamp(middle("top") + 0.75 * middle("wide") * (vw / vh)).toFixed(3),
     ],
-    top: middle("top"),
+    // The highest place it reaches: words above must stay clear of it.
+    top: Math.min(...found.map((f) => f.top)),
     wide: middle("wide"),
   };
 }
@@ -312,39 +322,38 @@ export class Stage {
     // Someone filmed from afar comes closer, as far as the picture allows.
     const near = clamp((0.27 * W) / (shot.wide * vw * fit), 1, 2.4);
     const k = fit * near * shot.z;
+    const count = Math.round(shot.duration * fps);
     const [sw, sh] = [vw * k, vh * k].map((v) =>
       Math.max(2, Math.round(v / 2) * 2),
     );
-    const base = Math.round(
-      H * (look.window ? look.window.y + look.window.h : 1),
-    );
-    const h = Math.min(base, sh);
+    const frame =
+      shot.beside && look.window
+        ? { ...look.window, y: 0.6, h: 0.37 }
+        : look.window;
+    this.frame = frame;
+    const base = Math.round((H * (frame ? frame.y + frame.h : 1)) / 2) * 2;
     const x = Math.round(clamp(shot.face[0] * sw - W / 2, 0, sw - W));
-    // A smaller picture stands on the ground. A clip that fills the frame leaves room for the words.
-    const top = base - h;
-    const want = look.window ? look.window.y + 0.09 : look.room ? 0.46 : 0.36;
-    const y = Math.round(clamp(shot.face[1] * sh - H * want + top, 0, sh - h));
-    const filter = `scale=${sw}:${sh}:flags=bicubic,crop=${W}:${h}:${x}:${y},setsar=1,fps=${fps}`;
+    /** The row of the enlarged clip that lands on the first row of the frame; below zero there is room above. */
+    const lift = (tall) =>
+      Math.min(
+        shot.beside
+          ? shot.top * tall - H * BESIDE.head
+          : shot.face[1] * tall -
+              H * (frame ? frame.y + 0.09 : look.room ? 0.46 : 0.36),
+        tall - base,
+      );
+    const row = Math.round(lift(sh) / 2) * 2;
+    const top = Math.max(0, -row);
+    const h = base - top;
+    const filter = `scale=${sw}:${sh}:flags=bicubic,crop=${W}:${h}:${x}:${Math.max(0, row)},setsar=1,fps=${fps}`;
     // Where the top of the head is at rest, so that words stand still from cut to cut.
     const calm = (sh / shot.z) * CLOSE;
-    this.crown =
-      (base -
-        Math.min(base, calm) +
-        clamp(
-          shot.top * calm -
-            clamp(
-              shot.face[1] * calm - H * want + base - Math.min(base, calm),
-              0,
-              calm - Math.min(base, calm),
-            ),
-          0,
-          H,
-        )) /
-      H;
+    this.crown = clamp((shot.top * calm - lift(calm)) / H);
+    const inset =
+      shot.beside && this.inset(shot.beside, count, BESIDE, look.card);
     const enc = this.encoder(out);
     let before = null;
     let f = shot.f0;
-    const count = Math.round(shot.duration * fps);
     for await (const raw of frames(shot.src, filter, W, h, count, [
       "-ss",
       String(shot.in),
@@ -353,73 +362,88 @@ export class Stage {
       if (before)
         for (let i = 0; i < m.length; i++) m[i] = m[i] * 0.7 + before[i] * 0.3;
       before = m;
-      await enc.put(this.paint(raw, h, top, m, f++));
+      const card = inset && (await inset.next()).value;
+      await enc.put(this.paint(raw, h, top, m, f++, card || []));
     }
     await enc.close();
   }
 
-  /** A cutaway inside the page of the look. */
-  async card(shot, out) {
-    const { W, H, fps, look } = this;
-    const c = look.card;
-    const [x0, y0, w, h] = [c.x * W, c.y * H, c.w * W, c.h * H].map(
-      (v) => Math.round(v / 2) * 2,
-    );
-    const [r, b] = [c.r * W, Math.round((c.border ?? 0) * W)];
-    const [px, py] = shot.focus ?? [0.5, 0.5];
-    const filter = `scale=${w}:${h}:force_original_aspect_ratio=increase:flags=bicubic,crop=${w}:${h}:(iw-ow)*${px}:(ih-oh)*${py},setsar=1,fps=${fps}`;
-    const enc = this.encoder(out);
-    const before = shot.still
-      ? ["-loop", "1", "-framerate", String(fps)]
-      : ["-ss", String(shot.in ?? 0)];
-    // The plate, once: border and a soft shadow under the picture.
-    const plate = Buffer.from(this.art);
-    const round = (x, y, grow) => {
-      const [dx, dy] = [
-        Math.max(x0 - grow + r - x, x - (x0 + w + grow - r), 0),
-        Math.max(y0 - grow + r - y, y - (y0 + h + grow - r), 0),
-      ];
+  /** Frames of a picture or clip as a card: its shadow and border, then the picture, ready to lay down. */
+  async *inset(src, count, place, { r: round, border = 0 } = { r: 0.03 }) {
+    const { W, H, fps } = this;
+    const [x0, y0, w, h] = [
+      place.x * W,
+      place.y * H,
+      place.w * W,
+      place.h * H,
+    ].map((v) => Math.round(v / 2) * 2);
+    const r = round * W;
+    const b = Math.round(border * W);
+    const m = Math.round(0.05 * W);
+    const inside = (x, y, grow) => {
+      const dx = Math.max(r - grow - x, x - (w + grow - r), 0);
+      const dy = Math.max(r - grow - y, y - (h + grow - r), 0);
       return r - Math.hypot(dx, dy);
     };
-    for (let y = 0; y < H; y++)
-      for (let x = 0; x < W; x++) {
-        const at = (y * W + x) * 3;
+    const plate = {
+      w: w + m * 2,
+      h: h + m * 2,
+      data: new Uint8ClampedArray((w + m * 2) * (h + m * 2) * 4),
+    };
+    for (let y = 0; y < plate.h; y++)
+      for (let x = 0; x < plate.w; x++) {
+        const e = b ? clamp(inside(x - m, y - m, b) + 0.5) : 0;
         const s =
-          0.26 * smooth(-0.04 * W, 0.02 * W, round(x, y - 0.012 * W, b));
-        const e = b ? clamp(round(x, y, b) + 0.5) : 0;
-        for (let q = 0; q < 3; q++)
-          plate[at + q] = plate[at + q] * (1 - s) * (1 - e) + 255 * e;
+          0.26 *
+          smooth(-0.045 * W, 0.02 * W, inside(x - m, y - m - 0.012 * W, b));
+        const i = (y * plate.w + x) * 4;
+        plate.data.fill(255 * e, i, i + 3);
+        plate.data[i + 3] = 255 * (e + s * (1 - e));
       }
     const edge = new Float32Array(w * h);
     for (let y = 0; y < h; y++)
       for (let x = 0; x < w; x++)
-        edge[y * w + x] = clamp(round(x + x0 + 0.5, y + y0 + 0.5, 0) + 0.5);
-    for await (const raw of frames(
-      shot.src,
-      filter,
-      w,
-      h,
-      Math.round(shot.duration * fps),
-      before,
-    )) {
-      const o = Buffer.from(plate);
-      for (let y = 0; y < h; y++)
-        for (let x = 0; x < w; x++) {
-          const [i, j, e] = [
-            (y * w + x) * 3,
-            ((y + y0) * W + x + x0) * 3,
-            edge[y * w + x],
-          ];
-          for (let q = 0; q < 3; q++)
-            o[j + q] = o[j + q] * (1 - e) + raw[i + q] * e;
+        edge[y * w + x] = clamp(inside(x + 0.5, y + 0.5, 0) + 0.5);
+    const [px, py] = src.focus ?? [0.5, 0.5];
+    const filter = `scale=${w}:${h}:force_original_aspect_ratio=increase:flags=bicubic,crop=${w}:${h}:(iw-ow)*${px}:(ih-oh)*${py},setsar=1,fps=${fps}`;
+    const before = src.still
+      ? ["-loop", "1", "-framerate", String(fps)]
+      : ["-ss", String(src.in ?? 0)];
+    const card = { w, h, data: new Uint8ClampedArray(w * h * 4) };
+    for await (const raw of frames(src.src, filter, w, h, count, before)) {
+      for (let i = 0, j = 0, k = 0; i < edge.length; i++, j += 3, k += 4) {
+        const e = edge[i];
+        card.data[k] = raw[j] * e;
+        card.data[k + 1] = raw[j + 1] * e;
+        card.data[k + 2] = raw[j + 2] * e;
+        card.data[k + 3] = 255 * e;
+      }
+      yield [
+        [plate, x0 - m, y0 - m, 1],
+        [card, x0, y0, 1],
+      ];
+    }
+  }
+
+  /** A cutaway on the page of the look, without the speaker. */
+  async card(shot, out) {
+    const { W, H, fps, look } = this;
+    const enc = this.encoder(out);
+    const count = Math.round(shot.duration * fps);
+    for await (const cards of this.inset(shot, count, look.card, look.card)) {
+      const o = Uint8ClampedArray.from(this.art);
+      for (const [p, px, py] of cards)
+        for (let y = Math.max(0, -py); y < p.h && y + py < H; y++) {
+          const line = o.subarray((y + py) * W * 3, (y + py + 1) * W * 3);
+          lay(line, p, px, y, 1, W);
         }
-      await enc.put(o);
+      await enc.put(Buffer.from(o.buffer));
     }
     await enc.close();
   }
 
   /** One finished frame. `raw` covers the rows from `top` on, `small` is its mask. */
-  paint(raw, rows, top, small, f) {
+  paint(raw, rows, top, small, f, cards) {
     const { W, H, w, h, look, accent } = this;
     const size = w * h;
     const plane = () => new Float32Array(size);
@@ -518,7 +542,7 @@ export class Stage {
     const glow = rgb(accent).map((v) => v * (look.rim?.strength ?? 0));
 
     // What stands between the room and the speaker.
-    const art = [];
+    const art = [...cards];
     if (this.ring && crown) {
       // The ring follows the head slowly, like a lamp on an arm.
       const want = [crown.x * W, (crown.top + 0.13) * H];
@@ -533,7 +557,7 @@ export class Stage {
       ]);
     }
     for (const b of this.big) {
-      if (f < b.f0 || f >= b.f1) continue;
+      if (cards.length || f < b.f0 || f >= b.f1) continue;
       // The head covers a part of the last row.
       const settled = Math.round(
         clamp(this.crown * H - b.foot, 0.05 * H - b.air, H * 0.5),
@@ -549,12 +573,12 @@ export class Stage {
       ]);
     }
 
-    const win = look.window && [
-      look.window.x * W,
-      look.window.y * H,
-      (look.window.x + look.window.w) * W,
-      (look.window.y + look.window.h) * H,
-      look.window.r * W,
+    const win = this.frame && [
+      this.frame.x * W,
+      this.frame.y * H,
+      (this.frame.x + this.frame.w) * W,
+      (this.frame.y + this.frame.h) * H,
+      this.frame.r * W,
     ];
     const { colour, warm = 0 } = look.grade;
     const out = this.art

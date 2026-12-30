@@ -6,7 +6,7 @@ import { dirname, join, resolve } from "node:path";
 import { compose } from "../kit/sound.mjs";
 import { paint } from "./crew.mjs";
 import { LOOKS } from "./looks.mjs";
-import { CLOSE, locate } from "./person.mjs";
+import { BESIDE, CLOSE, locate } from "./person.mjs";
 import {
   CAPTIONS,
   FACES,
@@ -47,7 +47,7 @@ export const TEMPLATES = {
   },
 };
 const FIELDS =
-  "template look note big size fps host voice words lines hook accent captions face from to pauses broll points end music mood keep_sound".split(
+  "template look note big keep stickers size fps host voice words lines hook accent captions face from to pauses broll points end music mood keep_sound".split(
     " ",
   );
 const isPicture = (f) => /\.(png|jpe?g|webp)$/i.test(f);
@@ -114,7 +114,7 @@ export async function plan(file, dir, ff, raven) {
   if (!pcm.length) bad("the clip has no sound");
   const long = pcm.length / RATE;
   const [first, last] = [r.from ?? 0, Math.min(r.to ?? long, long)];
-  const voiced = speech(pcm, RATE)
+  let voiced = speech(pcm, RATE)
     .map(([a, b]) => [Math.max(a, first), Math.min(b, last)])
     .filter(([a, b]) => b - a > 0.05);
   if (!voiced.length) bad("nobody speaks between from and to");
@@ -123,6 +123,47 @@ export async function plan(file, dir, ff, raven) {
         (w) => w.end > first && w.start < last,
       )
     : [];
+  // `keep` names the passages that stay, by their first and last words.
+  let passages = [[first, last]];
+  if (r.keep) {
+    let from = 0;
+    passages = r.keep.map(([a, b], i) => {
+      const what = `keep[${i}]`;
+      if (Number.isFinite(a) && Number.isFinite(b)) return [a, b];
+      const one =
+        find(words, String(a), from) ??
+        bad(`${what}: nobody says "${a}" there`);
+      const two =
+        find(words, String(b), one[0]) ??
+        bad(`${what}: nobody says "${b}" after "${a}"`);
+      from = two[1] + 1;
+      // Air on both sides, but nothing of the words next to it.
+      const before = words[one[0] - 1]?.end ?? first;
+      const after = words[from]?.start ?? last;
+      return [
+        Math.max(before, words[one[0]].start - 0.1),
+        Math.min(after, words[two[1]].end + 0.16),
+      ];
+    });
+    passages.forEach(([a, b], i) => {
+      if (!(b > a) || (i && a < passages[i - 1][1]))
+        bad(`keep[${i}] must come after the one before`);
+    });
+    const middle = (w) => (w.start + w.end) / 2;
+    words = words.filter((w) =>
+      passages.some(([a, b]) => middle(w) > a && middle(w) < b),
+    );
+    voiced = voiced.flatMap(([a, b]) =>
+      passages
+        .map(([p, q]) => [Math.max(a, p), Math.min(b, q)])
+        .filter(([x, y]) => y - x > 0.05),
+    );
+  }
+  const passage = (time) =>
+    passages.find(([a, b]) => time >= a - 0.01 && time <= b + 0.01) ?? [
+      first,
+      last,
+    ];
   if (!words.length) {
     if (style !== "none")
       bad(
@@ -137,9 +178,10 @@ export async function plan(file, dir, ff, raven) {
     (a, b) => a[0] - b[0],
   );
   for (const [a, b] of said) {
-    const [x, y] = [Math.max(first, a - 0.08), Math.min(last, b + 0.12)];
+    const [low, high] = passage((a + b) / 2);
+    const [x, y] = [Math.max(low, a - 0.08), Math.min(high, b + 0.12)];
     const p = kept.at(-1);
-    if (p && x - p[1] < most - 0.2) p[1] = Math.max(p[1], y);
+    if (p && p[0] >= low && x - p[1] < most - 0.2) p[1] = Math.max(p[1], y);
     else kept.push([x, y]);
   }
   // Everything after this lives on whole output frames.
@@ -172,7 +214,9 @@ export async function plan(file, dir, ff, raven) {
     .map((b, i) => {
       const what = `broll[${i}]`;
       for (const k of Object.keys(b))
-        if (!["src", "in", "at", "to", "seconds", "focus"].includes(k))
+        if (
+          !["src", "in", "at", "to", "seconds", "focus", "beside"].includes(k)
+        )
           bad(`${what}: unknown field ${k}`);
       const src = own(what, b.src ?? bad(what + " needs src"));
       const even = r.template === "voice" && b.at === undefined;
@@ -188,6 +232,7 @@ export async function plan(file, dir, ff, raven) {
           ? spot(what + ".to", b.to, 0, true)
           : Math.min(total, f0 + Math.round((b.seconds ?? 3) * fps));
       if (f1 - f0 < fps * 0.5) bad(`${what} is shorter than half a second`);
+      if (b.beside && !look) bad(`${what}.beside needs a look`);
       const info = isPicture(src)
         ? null
         : JSON.parse(execFileSync(raven, ["probe", src]));
@@ -284,6 +329,22 @@ export async function plan(file, dir, ff, raven) {
   const shots = [];
   mkdirSync(join(dir, "art"), { recursive: true });
   const under = broll.length && r.template === "split";
+  // The head moves about in a long clip, so it is looked for in every shot.
+  const heads = [];
+  if (look)
+    for (const [i, f0] of cuts.slice(0, -1).entries()) {
+      const p = parts.findLast((v) => v.at <= f0);
+      const [a, d] = [p.a + (f0 - p.at) / fps, (cuts[i + 1] - f0) / fps];
+      heads.push(
+        r.face
+          ? seen
+          : ((await locate(
+              talk,
+              [vw, vh],
+              [a + d * 0.25, a + d * 0.5, a + d * 0.75],
+            )) ?? seen),
+      );
+    }
   cuts.slice(0, -1).forEach((f0, i) => {
     const f1 = cuts[i + 1];
     const duration = (f1 - f0) / fps;
@@ -296,7 +357,7 @@ export async function plan(file, dir, ff, raven) {
     }
     const z = near ? 1 + t.zoom : 1;
     if (b && under) shots.push({ pair: [b, start], f0, duration });
-    else if (b && look?.card) {
+    else if (b && look?.card && !b.beside) {
       const out = join(dir, "art", `look-${i}.mp4`);
       work.push({
         kind: "card",
@@ -308,7 +369,7 @@ export async function plan(file, dir, ff, raven) {
         out,
       });
       shots.push({ src: out, duration });
-    } else if (b)
+    } else if (b && !b.beside)
       shots.push({
         ...(look ? { look: look.broll } : {}),
         src: b.src,
@@ -325,10 +386,19 @@ export async function plan(file, dir, ff, raven) {
         src: talk,
         in: start,
         size: [vw, vh],
-        face,
-        top: seen.top,
-        wide: seen.wide,
-        z: near ? CLOSE : 1,
+        ...heads[i],
+        ...(r.face ? { face: r.face } : {}),
+        z: near && !b ? CLOSE : 1,
+        ...(b
+          ? {
+              beside: {
+                src: b.src,
+                still: isPicture(b.src),
+                in: (b.in ?? 0) + (f0 - b.f0) / fps,
+                focus: b.focus,
+              },
+            }
+          : {}),
         f0,
         duration,
         out,
@@ -336,7 +406,9 @@ export async function plan(file, dir, ff, raven) {
       shots.push({
         src: out,
         duration,
-        ...(look.art ? {} : { zoom: [1, +(1 + 0.006 * duration).toFixed(4)] }),
+        ...(look.art || b
+          ? {}
+          : { zoom: [1, +(1 + 0.006 * duration).toFixed(4)] }),
       });
     } else
       shots.push({
@@ -466,25 +538,25 @@ export async function plan(file, dir, ff, raven) {
         g.at(-1).f1 + Math.round(fps * 0.35),
         look ? total - outro : total,
       );
-      const y =
-        under && broll.some((b) => g[0].f0 >= b.f0 && g[0].f0 < b.f1)
-          ? 0.5
-          : r.template === "split"
-            ? 0.7
-            : (look?.at ?? t.at);
-      g.forEach((w, k) =>
-        lay(
-          caption(
-            g.map((v) => v.word),
-            k,
-            { w: wide, size: text, style, accent },
-          ),
-          wide,
-          k ? w.f0 : g[0].f0,
-          Math.min(stop, g[k + 1]?.f0 ?? stop),
-          y,
-        ),
-      );
+      const pair = (f) =>
+        broll.find((b) => (under || b.beside) && f >= b.f0 && f < b.f1);
+      const usual = r.template === "split" ? 0.7 : (look?.at ?? t.at);
+      g.forEach((w, k) => {
+        const art = caption(
+          g.map((v) => v.word),
+          k,
+          { w: wide, size: text, style, accent },
+        );
+        const end = Math.min(stop, g[k + 1]?.f0 ?? stop);
+        // Words move with the picture: a caption that outlives its shot would land on the face.
+        for (let f0 = k ? w.f0 : g[0].f0; f0 < end;) {
+          const b = pair(f0);
+          const later = broll.find((v) => (under || v.beside) && v.f0 > f0);
+          const f1 = Math.min(end, b ? b.f1 : (later?.f0 ?? end));
+          lay(art, wide, f0, f1, b ? (look ? BESIDE.words : 0.5) : usual);
+          f0 = f1;
+        }
+      });
     });
   const low = ["host", "list"].includes(r.template);
   let start = total;
@@ -532,6 +604,30 @@ export async function plan(file, dir, ff, raven) {
       );
   }
   const cues = [];
+  for (const [i, s] of (r.stickers ?? []).entries()) {
+    const what = `stickers[${i}]`;
+    for (const k of Object.keys(s))
+      if (
+        !["src", "at", "to", "seconds", "position", "size", "enter"].includes(k)
+      )
+        bad(`${what}: unknown field ${k}`);
+    const image = own(what, s.src ?? bad(what + " needs src"));
+    const f0 = spot(what + ".at", s.at ?? bad(what + " needs at"));
+    const f1 =
+      s.to === undefined
+        ? Math.min(total, f0 + Math.round((s.seconds ?? 2) * fps))
+        : spot(what + ".to", s.to, 0, true);
+    layers.push({
+      image,
+      at: f0 / fps,
+      duration: (f1 - f0) / fps,
+      size: s.size ?? 0.24,
+      position: s.position ?? [0.82, 0.3],
+      enter: s.enter ?? "rise",
+      exit: "fade",
+    });
+    cues.push(["pop", f0 / fps, i % 3]);
+  }
   if (r.points) {
     const w = Math.round(W * 0.8);
     let from = 0;
@@ -723,6 +819,13 @@ export async function plan(file, dir, ff, raven) {
     warnings,
     job: join(dir, "job.json"),
     seconds: +seconds.toFixed(2),
+    // Where each sentence is now, to place pictures by.
+    said: words.reduce((list, w, i) => {
+      if (!i || /[.!?…]["”]?$/.test(words[i - 1].word))
+        list.push(`${(w.f0 / fps).toFixed(1)}`);
+      list[list.length - 1] += " " + w.word;
+      return list;
+    }, []),
     removed_seconds: +(last - first - seconds).toFixed(2),
     shots: shots.length,
   };
