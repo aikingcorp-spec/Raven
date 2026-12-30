@@ -366,7 +366,9 @@ function order(m, u, before, dir) {
   }
   if (u.shots.some((s) => s.block) && !n.blocked)
     warnings.push(
-      "no tool takes the `block` layout here, so it is left out; describe the camera in `show`",
+      u.shots.every((s) => s.block)
+        ? "no tool takes the `block` layout here, so it is left out; describe the camera in `show`"
+        : "the `block` layout is left out: give every shot of this order one, or put the shot in its own scene",
     );
   const words = (s) => {
     const seen = s.show.replace(/\{([^}]*)\}/g, (_, k) =>
