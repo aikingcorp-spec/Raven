@@ -156,7 +156,21 @@ for (const [turn, scale, strength, clip] of [
 // Sixteen faint copies add up to the picture.
 const pile = board(fw, fh, () => 0);
 for (let i = 0; i < 16; i++) {
-  k.floats(how).set([1, 0, 0, 1, -20, -15, 1 / 16, 1, 0, 0, fw, fh, 0]);
+  k.floats(how).set([
+    1,
+    0,
+    0,
+    1,
+    -20,
+    -15,
+    1 / 16,
+    (1 + i * 16) / 256,
+    0,
+    0,
+    fw,
+    fh,
+    0,
+  ]);
   k.place(pile.px, fw, art.px, art.w, how);
 }
 for (let y = 0; y < art.h; y++)
@@ -165,7 +179,7 @@ for (let y = 0; y < art.h; y++)
       near(
         k.bytes(pile.raw)[((y + 15) * fw + x + 20) * 4 + q],
         k.bytes(art.raw)[(y * art.w + x) * 4 + q],
-        16,
+        0,
         "sum",
       );
 

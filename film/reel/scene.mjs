@@ -163,7 +163,8 @@ export class Scene extends Stage {
         const own = this.lay(d.blurred, b, x, y, {
           ...more,
           o: 1 / n,
-          adds: 1,
+          // Shifted against each other, so that rounding takes nothing away.
+          adds: (1 + (i * 256) / n) / 256,
         });
         if (own)
           [0, 1].forEach((q) => {

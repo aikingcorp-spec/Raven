@@ -443,12 +443,14 @@ fn within(from: f32, by: f32, lo: f32, hi: f32, a: f32, b: f32) -> (f32, f32) {
 fn texel(art: [u32], w: i32, h: i32, i: i32, j: i32) -> u64 {
     if i >= 0 && j >= 0 && i < w && j < h { apart(art[(j * w + i).to_u64()]) } else { 0u64 }
 }
-/// Puts one pixel down. `keep` is the part of it that shows, of 256.
+/// Puts one pixel down. `part` is how much of it shows, of 256. With `adds` it is one of several faint
+/// copies: `adds - 1` is added before the rest is cut off. When copy i of n gets i/n of a step, the
+/// copies add up to exactly the whole.
 @inline
-fn drop(mut frame: [u32], at: u64, c: u64, part: u64, adds: bool) {
-    let v = if part == 256 { c } else { less(c, part) }
+fn drop(mut frame: [u32], at: u64, c: u64, part: u64, adds: u64) {
+    let v = if part == 256 { c } else if adds > 0 { ((c * part + (adds - 1) * 0x0001000100010001) >> 8) & 0x00ff00ff00ff00ff } else { less(c, part) }
     let alpha = v >> 48
-    if adds {
+    if adds > 0 {
         frame[at] = together(apart(frame[at]) + v)
     } else if alpha == 255 {
         frame[at] = together(v)
@@ -458,7 +460,7 @@ fn drop(mut frame: [u32], at: u64, c: u64, part: u64, adds: bool) {
 }
 
 /// Lays a picture down turned, scaled and moved. `how` holds the way back from the frame to the
-/// picture (u = 0*x + 2*y + 4, v = 1*x + 3*y + 5), 6 the strength, 7 whether it only adds, 8 to 11 the
+/// picture (u = 0*x + 2*y + 4, v = 1*x + 3*y + 5), 6 the strength, 7 whether it only adds (see `drop`), 8 to 11 the
 /// rectangle it may show in, 12 the radius of its corners.
 @export("raven_place")
 pub fn place(mut frame: [u32], width: u32, art: [u32], wide: u32, how: [f32]) {
@@ -468,7 +470,7 @@ pub fn place(mut frame: [u32], width: u32, art: [u32], wide: u32, how: [f32]) {
     let h = (art.len / wide.to_u64()).to_i32()
     let (ux, vx, uy, vy) = (how[0], how[1], how[2], how[3])
     let strength = std.f32.clamp(how[6] * 256.0 + 0.5, 0.0, 256.0).to_u64()
-    let adds = how[7] > 0.0
+    let adds = (how[7] * 256.0).to_u64()
     let (cx0, cy0, cx1, cy1, r) = (how[8], how[9], how[10], how[11], how[12])
     let first = std.f32.max(0.0, std.f32.floor(cy0)).to_u64()
     let last = std.num.min(high, std.f32.max(0.0, std.f32.ceil(cy1)).to_u64())
@@ -519,7 +521,7 @@ pub fn place(mut frame: [u32], width: u32, art: [u32], wide: u32, how: [f32]) {
         }
     }
 }
-fn over_line(mut frame: [u32], art: [u32], strength: u64, adds: bool) {
+fn over_line(mut frame: [u32], art: [u32], strength: u64, adds: u64) {
     let n = frame.len
     let src = art[0..n]
     for x: u64 in 0..n {
@@ -532,7 +534,7 @@ fn over_line(mut frame: [u32], art: [u32], strength: u64, adds: bool) {
     }
 }
 /// The same at the borders of the picture and at the cut corners.
-fn edges(mut frame: [u32], start: u64, art: [u32], w: i32, h: i32, u0: f32, v0: f32, how: [f32], from: u64, to: u64, dy: f32, strength: u64, adds: bool) {
+fn edges(mut frame: [u32], start: u64, art: [u32], w: i32, h: i32, u0: f32, v0: f32, how: [f32], from: u64, to: u64, dy: f32, strength: u64, adds: u64) {
     let r = how[12]
     for x: u64 in from..to {
         let fx = x.to_f32()
