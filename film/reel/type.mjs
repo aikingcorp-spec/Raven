@@ -163,8 +163,8 @@ const STYLES = {
     grow: 0.92,
     now: () => "#ffffff",
     idle: "#ffffff",
-    dim: 0.62,
-    glow: true,
+    dim: 0.72,
+    shadow: 0.9,
   },
   card: {
     face: "bold",
@@ -222,11 +222,9 @@ function styled(words, active, { w, size, accent }, st) {
   const text = front.join("");
   const soft = st.shadow
     ? `<g filter="url(#s)" opacity="${st.shadow}">${text.replace(/fill="#[0-9a-f]{6}"/gi, 'fill="#000000"')}</g>`
-    : st.glow
-      ? `<g filter="url(#s)" opacity=".9">${text.replace(/fill="#[0-9a-f]{6}"/gi, `fill="${accent}"`)}</g>`
-      : "";
+    : "";
   const defs = soft
-    ? `<defs><filter id="s" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="${s * (st.glow ? 0.2 : 0.11)}"/></filter></defs>`
+    ? `<defs><filter id="s" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="${s * 0.11}"/></filter></defs>`
     : "";
   return { h, svg: svg(w, h, defs + back.join("") + soft + text) };
 }

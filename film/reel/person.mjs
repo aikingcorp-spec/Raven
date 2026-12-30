@@ -255,19 +255,26 @@ export class Stage {
 
   async open() {
     const { look, W, H, accent } = this;
-    if (look.art) {
-      const art = await picture(
-        look.art(W, H, accent, { hook: this.hook ?? "", note: this.note }),
+    const page = async (hook) => {
+      const { data } = await picture(
+        look.art(W, H, accent, { hook, note: this.note }),
       );
-      this.art = Buffer.alloc(W * H * 3);
-      for (let i = 0, j = 0; i < art.data.length; i += 4, j += 3) {
-        this.art[j] = art.data[i];
-        this.art[j + 1] = art.data[i + 1];
-        this.art[j + 2] = art.data[i + 2];
+      const o = Buffer.alloc(W * H * 3);
+      for (let i = 0, j = 0; i < data.length; i += 4, j += 3) {
+        o[j] = data[i];
+        o[j + 1] = data[i + 1];
+        o[j + 2] = data[i + 2];
       }
-    }
+      return o;
+    };
+    if (look.art) this.art = await page(this.hook ?? "");
     if (look.ring) this.ring = await picture(ring(W, accent));
     for (const b of this.big) {
+      // A printed page has one title: large words take its place instead of lying on it.
+      if (look.hook === "title") {
+        b.page = await page(b.text);
+        continue;
+      }
       const art = large(b.text, look, W, H, accent);
       Object.assign(b, await picture(art.svg), {
         foot: art.foot,
@@ -542,7 +549,7 @@ export class Stage {
     const glow = rgb(accent).map((v) => v * (look.rim?.strength ?? 0));
 
     // What stands between the room and the speaker.
-    const art = [...cards];
+    const art = [];
     if (this.ring && crown) {
       // The ring follows the head slowly, like a lamp on an arm.
       const want = [crown.x * W, (crown.top + 0.13) * H];
@@ -553,11 +560,12 @@ export class Stage {
         this.ring,
         Math.round(this.lamp[0] - W / 2),
         Math.round(this.lamp[1] - W / 2),
-        1,
+        cards.length ? 0.4 : 1,
       ]);
     }
+    art.push(...cards);
     for (const b of this.big) {
-      if (cards.length || f < b.f0 || f >= b.f1) continue;
+      if (b.page || cards.length || f < b.f0 || f >= b.f1) continue;
       // The head covers a part of the last row.
       const settled = Math.round(
         clamp(this.crown * H - b.foot, 0.05 * H - b.air, H * 0.5),
@@ -582,7 +590,10 @@ export class Stage {
     ];
     const { colour, warm = 0 } = look.grade;
     const out = this.art
-      ? new Uint8ClampedArray(this.art)
+      ? new Uint8ClampedArray(
+          this.big.find((b) => b.page && f >= b.f0 && f < b.f1)?.page ??
+            this.art,
+        )
       : new Uint8ClampedArray(W * H * 3);
     const room = this.art ? null : this.room;
     // Rows of the small planes, already between their two neighbours in height.
@@ -634,7 +645,8 @@ export class Stage {
       if (lit[2]) blend(line3, soft[2], left, part, alpha, ...glow, 0);
       if (touched) for (let i = 0; i < W * 3; i++) out[o + i] = line3[i];
       person(out, o, raw, from, alpha, this.curve, colour, warm);
-      if (look.shade) {
+      // Beside a card the words stand above the speaker, who keeps the light.
+      if (look.shade && !cards.length) {
         const shade = 1 - look.shade * smooth(0.52, 1, y / H);
         if (shade < 1) for (let i = o; i < o + W * 3; i++) out[i] *= shade;
       }

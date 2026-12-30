@@ -100,6 +100,7 @@ export const LOOKS = {
     behind: { face: "bold", fill: () => "#ffffff", wide: 0.88, tall: 0.12 },
     hook: "behind",
     grade: { contrast: 1.08, colour: 0.95 },
+    shade: 0.6,
     broll: "cool",
   },
   studio: {
@@ -214,7 +215,9 @@ export function large(text, look, W, H, accent) {
         break;
       }
     }
-    if (rows && (!best || rows[1] > best[1] * 1.45)) best = rows;
+    // One wide row reads best: the head hides the middle of a second one.
+    if (rows && (!best || (best[1] < H * 0.06 && rows[1] > best[1] * 1.45)))
+      best = rows;
   }
   const [rows, s] = best ?? [[words], H * 0.02];
   const h = Math.ceil(s * face.lead * (rows.length + 0.35));
