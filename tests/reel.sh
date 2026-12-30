@@ -60,6 +60,25 @@ JSON
 film reel "$out/voice.json" "$out/voice.mp4" --max-mb 2
 test "$(stat -c %s "$out/voice.mp4")" -le 2000000
 
+# A voice maker's times for every character, and a script without times.
+node -e '
+const text = "[vui] Quán nhỏ cần ba điều. Một là giá rõ ràng.", c = [...text];
+const at = c.map((_, i) => 0.1 + i * 0.08);
+require("fs").writeFileSync(process.argv[1] + "/voice-times.json", JSON.stringify({ alignment: { characters: c, character_start_times_seconds: at, character_end_times_seconds: at.map((v) => v + 0.08) } }));
+require("fs").writeFileSync(process.argv[1] + "/words.txt", "Quán nhỏ cần ba điều. Một là giá rõ ràng.");' "$out"
+for words in voice-times.json words.txt; do
+  sed "s/talk.srt/$words/; s/\"at\": \"trả lời\", \"to\": \"nhanh\"/\"at\": \"giá\", \"seconds\": 1/" "$out/host.json" >"$out/tts.json"
+  rm -f "$out/tts.mp4"
+  film reel "$out/tts.json" "$out/tts.mp4"
+done
+sed 's/voice-times/words/; s/"at": "giá"/"at": "vui"/' "$out/tts.json" >"$out/tts-bad.json"
+if film reel "$out/tts-bad.json" "$out/tts-bad.mp4" 2>"$out/error.txt"; then exit 1; fi
+grep -q 'nobody says "vui"' "$out/error.txt"
+# A look needs somebody to cut out.
+sed 's/"template": "host"/"template": "host", "look": "poster"/' "$out/host.json" >"$out/nobody.json"
+if film reel "$out/nobody.json" "$out/nobody.mp4" 2>"$out/error.txt"; then exit 1; fi
+grep -q 'needs a person' "$out/error.txt"
+
 # Mistakes name themselves.
 sed 's/trả lời/trả tiền/' "$out/host.json" >"$out/bad.json"
 if film reel "$out/bad.json" "$out/bad.mp4" 2>"$out/error.txt"; then exit 1; fi

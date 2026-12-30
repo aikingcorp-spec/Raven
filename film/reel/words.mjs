@@ -35,7 +35,31 @@ export function share(text, start, end, voiced) {
   });
 }
 
-/** Whisper, ElevenLabs and HeyGen style JSON, SRT or VTT. */
+/** Voice makers often give a time for every character. */
+function spell({
+  characters,
+  character_start_times_seconds: from,
+  character_end_times_seconds: to,
+}) {
+  const out = [];
+  let open = false;
+  characters.forEach((c, i) => {
+    if (!c.trim()) return void (open = false);
+    if (!open) out.push({ word: "", start: from[i], end: to[i] });
+    open = true;
+    out.at(-1).word += c;
+    out.at(-1).end = to[i];
+  });
+  // Directions such as [laughs] are not said.
+  let inside = false;
+  return out.filter(({ word }) => {
+    const hide = inside || word.startsWith("[");
+    if (hide) inside = !/\][.,!?]*$/.test(word);
+    return !hide;
+  });
+}
+
+/** Whisper, ElevenLabs and HeyGen style JSON, character times, SRT, VTT or a plain script. */
 export function read(file, voiced) {
   const text = readFileSync(file, "utf8").replace(/^﻿/, "");
   if (/\.(srt|vtt)$/i.test(file))
@@ -56,7 +80,16 @@ export function read(file, voiced) {
           voiced,
         );
       });
+  // A script without times: right for a voice that was made from it.
+  if (/\.(txt|md)$/i.test(file)) {
+    if (!voiced?.length)
+      throw Error(`${file} has no times and the voice is silent`);
+    return share(text, voiced[0][0], voiced.at(-1)[1], voiced);
+  }
   const data = JSON.parse(text);
+  const letters = data.alignment ?? data;
+  if (letters.characters && letters.character_start_times_seconds)
+    return spell(letters);
   const list = Array.isArray(data)
     ? data
     : (data.words ??

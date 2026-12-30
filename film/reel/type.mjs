@@ -1,19 +1,48 @@
-// Measures and draws lettering for the built-in font. No browser: raven turns the SVG into pictures.
+// Measures and draws lettering from font files. No browser: raven turns the SVG into pictures.
 import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
-const font = readFileSync(
-  new URL("../../engine/assets/BeVietnamPro-Bold.ttf", import.meta.url),
-);
-const tables = {};
-for (let i = 0; i < font.readUInt16BE(4); i++) {
-  const at = 12 + i * 16;
-  tables[font.toString("latin1", at, at + 4)] = font.readUInt32BE(at + 8);
+/** `lead`: row distance, `up`: first baseline, both in sizes; accents above capitals need the room. */
+function face(
+  path,
+  family,
+  { weight = 400, style = "normal", lead = 1.24, up = 1.2 } = {},
+) {
+  const file = fileURLToPath(new URL(path, import.meta.url));
+  let open;
+  const load = () => {
+    if (open) return open;
+    const font = readFileSync(file);
+    const tables = {};
+    for (let i = 0; i < font.readUInt16BE(4); i++) {
+      const at = 12 + i * 16;
+      tables[font.toString("latin1", at, at + 4)] = font.readUInt32BE(at + 8);
+    }
+    return (open = {
+      font,
+      hmtx: tables.hmtx,
+      em: font.readUInt16BE(tables.head + 18),
+      wide: font.readUInt16BE(tables.hhea + 34),
+      glyphs: glyphs(font, tables.cmap),
+    });
+  };
+  return {
+    file,
+    family,
+    lead,
+    up,
+    attrs: `font-family="${family}" font-weight="${weight}"${style === "normal" ? "" : ` font-style="${style}"`}`,
+    glyph: (code) => load().glyphs(code),
+    advance(code) {
+      const { font, hmtx, wide, em, glyphs } = load();
+      return (
+        font.readUInt16BE(hmtx + Math.min(glyphs(code), wide - 1) * 4) / em
+      );
+    },
+  };
 }
-const em = font.readUInt16BE(tables.head + 18);
-const wide = font.readUInt16BE(tables.hhea + 34);
 /** Character to glyph, from the plain Unicode map (format 4). */
-const glyphs = (() => {
-  const { cmap } = tables;
+function glyphs(font, cmap) {
   for (let i = 0; i < font.readUInt16BE(cmap + 2); i++) {
     const at = cmap + font.readUInt32BE(cmap + 4 + i * 8 + 4);
     if (font.readUInt16BE(at) !== 4) continue;
@@ -34,20 +63,33 @@ const glyphs = (() => {
       return 0;
     };
   }
-  throw Error("the built-in font has no Unicode map");
-})();
+  throw Error("a font has no Unicode map");
+}
+const more = "../assets/fonts/";
+export const FACES = {
+  bold: face("../../engine/assets/BeVietnamPro-Bold.ttf", "Be Vietnam Pro", {
+    weight: 700,
+  }),
+  medium: face(
+    "../../engine/assets/BeVietnamPro-Medium.ttf",
+    "Be Vietnam Pro",
+    { weight: 500 },
+  ),
+  tall: face(more + "Anton-Regular.ttf", "Anton", { lead: 1.36, up: 1.3 }),
+  serif: face(more + "PlayfairDisplay.ttf", "Playfair Display"),
+  italic: face(more + "PlayfairDisplay-Italic.ttf", "Playfair Display", {
+    style: "italic",
+  }),
+};
 /** Width of a text at a size, in the same units. */
-export function width(text, size) {
+export function width(text, size, face = FACES.bold) {
   let sum = 0;
-  for (const c of text.normalize("NFC"))
-    sum += font.readUInt16BE(
-      tables.hmtx + Math.min(glyphs(c.codePointAt(0)), wide - 1) * 4,
-    );
-  return (sum / em) * size;
+  for (const c of text.normalize("NFC")) sum += face.advance(c.codePointAt(0));
+  return sum * size;
 }
 export const known = (text) =>
   [...text.normalize("NFC")].every(
-    (c) => /\s/.test(c) || glyphs(c.codePointAt(0)),
+    (c) => /\s/.test(c) || FACES.bold.glyph(c.codePointAt(0)),
   );
 
 const esc = (s) =>
@@ -60,18 +102,18 @@ const light = (hex) => {
   return r * 0.299 + g * 0.587 + b * 0.114 > 150;
 };
 export const ink = (hex) => (light(hex) ? "#101012" : "#ffffff");
-const write = (s, x, y, size, fill, more = "") =>
-  `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-family="Be Vietnam Pro" font-weight="700" font-size="${size.toFixed(1)}" fill="${fill}" ${more}>${esc(s)}</text>`;
+export const write = (s, x, y, size, fill, more = "", face = FACES.bold) =>
+  `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" ${face.attrs} font-size="${size.toFixed(1)}" fill="${fill}" ${more}>${esc(s)}</text>`;
 export const svg = (w, h, body) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${body}</svg>`;
 
 /** Breaks words into balanced lines no wider than max. */
-export function lines(words, size, max) {
+export function lines(words, size, max, face = FACES.bold) {
   const fit = (limit) => {
     const out = [[]];
     for (const w of words) {
       const row = out.at(-1);
-      if (row.length && width([...row, w].join(" "), size) > limit)
+      if (row.length && width([...row, w].join(" "), size, face) > limit)
         out.push([w]);
       else row.push(w);
     }
@@ -90,7 +132,108 @@ export function lines(words, size, max) {
 // Outlines and the grown word need more room than plain text.
 const gap = (size, style) => width(" ", size) * (style === "clean" ? 1 : 1.5);
 /** One moment of a caption: which word is being said, in one of the styles. */
+/** Caption styles that belong to the looks: a typeface, and how a word looks before, while and after it is said. */
+const STYLES = {
+  tall: {
+    face: "tall",
+    grow: 1.1,
+    caps: true,
+    now: (a) => a,
+    idle: "#ffffff",
+    shadow: 0.7,
+  },
+  serif: {
+    face: "italic",
+    grow: 1,
+    now: () => "#ffffff",
+    idle: "#ffffff",
+    dim: 0.5,
+    shadow: 0.75,
+  },
+  ink: { face: "serif", grow: 0.86, now: (a) => a, idle: "#1d1a16", dim: 0.32 },
+  label: {
+    face: "bold",
+    grow: 0.82,
+    now: (a) => a,
+    idle: "#17130f",
+    plate: "#ffffff",
+  },
+  bright: {
+    face: "bold",
+    grow: 0.92,
+    now: () => "#ffffff",
+    idle: "#ffffff",
+    dim: 0.42,
+    glow: true,
+  },
+  card: {
+    face: "bold",
+    grow: 0.72,
+    now: (a) => a,
+    idle: "#0b1020",
+    plate: "#ffffff",
+    round: true,
+  },
+};
+export const CAPTIONS = ["box", "pop", "clean", "none", ...Object.keys(STYLES)];
+
+function styled(words, active, { w, size, accent }, st) {
+  const face = FACES[st.face];
+  const s = size * st.grow;
+  const shown = words.map((v) => (st.caps ? v.toLocaleUpperCase("vi") : v));
+  const rows = lines(shown, s, w * 0.92, face);
+  const lead = s * (st.plate && !st.round ? 1.5 : face.lead);
+  const pad = s * 0.5;
+  const h = Math.ceil(rows.length * lead + s * 0.9);
+  const space = width(" ", s, face);
+  const longest = Math.max(...rows.map((r) => width(r.join(" "), s, face)));
+  const back = [];
+  const front = [];
+  if (st.round)
+    back.push(
+      `<rect x="${(w - longest) / 2 - pad}" y="${s * 0.08}" width="${longest + pad * 2}" height="${rows.length * lead + s * 0.55}" rx="${s * 0.42}" fill="${st.plate}"/>`,
+    );
+  let i = 0;
+  rows.forEach((row, r) => {
+    const long = width(row.join(" "), s, face);
+    let x = (w - long) / 2;
+    const y = s * face.up + r * lead + (st.plate ? s * 0.08 : 0);
+    if (st.plate && !st.round)
+      back.push(
+        `<rect x="${x - s * 0.3}" y="${y - s * 1.02}" width="${long + s * 0.6}" height="${s * 1.42}" fill="${st.plate}"/>`,
+      );
+    for (const word of row) {
+      const said = i <= active;
+      front.push(
+        write(
+          word,
+          x,
+          y,
+          s,
+          i === active ? st.now(accent) : st.idle,
+          said || !st.dim ? "" : `fill-opacity="${st.dim}"`,
+          face,
+        ),
+      );
+      x += width(word, s, face) + space;
+      i++;
+    }
+  });
+  const text = front.join("");
+  const soft = st.shadow
+    ? `<g filter="url(#s)" opacity="${st.shadow}">${text.replace(/fill="#[0-9a-f]{6}"/gi, 'fill="#000000"')}</g>`
+    : st.glow
+      ? `<g filter="url(#s)" opacity=".9">${text.replace(/fill="#[0-9a-f]{6}"/gi, `fill="${accent}"`)}</g>`
+      : "";
+  const defs = soft
+    ? `<defs><filter id="s" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="${s * (st.glow ? 0.2 : 0.11)}"/></filter></defs>`
+    : "";
+  return { h, svg: svg(w, h, defs + back.join("") + soft + text) };
+}
+
 export function caption(words, active, { w, size, style, accent }) {
+  if (STYLES[style])
+    return styled(words, active, { w, size, accent }, STYLES[style]);
   const caps = style !== "clean";
   const shown = words.map((v) => (caps ? v.toLocaleUpperCase("vi") : v));
   const rows = lines(shown, size, w * 0.86);
@@ -196,7 +339,9 @@ export function headline(text, { w, size, accent }) {
 }
 
 /** The list that fills up while the speaker counts. */
-export function points(list, shown, { w, size, accent }) {
+export function points(list, shown, { w, size, accent, panel }) {
+  const dark = panel?.fill ?? "#101012";
+  const pale = panel?.ink ?? "#ffffff";
   const row = size * 1.75;
   const h = Math.ceil(row * list.length + size * 0.4);
   const body = list.map((text, i) => {
@@ -205,27 +350,32 @@ export function points(list, shown, { w, size, accent }) {
     const now = i === shown - 1;
     let s = size;
     while (width(text, s) > w - size * 2.6) s *= 0.96;
-    return `<rect x="0" y="${y.toFixed(1)}" width="${on ? w : size * 1.5}" height="${(size * 1.5).toFixed(1)}" rx="${(size * 0.36).toFixed(1)}" fill="${now ? accent : "#101012"}" fill-opacity="${now ? 1 : 0.78}"/>${write(String(i + 1), size * 0.75 - width(String(i + 1), size) / 2, y + size * 1.1, size, now ? ink(accent) : accent)}${on ? write(text, size * 1.8, y + size * 1.1, s, now ? ink(accent) : "#ffffff") : ""}`;
+    return `<rect x="0" y="${y.toFixed(1)}" width="${on ? w : size * 1.5}" height="${(size * 1.5).toFixed(1)}" rx="${(size * 0.36).toFixed(1)}" fill="${now ? accent : dark}" fill-opacity="${now || panel ? 1 : 0.78}"/>${write(String(i + 1), size * 0.75 - width(String(i + 1), size) / 2, y + size * 1.1, size, now ? ink(accent) : accent)}${on ? write(text, size * 1.8, y + size * 1.1, s, now ? ink(accent) : pale) : ""}`;
   });
   return { h, svg: svg(w, h, body.join("")) };
 }
 
 /** Last seconds: what to do next. */
-export function closing(text, note, { w, size, accent }) {
-  const rows = lines(text.split(/\s+/), size, w * 0.8).map((r) => r.join(" "));
+export function closing(text, note, { w, size, accent, panel }) {
+  const face = FACES[panel?.face ?? "bold"];
+  const rows = lines(text.split(/\s+/), size, w * 0.8, face).map((r) =>
+    r.join(" "),
+  );
   const small = size * 0.62;
   const h = Math.ceil(
     rows.length * size * 1.25 + size * 1.2 + (note ? small * 2.3 : 0),
   );
   const body = [
-    `<rect width="${w}" height="${h}" rx="${size * 0.5}" fill="#101012" fill-opacity=".9"/>`,
+    `<rect width="${w}" height="${h}" rx="${size * 0.5}" fill="${panel?.fill ?? "#101012"}" fill-opacity="${panel ? 1 : 0.9}"/>`,
     ...rows.map((r, i) =>
       write(
         r,
-        (w - width(r, size)) / 2,
+        (w - width(r, size, face)) / 2,
         size * 1.45 + i * size * 1.25,
         size,
-        "#ffffff",
+        panel?.ink ?? "#ffffff",
+        "",
+        face,
       ),
     ),
   ];

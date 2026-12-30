@@ -47,6 +47,12 @@ rm -r "$out/raven"
 docker cp "$out/reel" bot:/home/rakazo/reel
 bot 'time film reel reel/host.json out.mp4 --max-mb 8 && raven probe out.mp4 && ls -l out.mp4' | tee "$out/reel.txt"
 docker cp bot:/home/rakazo/out.mp4 "$out/reel.mp4"
+# A look on a real speaker, the heaviest thing a reel can ask for.
+bash examples/reel/prepare.sh
+docker cp examples/reel bot:/home/rakazo/looks
+bot 'cd looks && time film reel look.json out.mp4 --max-mb 9 && raven probe out.mp4 && ls -l out.mp4; echo "peak bytes:"; cat /sys/fs/cgroup/memory.peak; cat /sys/fs/cgroup/memory.events' | tee "$out/look.txt"
+grep -q 'oom_kill 0' "$out/look.txt"
+docker cp bot:/home/rakazo/looks/out.mp4 "$out/look.mp4"
 bot 'cd work && raven probe film.mp4 && film fit film.mp4 small.mp4 --max-mb 4 && ls -l *.mp4' | tee "$out/files.txt"
 grep -q '"frames":840' "$out/files.txt"
 docker cp bot:/home/rakazo/work/film.mp4 "$out/"

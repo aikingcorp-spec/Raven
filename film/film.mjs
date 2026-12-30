@@ -14,6 +14,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import puppeteer from "puppeteer-core";
 import { blocks, build, catalog } from "./kit/build.mjs";
+import { LOOKS } from "./reel/looks.mjs";
 import { TEMPLATES, plan } from "./reel/reel.mjs";
 
 const HELP = `film: make a motion film from a short script or your own HTML scene
@@ -494,14 +495,17 @@ function fit(video, out) {
   }
 }
 
-function reel(file, out) {
-  if (!file) return TEMPLATES;
+async function reel(file, out) {
+  if (!file) {
+    const looks = Object.entries(LOOKS).map(([k, l]) => [k, l.about]);
+    return { templates: TEMPLATES, looks: Object.fromEntries(looks) };
+  }
   if (!out) throw Error("give the new video");
   if (existsSync(out)) throw Error(out + " exists");
   const raven = process.env.RAVEN ?? "raven";
   const dir = mkdtempSync(join(dirname(resolve(out)), ".reel-"));
   try {
-    const { job, ...made } = plan(file, dir, ff, raven);
+    const { job, ...made } = await plan(file, dir, ff, raven);
     const temp = join(dir, "reel.mp4");
     const done = spawnSync(
       raven,

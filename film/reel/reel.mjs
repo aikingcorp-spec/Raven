@@ -4,7 +4,18 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { compose } from "../kit/sound.mjs";
-import { caption, closing, headline, known, points } from "./type.mjs";
+import { paint } from "./crew.mjs";
+import { LOOKS } from "./looks.mjs";
+import { CLOSE, locate } from "./person.mjs";
+import {
+  CAPTIONS,
+  FACES,
+  caption,
+  closing,
+  headline,
+  known,
+  points,
+} from "./type.mjs";
 import { find, read, share, speech } from "./words.mjs";
 
 export const TEMPLATES = {
@@ -36,13 +47,13 @@ export const TEMPLATES = {
   },
 };
 const FIELDS =
-  "template size fps host voice words lines hook accent captions face from to pauses broll points end music mood keep_sound".split(
+  "template look note big size fps host voice words lines hook accent captions face from to pauses broll points end music mood keep_sound".split(
     " ",
   );
 const isPicture = (f) => /\.(png|jpe?g|webp)$/i.test(f);
 const RATE = 48000;
 
-export function plan(file, dir, ff, raven) {
+export async function plan(file, dir, ff, raven) {
   const root = dirname(resolve(file));
   const r = JSON.parse(readFileSync(file, "utf8"));
   const bad = (t) => {
@@ -66,10 +77,16 @@ export function plan(file, dir, ff, raven) {
     bad("the voice template needs broll");
   if (r.template === "list" && !r.points?.length)
     bad("the list template needs points");
-  const style = r.captions ?? t.captions;
-  if (!["box", "pop", "clean", "none"].includes(style))
-    bad("captions is box, pop, clean or none");
-  const accent = r.accent ?? "#ffd60a";
+  const look =
+    r.look === undefined
+      ? null
+      : (LOOKS[r.look] ?? bad(`look is ${Object.keys(LOOKS).join(", ")}`));
+  if (look && !["host", "list"].includes(r.template))
+    bad("a look needs a speaker: template host or list");
+  if (r.big && !look) bad("big words stand behind the speaker and need a look");
+  const style = r.captions ?? look?.captions ?? t.captions;
+  if (!CAPTIONS.includes(style)) bad(`captions is ${CAPTIONS.join(", ")}`);
+  const accent = r.accent ?? look?.accent ?? "#ffd60a";
   if (!/^#[0-9a-f]{6}$/i.test(accent))
     bad("accent is a colour such as #ffd60a");
   const [W, H] = r.size ?? [1080, 1920];
@@ -226,11 +243,23 @@ export function plan(file, dir, ff, raven) {
       hard.has(e) || (e - edges[i - 1] >= least && edges[i + 1] - e >= least),
   );
   // `face` is where the face is in the clip; this is the crop that brings it to the middle.
-  const face = r.face ?? [0.5, 0.4];
   const [vw, vh] =
     r.template === "voice"
       ? [W, H]
       : JSON.parse(execFileSync(raven, ["probe", talk])).size;
+  const seen =
+    r.template === "voice" || (r.face && !look)
+      ? null
+      : await locate(
+          talk,
+          [vw, vh],
+          [0.15, 0.4, 0.65, 0.9].map((k) => first + (last - first) * k),
+        );
+  if (!seen && !r.face && r.template !== "voice")
+    warnings.push("no person found in the clip; give face");
+  if (!seen && look)
+    bad("a look needs a person in the clip, and none was found");
+  const face = r.face ?? seen?.face ?? [0.5, 0.4];
   const aim = (w, h, z = 1) => {
     const k = Math.max(w / vw, h / vh) * z;
     return [
@@ -245,6 +274,9 @@ export function plan(file, dir, ff, raven) {
           ).toFixed(4),
     );
   };
+  // Words behind the speaker. The hook is the first of them.
+  const big = [];
+  const work = [];
   let near = false;
   let since = 0;
   const shots = [];
@@ -262,8 +294,21 @@ export function plan(file, dir, ff, raven) {
     }
     const z = near ? 1 + t.zoom : 1;
     if (b && under) shots.push({ pair: [b, start], f0, duration });
-    else if (b)
+    else if (b && look?.card) {
+      const out = join(dir, "art", `look-${i}.mp4`);
+      work.push({
+        kind: "card",
+        src: b.src,
+        still: isPicture(b.src),
+        in: (b.in ?? 0) + (f0 - b.f0) / fps,
+        focus: b.focus,
+        duration,
+        out,
+      });
+      shots.push({ src: out, duration });
+    } else if (b)
       shots.push({
+        ...(look ? { look: look.broll } : {}),
         src: b.src,
         ...(isPicture(b.src) ? {} : { in: (b.in ?? 0) + (f0 - b.f0) / fps }),
         duration,
@@ -271,7 +316,26 @@ export function plan(file, dir, ff, raven) {
         ...(b.focus ? { focus: b.focus } : {}),
       });
     else if (r.template === "voice") shots.push({ color: "#101012", duration });
-    else
+    else if (look) {
+      const out = join(dir, "art", `look-${i}.mp4`);
+      work.push({
+        kind: "speaker",
+        src: talk,
+        in: start,
+        size: [vw, vh],
+        face,
+        top: seen.top,
+        z: near ? CLOSE : 1,
+        f0,
+        duration,
+        out,
+      });
+      shots.push({
+        src: out,
+        duration,
+        ...(look.art ? {} : { zoom: [1, +(1 + 0.006 * duration).toFixed(4)] }),
+      });
+    } else
       shots.push({
         src: talk,
         in: start,
@@ -399,7 +463,7 @@ export function plan(file, dir, ff, raven) {
           ? 0.5
           : r.template === "split"
             ? 0.7
-            : t.at;
+            : (look?.at ?? t.at);
       g.forEach((w, k) =>
         lay(
           caption(
@@ -422,7 +486,27 @@ export function plan(file, dir, ff, raven) {
       ? Math.round(p * fps)
       : (words[find(words, p ?? "")?.[0]]?.f0 ?? total);
   }
-  if (r.hook) {
+  for (const [i, b] of (r.big ?? []).entries()) {
+    if (!b.text?.trim()) bad(`big[${i}] needs text`);
+    const f0 = spot(`big[${i}].at`, b.at ?? bad(`big[${i}] needs at`));
+    big.push({
+      text: b.text,
+      f0,
+      f1:
+        b.to === undefined
+          ? Math.min(total, f0 + Math.round((b.seconds ?? 2.4) * fps))
+          : spot(`big[${i}].to`, b.to, 0, true),
+    });
+    if (broll.some((v) => f0 >= v.f0 && f0 < v.f1))
+      warnings.push(`big[${i}] starts while a cutaway hides the speaker`);
+  }
+  if (r.hook && look?.hook === "behind")
+    big.unshift({
+      text: r.hook,
+      f0: 0,
+      f1: Math.min(total, start, big[0]?.f0 ?? total, Math.round(fps * 3)),
+    });
+  else if (r.hook && !look) {
     const f1 = Math.min(total, start, Math.round(fps * 3));
     lay(
       headline(r.hook, { w: wide, size: Math.round(short * 0.068), accent }),
@@ -432,6 +516,8 @@ export function plan(file, dir, ff, raven) {
       low ? 0.58 : 0.17,
       { enter: "none", exit: "fade" },
     );
+  }
+  if (r.hook) {
     if (r.hook.split(/\s+/).length > 9)
       warnings.push(
         "the hook has more than 9 words; nobody reads that in 3 seconds",
@@ -453,7 +539,7 @@ export function plan(file, dir, ff, raven) {
         points(
           r.points.map((p) => p.text),
           i + 1,
-          { w, size: Math.round(short * 0.047), accent },
+          { w, size: Math.round(short * 0.047), accent, panel: look?.panel },
         ),
         w,
         times[i],
@@ -470,11 +556,12 @@ export function plan(file, dir, ff, raven) {
         w,
         size: Math.round(short * 0.062),
         accent,
+        panel: look?.panel,
       }),
       w,
       total - outro,
       total,
-      r.template === "split" ? 0.25 : 0.57,
+      r.template === "split" ? 0.25 : look ? 0.69 : 0.57,
       { enter: "rise" },
     );
     cues.push(["ding", (total - outro) / fps, 1]);
@@ -573,11 +660,26 @@ export function plan(file, dir, ff, raven) {
     "highpass=f=60,loudnorm=I=-14:TP=-1.2:LRA=9,aresample=48000",
     join(dir, "sound.wav"),
   );
+  if (work.length) {
+    const stage = {
+      look: r.look,
+      accent,
+      size: [W, H],
+      fps,
+      big,
+      hook: r.hook,
+      note: r.note,
+    };
+    await paint(stage, work);
+  }
   writeFileSync(
     join(dir, "job.json"),
     JSON.stringify(
       {
         version: 1,
+        fonts: look
+          ? ["tall", "serif", "italic"].map((k) => FACES[k].file)
+          : [],
         size: [W, H],
         fps,
         shots,
