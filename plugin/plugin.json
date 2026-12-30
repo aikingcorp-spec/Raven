@@ -1,8 +1,0 @@
-{
-  "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
-  "name": "raven-video",
-  "version": "0.1.0",
-  "description": "Edit video on the bot's computer: cuts, speed, transitions, titles, captions and sound.",
-  "repository": "https://github.com/tonynak04-source/Raven",
-  "keywords": ["video", "editing", "captions"]
-}

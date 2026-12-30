@@ -5,7 +5,13 @@ description: Edit video files into a finished MP4 with the raven command line to
 
 # Edit video with raven
 
-`raven` turns one JSON job into an MP4. It keeps finished segments, so after a small change only the touched seconds are encoded again. Run `raven doctor` first. If it is missing, tell the user it must be installed on this computer.
+`raven` turns one JSON job into an MP4. It keeps finished segments, so after a small change only the touched seconds are encoded again. Run `raven doctor` first. If the command is missing, install it (Linux, 8 MB, no root). If that fails, tell the user what it printed.
+
+```sh
+curl -fsSLo raven-install.sh https://github.com/tonynak04-source/Raven/releases/download/v0.1.1/install.sh &&
+  echo "adbc29cb16e88b0081b6a77694b338e36ff07e84d2650ad8383cf50ec515b3af  raven-install.sh" | sha256sum -c - &&
+  bash raven-install.sh
+```
 
 ## Work in this order
 
@@ -14,6 +20,17 @@ description: Edit video files into a finished MP4 with the raven command line to
 3. `raven render job.json draft.mp4 --preview --force`
 4. `raven review draft.mp4 NEW_DIR` and look at every sheet. The number on each picture is its frame. Divide by fps for seconds. Check that text is readable, inside the frame and off faces, that cuts land where you meant, and that no shot is empty or repeated by accident.
 5. Fix the job and repeat 3 and 4. Then `raven render job.json final.mp4`. If sending the file fails because it is too large, render again with `--max-bytes` a little under the stated limit, such as `48M`.
+
+Renders longer than about a minute of video can outlast the time limit of one command. Run them in the background and wait in steps:
+
+```sh
+nohup raven render job.json final.mp4 </dev/null >render.log 2>&1 &
+echo $! >render.pid
+```
+
+```sh
+timeout 200 tail --pid="$(cat render.pid)" -n 3 -f render.log   # repeat until it ends by itself
+```
 
 stdout is one JSON result. Exit 2 means the job is wrong and the message names the field. Exit 3 is a missing program, 4 a memory, disk or size limit, 5 a failed render.
 
@@ -25,14 +42,40 @@ stdout is one JSON result. Exit 2 means the job is wrong and the message names t
   "size": [1920, 1080],
   "fps": 30,
   "shots": [
-    { "src": "talk.mp4", "in": 12.5, "duration": 4, "zoom": [1, 1.08], "focus": [0.6, 0.4] },
-    { "src": "city.mp4", "in": 3, "duration": 2.5, "speed": [2.5, 1], "look": "warm",
-      "transition": { "type": "whip-left", "duration": 0.3 } },
-    { "color": "#101418", "duration": 2, "transition": { "type": "fade", "duration": 0.4 } }
+    {
+      "src": "talk.mp4",
+      "in": 12.5,
+      "duration": 4,
+      "zoom": [1, 1.08],
+      "focus": [0.6, 0.4]
+    },
+    {
+      "src": "city.mp4",
+      "in": 3,
+      "duration": 2.5,
+      "speed": [2.5, 1],
+      "look": "warm",
+      "transition": { "type": "whip-left", "duration": 0.3 }
+    },
+    {
+      "color": "#101418",
+      "duration": 2,
+      "transition": { "type": "fade", "duration": 0.4 }
+    }
   ],
   "layers": [
-    { "text": "Lan Anh\nFounder", "style": "lower-third", "at": 0.6, "duration": 3 },
-    { "text": "One city, one day", "style": "title", "at": 4.3, "duration": 1.9 },
+    {
+      "text": "Lan Anh\nFounder",
+      "style": "lower-third",
+      "at": 0.6,
+      "duration": 3
+    },
+    {
+      "text": "One city, one day",
+      "style": "title",
+      "at": 4.3,
+      "duration": 1.9
+    },
     { "image": "logo.svg", "at": 6.7, "duration": 1.8, "size": 0.35 }
   ],
   "audio": [
@@ -45,6 +88,7 @@ stdout is one JSON result. Exit 2 means the job is wrong and the message names t
 Paths are relative to the job file. Times are seconds. Sizes are pixels and must be even: `[1080, 1920]` for vertical, `[1080, 1080]` for square. Only the fields below exist.
 
 **shots** play one after another. The video is as long as all `duration` values together.
+
 - `src` (video or picture) or `color`. `in` is where to start in the source. `duration` is time on screen.
 - `speed` 0.1 to 16. A shot uses `duration × speed` seconds of source. `[2, 0.5]` slows down during the shot.
 - `zoom` 1 to 4. `[1, 1.1]` is a slow push in. `focus` `[x, y]` from 0 to 1 is the point kept in frame when cropping or zooming.
@@ -53,6 +97,7 @@ Paths are relative to the job file. Times are seconds. Sizes are pixels and must
 - `transition` blends from the previous shot during the first `duration` seconds of this one: `fade` `fade-black` `fade-white` `whip-left` `whip-right` `push-up` `wipe-left` `wipe-right` `circle` `zoom`. Leave it out for a hard cut.
 
 **layers** are drawn over the shots. `at` is time in the finished video.
+
 - `text` with `style`: `title` `caption` `lower-third` (first line name, second line role) `kicker` (small tag). Long text wraps. `\n` breaks a line.
 - or `image`: an SVG or PNG.
 - Optional: `position` `[x, y]` of the center from 0 to 1 (for `lower-third`, x is the left edge), `size` as a fraction of the short side (text height, or image width), `color`, `accent`, `enter` and `exit`: `none` `fade` `rise` `slide`. A layer that lasts to the end of the video stays on the final frame.
