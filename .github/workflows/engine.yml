@@ -6,7 +6,8 @@ on:
       [
         engine/**,
         film/**,
-        examples/film/**,
+        director/**,
+        examples/**,
         skills/**,
         install.sh,
         plugin.json,
@@ -18,7 +19,8 @@ on:
       [
         engine/**,
         film/**,
-        examples/film/**,
+        director/**,
+        examples/**,
         skills/**,
         install.sh,
         plugin.json,
@@ -108,13 +110,14 @@ jobs:
           # Ubuntu 24.04 blocks the sandbox of a downloaded Chrome.
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: bash tests/direct-motion.sh
+      - run: bash tests/director.sh "$RUNNER_TEMP/director"
       - run: bash tests/film.sh film-out
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: film, path: film-out }
       - run: |
           rm -rf film/node_modules && npm ci --prefix film --omit=dev
-          tar czf raven-film.tar.gz film engine/assets examples/film LICENSE LICENSING.md
+          tar czf raven-film.tar.gz film director engine/assets examples/film examples/story LICENSE LICENSING.md
       - uses: actions/upload-artifact@v4
         with: { name: raven-film, path: raven-film.tar.gz }
   # The plugin on the public image of a bot computer, with the limits such a computer has.

@@ -42,5 +42,7 @@ bot 'cat work/film.log; echo "peak bytes:"; cat /sys/fs/cgroup/memory.peak; grep
   tee "$out/film.log"
 bot 'cd work && raven probe film.mp4 && film fit film.mp4 small.mp4 --max-mb 4 && ls -l *.mp4' | tee "$out/files.txt"
 grep -q '"frames":840' "$out/files.txt"
+bot 'time director board ~/.cache/raven-app/*/film/examples/story/story.json board'
+docker cp bot:/home/rakazo/board/sheet.png "$out/"
 docker cp bot:/home/rakazo/work/film.mp4 "$out/"
 docker cp bot:/home/rakazo/work/small.mp4 "$out/"

@@ -1,0 +1,110 @@
+{
+  "title": "Ly bạc xỉu cuối ngày",
+  "language": "vi",
+  "size": [1920, 1080],
+  "fps": 24,
+  "style": "Natural film photograph, soft contrast, real skin, warm evening colours.",
+  "people": {
+    "lan": {
+      "text": "a Vietnamese woman of about 28 with short black hair",
+      "height": 1.58,
+      "wears": "a dark green apron over a white T-shirt"
+    },
+    "tuan": {
+      "text": "a Vietnamese man of about 60 with grey hair and glasses",
+      "height": 1.68,
+      "wears": "a light blue shirt"
+    }
+  },
+  "places": {
+    "quan": {
+      "text": "a small old coffee shop in Saigon with green wooden shutters",
+      "size": [6, 5],
+      "things": {
+        "counter": {
+          "at": [2.1, 2.6],
+          "size": [0.6, 2.6, 1.05],
+          "text": "a dark wooden counter"
+        },
+        "shelf": {
+          "at": [0.3, 2.6],
+          "size": [0.4, 2.6, 2.1],
+          "text": "a shelf with glass jars"
+        },
+        "door": {
+          "at": [5.95, 3.6],
+          "size": [0.1, 1.2, 2.2],
+          "text": "an open street door"
+        }
+      }
+    }
+  },
+  "scenes": [
+    {
+      "place": "quan",
+      "time": "late afternoon",
+      "light": { "from": [6, 3.6], "text": "Low orange sun" },
+      "people": {
+        "lan": { "at": [1.4, 2.5], "faces": "tuan" },
+        "tuan": { "at": [2.95, 2.5], "faces": "lan" }
+      },
+      "shots": [
+        {
+          "id": "s1",
+          "on": ["lan", "tuan"],
+          "size": "full",
+          "seconds": 4,
+          "action": "They stand on both sides of the counter and smile at each other"
+        },
+        {
+          "id": "s2",
+          "on": ["tuan", "lan"],
+          "size": "medium-close",
+          "angle": "over-shoulder",
+          "seconds": 4,
+          "action": "He orders, a little tired",
+          "say": { "who": "tuan", "line": "Cho chú một ly bạc xỉu như mọi khi" }
+        },
+        {
+          "id": "s3",
+          "on": ["lan", "tuan"],
+          "size": "medium-close",
+          "angle": "over-shoulder",
+          "seconds": 4,
+          "action": "She lifts a glass of iced milk coffee from the counter",
+          "after": {
+            "lan": { "holds": { "right": "a glass of iced milk coffee" } }
+          }
+        },
+        {
+          "id": "s4",
+          "on": ["lan"],
+          "size": "cowboy",
+          "angle": "three-quarter",
+          "seconds": 4,
+          "action": "She holds the glass out with a proud smile",
+          "say": { "who": "lan", "line": "Con làm sẵn rồi nè chú" }
+        },
+        {
+          "id": "s5",
+          "on": ["lan", "tuan"],
+          "size": "cowboy",
+          "seconds": 4,
+          "action": "The glass passes from her hand to his",
+          "after": {
+            "lan": { "holds": { "right": null } },
+            "tuan": { "holds": { "right": "a glass of iced milk coffee" } }
+          }
+        },
+        {
+          "id": "s6",
+          "on": ["tuan"],
+          "size": "close",
+          "angle": "three-quarter",
+          "seconds": 4,
+          "action": "He takes a sip and closes his eyes, moved"
+        }
+      ]
+    }
+  ]
+}

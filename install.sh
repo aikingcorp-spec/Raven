@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Installs raven, and with "film" also the film tool, for the current user on Linux.
+# Installs raven, and with "film" also the film and director tools, for the current user on Linux.
 #   bash install.sh [film]
 # No root needed. Every download has a fixed version and a checked SHA-256.
 # Programs go to ~/.cache/raven-app, commands to ~/.local/bin. Running it again is quick and safe.
 set -euo pipefail
 
-version=0.1.1
+version=0.2.0
 node=24.24.0
 chrome=159.0.8154.112
 release=${RAVEN_RELEASE_URL:-https://github.com/tonynak04-source/Raven/releases/download/v$version}
@@ -116,9 +116,14 @@ export PATH="$app/raven:$app/node/bin:\$PATH"
 export PUPPETEER_EXECUTABLE_PATH="$shell" FILM_CHROME_FLAGS="$flags"
 exec node "$app/film/film/film.mjs" "\$@"
 END
+  command_file director <<END
+#!/bin/sh
+export PATH="$app/raven:$app/node/bin:\$PATH"
+exec node "$app/film/director/director.mjs" "\$@"
+END
 fi
 
 # Older versions, once no render can still be using them.
 find "$root" -mindepth 1 -maxdepth 1 -type d -mtime +1 ! -name "$version" -exec rm -rf {} +
-echo "ready: $bin/raven${want_film:+ and $bin/film}"
-[ -z "$want_film" ] || echo "example script: $app/film/examples/film/script.json"
+echo "ready: $bin/raven${want_film:+, $bin/film and $bin/director}"
+[ -z "$want_film" ] || echo "examples: $app/film/examples/film/script.json and $app/film/examples/story/story.json"
