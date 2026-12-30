@@ -7,6 +7,7 @@
 | `engine/assets/*.ttf`              | [Open Font License](engine/assets/OFL.txt)                                                                                                                     |
 | `film/assets/fonts/*.ttf`          | [Open Font License](film/assets/README.md)                                                                                                                     |
 | `film/assets/selfie.onnx`          | Apache-2.0, Google MediaPipe ([source](film/assets/README.md))                                                                                                 |
+| `film/assets/paint.wasm`           | Apache-2.0, built from `paint/`; contains parts of the [Blood](https://github.com/anomalyco/blood) runtime, MIT                                                |
 | Speech model, fetched on first use | Apache-2.0 [Cabin](https://huggingface.co/doanhlt/cabin-asr-vi-zipformer-offline-r3) and sherpa-onnx, MIT [Silero VAD](https://github.com/snakers4/silero-vad) |
 | FFmpeg in the release bundle       | GPL, because it contains x264. Its license is in the bundle and `engine/ffmpeg.sh` shows how it is built.                                                      |
 

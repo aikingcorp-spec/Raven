@@ -6,6 +6,7 @@ on:
       [
         engine/**,
         film/**,
+        paint/**,
         examples/film/**,
         mcp.json,
         skills/**,
@@ -19,6 +20,7 @@ on:
       [
         engine/**,
         film/**,
+        paint/**,
         examples/film/**,
         mcp.json,
         skills/**,
@@ -109,6 +111,7 @@ jobs:
           echo "PUPPETEER_EXECUTABLE_PATH=$shell" >> "$GITHUB_ENV"
           # Ubuntu 24.04 blocks the sandbox of a downloaded Chrome.
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: node tests/paint.mjs
       - run: bash tests/direct-motion.sh
       - run: bash tests/reel.sh "$RUNNER_TEMP/reel"
       - run: bash tests/film.sh film-out

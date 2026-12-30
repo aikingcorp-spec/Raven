@@ -1,0 +1,9 @@
+/// The inner loops of Raven's speaker reels, for WebAssembly.
+Package {
+    name: "raven-paint"
+    src: "."
+    entry: "paint.root"
+    caps: []
+    test_caps: []
+    ffi: Ffi { symbols: ["raven_*"] }
+}
