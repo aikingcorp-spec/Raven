@@ -7,8 +7,9 @@ release=$(realpath "$1")
 mkdir "$2"
 out=$(realpath "$2")
 image=${BOT_IMAGE:-ghcr.io/elie222/rakazo/computer:edge}
-cmp skills/raven-film/scripts/install.sh skills/raven-video/scripts/install.sh
-version=$(sed -n 's/^version=//p' skills/raven-film/scripts/install.sh)
+sum=$(sha256sum install.sh | cut -d" " -f1)
+for skill in skills/*/SKILL.md; do grep -q "$sum  raven-install.sh" "$skill"; done
+version=$(sed -n 's/^version=//p' install.sh)
 grep -q "\"version\": \"$version\"" plugin.json
 grep -q "^version = \"$version\"" engine/Cargo.toml
 (cd "$release" && sha256sum raven-*.tar.gz >SHA256SUMS)
@@ -16,16 +17,16 @@ grep -q "^version = \"$version\"" engine/Cargo.toml
 # The real start command, so the desktop runs too.
 docker run -d --name bot --cpus 2 --memory 2g --memory-swap 2g --pids-limit 2048 --shm-size 256m \
   --cap-drop ALL --security-opt no-new-privileges:true \
-  -v "$release:/release:ro" -v "$PWD/skills:/skills:ro" \
+  -v "$release:/release:ro" -v "$PWD/install.sh:/install.sh:ro" \
   -e RAVEN_RELEASE_URL=file:///release "$image"
 trap 'docker rm -f bot >/dev/null' EXIT
 bot() { docker exec -w /home/rakazo bot bash -lc "$1"; }
 sleep 5
 
-bot 'bash /skills/raven-video/scripts/install.sh && raven doctor'
-bot 'time bash /skills/raven-film/scripts/install.sh film; du -sh ~/.cache/raven-app; cat ~/.local/bin/film'
+bot 'bash /install.sh && raven doctor'
+bot 'time bash /install.sh film; du -sh ~/.cache/raven-app; cat ~/.local/bin/film'
 # Again, twice at once: nothing to download, nothing broken.
-bot 'bash /skills/raven-film/scripts/install.sh film & bash /skills/raven-film/scripts/install.sh film; wait $!' |
+bot 'bash /install.sh film & bash /install.sh film; wait $!' |
   tee "$out/again.txt"
 if grep -q downloading "$out/again.txt"; then exit 1; fi
 

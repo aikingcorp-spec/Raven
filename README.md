@@ -21,7 +21,7 @@ raven render job.json out.mp4
 On Linux this installs everything for the current user, without root:
 
 ```sh
-bash skills/raven-film/scripts/install.sh film
+bash install.sh film
 ```
 
 VNBot and other apps that read [Agent Plugins](https://agent-plugins.org) can add the address of this repository as a plugin. The bot then runs the same installer when it first needs it.
