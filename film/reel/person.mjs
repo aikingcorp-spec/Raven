@@ -8,6 +8,7 @@ import { Resvg, initWasm } from "@resvg/resvg-wasm";
 import * as ort from "onnxruntime-web";
 import { FACES } from "./type.mjs";
 import { large, ring } from "./looks.mjs";
+import { kernels, part } from "./paint.mjs";
 
 const N = 256;
 /** How much nearer the closer of the two framings is. */
@@ -206,45 +207,6 @@ function head(m, w, h) {
   return null;
 }
 
-/** Box blur of a small plane; two rounds come close to a Gaussian. */
-function blur(src, w, h, radius, rounds = 2) {
-  const r = Math.max(1, Math.round(radius));
-  let a = Float32Array.from(src);
-  let b = new Float32Array(a.length);
-  const k = 1 / (2 * r + 1);
-  for (let round = 0; round < rounds; round++) {
-    for (let y = 0; y < h; y++) {
-      const at = y * w;
-      let sum = 0;
-      for (let i = -r; i <= r; i++) sum += a[at + clamp(i, 0, w - 1)];
-      for (let i = 0; i < w; i++) {
-        b[at + i] = sum * k;
-        sum +=
-          a[at + (i + r + 1 < w ? i + r + 1 : w - 1)] -
-          a[at + (i > r ? i - r : 0)];
-      }
-    }
-    // Down the columns, a whole row at a time, which is kinder to the memory.
-    const sum = new Float32Array(w);
-    for (let i = -r; i <= r; i++) {
-      const at = clamp(i, 0, h - 1) * w;
-      for (let x = 0; x < w; x++) sum[x] += b[at + x];
-    }
-    for (let y = 0; y < h; y++) {
-      const [at, add, drop] = [
-        y * w,
-        (y + r + 1 < h ? y + r + 1 : h - 1) * w,
-        (y > r ? y - r : 0) * w,
-      ];
-      for (let x = 0; x < w; x++) {
-        a[at + x] = sum[x] * k;
-        sum[x] += b[add + x] - b[drop + x];
-      }
-    }
-  }
-  return a;
-}
-
 export class Stage {
   /** `size` is the finished frame, `big` the words behind the speaker: [{ text, f0, f1 }]. */
   constructor({ look, accent, size: [W, H], fps, big, hook, note }) {
@@ -281,11 +243,6 @@ export class Stage {
         air: art.air,
       });
     }
-    const g = look.grade;
-    this.curve = Uint8ClampedArray.from(
-      { length: 256 },
-      (_, v) => (v - 118) * g.contrast + 118,
-    );
     const tone = look.tone?.(accent);
     if (tone) {
       const [a, b] = tone.map(rgb);
@@ -293,6 +250,7 @@ export class Stage {
         a.map((p, k) => p + (b[k] - p) * (v / 255) ** 0.9),
       );
     }
+    this.d = await this.desk();
     return this;
   }
 
@@ -372,6 +330,13 @@ export class Stage {
       const card = inset && (await inset.next()).value;
       await enc.put(this.paint(raw, h, top, m, f++, card || []));
     }
+    // The next shot has its own card.
+    const { pictures } = this.d;
+    for (const [p, b] of pictures)
+      if (p.passing) {
+        this.d.k.free(b);
+        pictures.delete(p);
+      }
     await enc.close();
   }
 
@@ -395,6 +360,7 @@ export class Stage {
     const plate = {
       w: w + m * 2,
       h: h + m * 2,
+      passing: true,
       data: new Uint8ClampedArray((w + m * 2) * (h + m * 2) * 4),
     };
     for (let y = 0; y < plate.h; y++)
@@ -416,7 +382,13 @@ export class Stage {
     const before = src.still
       ? ["-loop", "1", "-framerate", String(fps)]
       : ["-ss", String(src.in ?? 0)];
-    const card = { w, h, data: new Uint8ClampedArray(w * h * 4) };
+    const card = {
+      w,
+      h,
+      moving: true,
+      passing: true,
+      data: new Uint8ClampedArray(w * h * 4),
+    };
     for await (const raw of frames(src.src, filter, w, h, count, before)) {
       for (let i = 0, j = 0, k = 0; i < edge.length; i++, j += 3, k += 4) {
         const e = edge[i];
@@ -449,104 +421,125 @@ export class Stage {
     await enc.close();
   }
 
+  /** The buffers of the painter, made once. */
+  async desk() {
+    const { W, H, w, h, look } = this;
+    const k = await kernels();
+    const plane = () => k.floatRoom(w * h);
+    const d = {
+      k,
+      raw: k.byteRoom(W * H * 3),
+      out: k.byteRoom(W * H * 3),
+      small: k.floatRoom(N * N),
+      pick: k.floatRoom(w * h),
+      tone: this.tone && k.floatRoom(768),
+      row: k.floatRoom(w),
+      alpha: k.floatRoom(W),
+      line: [0, 1, 2].map(() => k.floatRoom(W)),
+      room: [plane(), plane(), plane()],
+      pictures: new Map(),
+    };
+    for (const name of [
+      "lum",
+      "mask",
+      "spare",
+      "both",
+      "square",
+      "light",
+      "rough",
+      "slope",
+      "base",
+      "near",
+      "open",
+      "weight",
+      "fresh",
+      "soft",
+      "outline",
+      "shadow",
+    ])
+      d[name] = plane();
+    if (this.tone) k.floats(d.tone).set(this.tone.flat());
+    if (this.art) d.art = this.hold(d, this.art);
+    for (const b of this.big)
+      if (b.page) d.pictures.set(b, this.hold(d, b.page));
+    if (look.rim) d.rim = plane();
+    return d;
+  }
+  hold({ k }, data) {
+    const b = k.byteRoom(data.length);
+    k.bytes(b).set(data);
+    return b;
+  }
+
   /** One finished frame. `raw` covers the rows from `top` on, `small` is its mask. */
   paint(raw, rows, top, small, f, cards) {
-    const { W, H, w, h, look, accent } = this;
-    const size = w * h;
-    const plane = () => new Float32Array(size);
-    const cell = (v, n) => clamp(v / 4 - 0.375, 0, n - 1.001);
+    const { W, H, w, h, look, accent, d } = this;
+    const { k } = d;
+    const blur = (src, out, radius, rounds) =>
+      k.blur(src, out, d.spare, d.row, Math.max(1, Math.round(radius)), rounds);
+    k.bytes(d.raw).set(raw);
+    k.floats(d.small).set(small);
+    const photo = part(d.raw, 0, raw.length, 1);
     // Quarter-size brightness, and the mask made to follow the edges of the picture.
-    const [lum, m] = [plane(), plane()];
-    const pick = new Int32Array(size);
-    for (let j = 0; j < h; j++) {
-      const y = clamp(j * 4 + 2 - top, 0, rows - 1) * W;
-      const inside = j * 4 + 2 >= top && j * 4 + 2 < top + rows;
-      const v = clamp(((j * 4 + 2 - top) / rows) * N - 0.5, 0, N - 1.001);
-      const y0 = v | 0;
-      const t = v - y0;
-      for (let i = 0; i < w; i++) {
-        const at = (y + Math.min(W - 1, i * 4 + 2)) * 3;
-        const k = j * w + i;
-        pick[k] = at;
-        lum[k] =
-          (raw[at] * 0.299 + raw[at + 1] * 0.587 + raw[at + 2] * 0.114) / 255;
-        if (!inside) continue;
-        const u = clamp(((i + 0.5) / w) * N - 0.5, 0, N - 1.001);
-        const x0 = u | 0;
-        const s = u - x0;
-        const p = y0 * N + x0;
-        m[k] =
-          (small[p] * (1 - s) + small[p + 1] * s) * (1 - t) +
-          (small[p + N] * (1 - s) + small[p + N + 1] * s) * t;
-      }
-    }
+    k.trace(photo, d.small, d.lum, d.mask, d.pick, W, w, top, rows);
     // Guided filter: near an edge of the picture the mask turns where the picture turns.
     const r = Math.max(2, w / 45);
-    const [im, ii] = [plane(), plane()];
-    for (let i = 0; i < size; i++) {
-      im[i] = lum[i] * m[i];
-      ii[i] = lum[i] * lum[i];
-    }
-    const [mi, mp, ip, sq] = [lum, m, im, ii].map((v) => blur(v, w, h, r, 1));
-    for (let i = 0; i < size; i++) {
-      const slope = (ip[i] - mi[i] * mp[i]) / (sq[i] - mi[i] * mi[i] + 0.0008);
-      im[i] = slope;
-      ii[i] = mp[i] - slope * mi[i];
-    }
-    const [ga, gb] = [blur(im, w, h, r / 2, 1), blur(ii, w, h, r / 2, 1)];
-    const near = plane();
-    for (let i = 0; i < size; i++) near[i] = smooth(0.25, 0.75, m[i]);
-    const crown = head(near, w, h);
+    k.products(d.lum, d.mask, d.slope, d.base);
+    blur(d.lum, d.light, r, 1);
+    blur(d.mask, d.rough, r, 1);
+    blur(d.slope, d.both, r, 1);
+    blur(d.base, d.square, r, 1);
+    k.slope(d.light, d.rough, d.both, d.square);
+    blur(d.both, d.slope, r / 2, 1);
+    blur(d.square, d.base, r / 2, 1);
+    k.step(d.mask, d.near, 0.25, 0.75);
+    const crown = this.ring && head(k.floats(d.near), w, h);
 
     // The room without the speaker: colours flow in from around them. It is soft, so it may lag a little.
-    if (look.ground !== "art" && (!this.room || f % 4 === 0)) {
+    if (look.ground !== "art" && (!this.lived || f % 4 === 0)) {
       const wide = look.ground === "blur" ? w / 34 : w / 22;
-      const open = near.map((v) => 1 - v * 0.985);
-      const weight = blur(open, w, h, wide);
-      const fresh = [0, 1, 2].map((q) => {
-        const c = plane();
-        for (let i = 0; i < size; i++) c[i] = raw[pick[i] + q] * open[i];
-        const b = blur(c, w, h, wide);
-        for (let i = 0; i < size; i++) b[i] /= weight[i];
-        return b;
-      });
+      k.open(d.near, d.open);
+      blur(d.open, d.weight, wide, 2);
+      const fresh = [d.fresh, d.soft, d.outline];
+      for (let q = 0; q < 3; q++) {
+        k.pull(photo, d.pick, d.open, d.shadow, q);
+        blur(d.shadow, fresh[q], wide, 2);
+        k.over(fresh[q], d.weight);
+      }
       if (this.tone)
         for (let j = 0; j < h; j++) {
           // Above the picture there is only the dark end.
           const fade = smooth(-0.1, 0.35, (j - (top >> 2) * 0.4) / h);
-          for (let i = j * w; i < (j + 1) * w; i++) {
-            const y =
-              fresh[0][i] * 0.299 + fresh[1][i] * 0.587 + fresh[2][i] * 0.114;
-            const c = this.tone[clamp(y * fade, 0, 255) | 0];
-            for (let q = 0; q < 3; q++) fresh[q][i] = c[q];
-          }
+          k.tint(...fresh.map((p) => part(p, j * w, w, 4)), d.tone, fade);
         }
-      if (this.room)
-        for (let q = 0; q < 3; q++)
-          for (let i = 0; i < size; i++)
-            fresh[q][i] = this.room[q][i] * 0.5 + fresh[q][i] * 0.5;
-      this.room = fresh;
+      for (let q = 0; q < 3; q++)
+        if (this.lived) k.settle(d.room[q], fresh[q]);
+        else k.floats(d.room[q]).set(k.floats(fresh[q]));
+      this.lived = true;
     }
-    let line = null;
+    // Soft planes around the speaker: [plane, colour, how much it covers].
+    const around = [];
+    let body = d.near;
     if (look.outline) {
-      line = blur(near, w, h, (look.outline.px * W) / 4);
-      for (let i = 0; i < size; i++) line[i] = smooth(0.06, 0.16, line[i]);
+      blur(d.near, d.soft, (look.outline.px * W) / 4, 2);
+      k.step(d.soft, d.outline, 0.06, 0.16);
+      body = d.outline;
     }
-    let shadow = null;
     if (look.shadow) {
-      const soft = blur(line ?? near, w, h, (look.shadow.soft * W) / 4);
-      const [dx, dy] = [
-        Math.round((look.shadow.x * W) / 4),
-        Math.round((look.shadow.y * W) / 4),
-      ];
-      shadow = plane();
+      const { x, y, soft, strength } = look.shadow;
+      blur(body, d.soft, (soft * W) / 4, 2);
+      const [dx, dy] = [Math.round((x * W) / 4), Math.round((y * W) / 4)];
+      const [from, to] = [k.floats(d.soft), k.floats(d.shadow)];
+      to.fill(0);
       for (let j = dy; j < h; j++)
-        for (let i = dx; i < w; i++)
-          shadow[j * w + i] =
-            soft[(j - dy) * w + i - dx] * look.shadow.strength;
+        to.set(from.subarray((j - dy) * w, (j - dy + 1) * w - dx), j * w + dx);
+      around.push([d.shadow, [0, 0, 0], strength, 1]);
     }
-    const rim = look.rim ? blur(near, w, h, (look.rim.px * W) / 4) : null;
-    const glow = rgb(accent).map((v) => v * (look.rim?.strength ?? 0));
+    if (look.outline) around.push([d.outline, look.outline.fill, 1, 1]);
+    if (look.rim) {
+      blur(d.near, d.rim, (look.rim.px * W) / 4, 2);
+      around.push([d.rim, rgb(accent).map((v) => v * look.rim.strength), 1, 0]);
+    }
 
     // What stands between the room and the speaker.
     const art = [];
@@ -580,6 +573,11 @@ export class Stage {
         Math.min(rise, leave),
       ]);
     }
+    for (const [p] of art) {
+      let b = d.pictures.get(p);
+      if (!b) d.pictures.set(p, (b = this.hold(d, p.data)));
+      else if (p.moving) k.bytes(b).set(p.data);
+    }
 
     const win = this.frame && [
       this.frame.x * W,
@@ -588,111 +586,60 @@ export class Stage {
       (this.frame.y + this.frame.h) * H,
       this.frame.r * W,
     ];
-    const { colour, warm = 0 } = look.grade;
-    const out = this.art
-      ? new Uint8ClampedArray(
-          this.big.find((b) => b.page && f >= b.f0 && f < b.f1)?.page ??
-            this.art,
-        )
-      : new Uint8ClampedArray(W * H * 3);
-    const room = this.art ? null : this.room;
-    // Rows of the small planes, already between their two neighbours in height.
-    const row = (p, v) => {
-      const y0 = (v | 0) * w;
-      const t = v % 1;
-      const o = new Float32Array(w);
-      for (let i = 0; i < w; i++)
-        o[i] = p[y0 + i] * (1 - t) + p[y0 + w + i] * t;
-      return o;
-    };
-    const [left, part] = [new Int32Array(W), new Float32Array(W)];
-    for (let x = 0; x < W; x++) {
-      const u = cell(x, w);
-      left[x] = u | 0;
-      part[x] = u - left[x];
-    }
-    const alpha = new Float32Array(W);
-    const line3 = new Float32Array(W * 3);
-    const white = look.outline?.fill;
+    const { contrast, colour, warm = 0 } = look.grade;
+    const page =
+      this.art &&
+      (d.pictures.get(this.big.find((b) => b.page && f >= b.f0 && f < b.f1)) ??
+        d.art);
+    const { alpha, line } = d;
+    const seen = k.floats(alpha);
     for (let y = 0; y < H; y++) {
-      const v = cell(y, h);
+      const v = clamp(y / 4 - 0.375, 0, h - 1.001);
+      const t = v % 1;
+      // The two rows of a small plane that this line lies between.
+      const up = (p) => part(p, (v | 0) * w, w, 4);
+      const down = (p) => part(p, (v | 0) * w + w, w, 4);
+      const both = (p) => part(p, (v | 0) * w, w * 2, 4);
       const inside = y >= top && y < top + rows;
       const o = y * W * 3;
-      const from = (inside ? y - top : 0) * W * 3;
+      const here = part(d.raw, inside ? o - top * W * 3 : 0, W * 3, 1);
       if (inside)
-        edge(alpha, raw, from, row(ga, v), row(gb, v), row(mp, v), left, part);
-      else alpha.fill(0);
-      if (win) frame(alpha, y, win);
+        k.edge(alpha, here, both(d.slope), both(d.base), both(d.rough), w, t);
+      else seen.fill(0);
+      if (win) k.frame(alpha, y, ...win);
 
-      // The room and everything that stands in it, where the speaker does not hide it.
-      let touched = false;
-      if (room) {
+      // The room and everything that stands in it.
+      if (page) k.take(part(page, o, W * 3, 1), ...line);
+      else
         for (let q = 0; q < 3; q++)
-          stretch(line3, q, row(room[q], v), left, part, alpha);
-        touched = true;
+          k.wide(up(d.room[q]), down(d.room[q]), t, line[q]);
+      for (const [p, px, py, strength] of art) {
+        if (y < py || y >= py + p.h) continue;
+        const x0 = Math.max(0, px);
+        const n = Math.min(W, px + p.w) - x0;
+        if (n <= 0) continue;
+        const at = ((y - py) * p.w + x0 - px) * 4;
+        k.lay(
+          ...line.map((c) => part(c, x0, n, 4)),
+          part(d.pictures.get(p), at, n * 4, 1),
+          strength,
+        );
       }
-      const here = art.filter(([p, , py]) => y >= py && y < py + p.h);
-      const soft = [shadow, line, rim].map((p) => p && row(p, v));
-      const lit = soft.map((p) => p?.some((e) => e > 0.002));
-      if (!room && (here.length || lit.some(Boolean))) {
-        for (let i = 0; i < W * 3; i++) line3[i] = out[o + i];
-        touched = true;
-      }
-      for (const [p, px, py, strength] of here)
-        lay(line3, p, px, y - py, strength, W);
-      if (lit[0]) blend(line3, soft[0], left, part, alpha, 0, 0, 0, 1);
-      if (lit[1]) blend(line3, soft[1], left, part, alpha, ...white, 1);
-      if (lit[2]) blend(line3, soft[2], left, part, alpha, ...glow, 0);
-      if (touched) for (let i = 0; i < W * 3; i++) out[o + i] = line3[i];
-      person(out, o, raw, from, alpha, this.curve, colour, warm);
+      for (const [p, colours, strength, cover] of around)
+        k.blend(...line, up(p), down(p), t, strength, ...colours, cover);
       // Beside a card the words stand above the speaker, who keeps the light.
-      if (look.shade && !cards.length) {
-        const shade = 1 - look.shade * smooth(0.52, 1, y / H);
-        if (shade < 1) for (let i = o; i < o + W * 3; i++) out[i] *= shade;
-      }
+      const shade =
+        look.shade && !cards.length
+          ? 1 - look.shade * smooth(0.52, 1, y / H)
+          : 1;
+      const to = part(d.out, o, W * 3, 1);
+      k.finish(to, ...line, here, alpha, contrast, colour, warm, shade);
     }
-    return Buffer.from(out.buffer);
+    // Not a copy: it holds until the next frame is painted, and the encoder has taken it by then.
+    return k.bytes(d.out);
   }
 }
 
-// One row at a time, plain loops: these run two million times a frame.
-
-/** The mask at full size. Far from an edge it is simply 0 or 1. */
-function edge(alpha, raw, from, slope, base, rough, left, part) {
-  for (let x = 0, i = from; x < alpha.length; x++, i += 3) {
-    const k = left[x];
-    if (rough[k] > 0.996 && rough[k + 1] > 0.996) alpha[x] = 1;
-    else if (rough[k] < 0.004 && rough[k + 1] < 0.004) alpha[x] = 0;
-    else {
-      const s = part[x];
-      const l =
-        (raw[i] * 0.299 + raw[i + 1] * 0.587 + raw[i + 2] * 0.114) / 255;
-      const v =
-        (slope[k] + (slope[k + 1] - slope[k]) * s) * l +
-        base[k] +
-        (base[k + 1] - base[k]) * s;
-      const t = v < 0.42 ? 0 : v > 0.88 ? 1 : (v - 0.42) / 0.46;
-      alpha[x] = t * t * (3 - 2 * t);
-    }
-  }
-}
-/** Only the head may leave the photograph, and only upward. */
-function frame(alpha, y, [x0, y0, x1, y1, r]) {
-  const dy = Math.max(y0 + r - y, y - (y1 - r), 0);
-  const head = y < y0 + r;
-  for (let x = 0; x < alpha.length; x++) {
-    const dx = Math.max(x0 + r - x, x - (x1 - r), 0);
-    const own = dx || dy ? clamp(r - Math.sqrt(dx * dx + dy * dy) + 0.5) : 1;
-    alpha[x] = head && x > x0 && x < x1 ? Math.max(alpha[x], own) : own;
-  }
-}
-function stretch(to, q, p, left, part, alpha) {
-  for (let x = 0; x < alpha.length; x++) {
-    if (alpha[x] === 1) continue;
-    const k = left[x];
-    to[x * 3 + q] = p[k] + (p[k + 1] - p[k]) * part[x];
-  }
-}
 /** A row of a picture. The colours from resvg already carry their alpha. */
 function lay(to, p, px, row, strength, W) {
   const { data, w } = p;
@@ -706,35 +653,5 @@ function lay(to, p, px, row, strength, W) {
     to[i] = to[i] * keep + data[k] * strength;
     to[i + 1] = to[i + 1] * keep + data[k + 1] * strength;
     to[i + 2] = to[i + 2] * keep + data[k + 2] * strength;
-  }
-}
-/** Mixes a colour in. With `cover` 0 it only adds light. */
-function blend(to, p, left, part, alpha, r, g, b, cover) {
-  for (let x = 0; x < alpha.length; x++) {
-    if (alpha[x] === 1) continue;
-    const k = left[x];
-    const e = p[k] + (p[k + 1] - p[k]) * part[x];
-    if (e < 0.002) continue;
-    const keep = 1 - e * cover;
-    const i = x * 3;
-    to[i] = to[i] * keep + r * e;
-    to[i + 1] = to[i + 1] * keep + g * e;
-    to[i + 2] = to[i + 2] * keep + b * e;
-  }
-}
-function person(out, o, raw, from, alpha, curve, colour, warm) {
-  for (let x = 0; x < alpha.length; x++) {
-    const a = alpha[x];
-    if (a === 0) continue;
-    const i = from + x * 3;
-    const j = o + x * 3;
-    const r = curve[raw[i]];
-    const g = curve[raw[i + 1]];
-    const b = curve[raw[i + 2]];
-    const l = r * 0.299 + g * 0.587 + b * 0.114;
-    const z = 1 - a;
-    out[j] = out[j] * z + (l + (r - l) * colour + warm) * a;
-    out[j + 1] = out[j + 1] * z + (l + (g - l) * colour + warm * 0.3) * a;
-    out[j + 2] = out[j + 2] * z + (l + (b - l) * colour - warm) * a;
   }
 }

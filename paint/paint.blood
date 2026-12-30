@@ -1,0 +1,412 @@
+/// The inner loops of a speaker reel. Planes are a quarter of the frame in both directions; rows are
+/// at full width. The caller owns every buffer, so nothing here allocates.
+namespace paint;
+
+/// Keeps the module's exports alive.
+@export("raven_abi")
+pub fn root() -> u32 { 1 }
+
+@inline
+fn clamp01(v: f32) -> f32 { if v < 0.0 { 0.0 } else if v > 1.0 { 1.0 } else { v } }
+
+@inline
+fn ease(a: f32, k: f32, v: f32) -> f32 {
+    let t = clamp01((v - a) * k)
+    t * t * (3.0 - 2.0 * t)
+}
+
+/// To a byte, to the nearest; what is out of range stays at the end of it.
+@inline
+fn byte(v: f32) -> u8 { (v + 0.5).to_u8() }
+
+@inline
+fn luma(r: f32, g: f32, b: f32) -> f32 { r * 0.299 + g * 0.587 + b * 0.114 }
+
+// Whole planes.
+
+/// Quarter-size brightness, the mask at the same size, and where each cell was read in `raw`.
+@export("raven_trace")
+pub fn trace(raw: [u8], small: [f32], mut lum: [f32], mut mask: [f32], mut pick: [u32], width: u32, w: u32, top: u32, rows: u32) {
+    let cells: u64 = w.to_u64()
+    let h = lum.len / cells
+    let full = width.to_u64()
+    let (t0, n) = (top.to_u64(), rows.to_u64())
+    let last: f32 = 254.999
+    for j: u64 in 0..h {
+        let y = j * 4 + 2
+        let inside = y >= t0 && y < t0 + n
+        let src = if y < t0 { 0u64 } else { std.num.min(y - t0, n - 1) }
+        let line = raw[src * full * 3..(src + 1) * full * 3]
+        let v = std.f32.clamp((y.to_f32() - t0.to_f32()) / n.to_f32() * 256.0 - 0.5, 0.0, last)
+        let y0 = v.to_u64()
+        let t = v - y0.to_f32()
+        let up = small[y0 * 256..y0 * 256 + 256]
+        let down = small[y0 * 256 + 256..y0 * 256 + 512]
+        for i: u64 in 0..cells {
+            let at = std.num.min(full - 1, i * 4 + 2) * 3
+            let k = j * cells + i
+            pick[k] = (src * full * 3 + at).to_u32()
+            lum[k] = luma(line[at].to_f32(), line[at + 1].to_f32(), line[at + 2].to_f32()) / 255.0
+            if inside {
+                let u = std.f32.clamp((i.to_f32() + 0.5) / cells.to_f32() * 256.0 - 0.5, 0.0, last)
+                let x0 = u.to_u64()
+                let s = u - x0.to_f32()
+                mask[k] = (up[x0] * (1.0 - s) + up[x0 + 1] * s) * (1.0 - t) + (down[x0] * (1.0 - s) + down[x0 + 1] * s) * t
+            } else {
+                mask[k] = 0.0
+            }
+        }
+    }
+}
+
+/// Box blur; two rounds come close to a Gaussian. `out` may not be `src`; `spare` is a plane, `sum` a row.
+@export("raven_blur")
+pub fn blur(src: [f32], mut out: [f32], mut spare: [f32], mut sum: [f32], radius: u32, rounds: u32) {
+    let w = sum.len
+    let h = src.len / w
+    let r = radius.to_u64()
+    let k = 1.0f32 / (2.0f32 * r.to_f32() + 1.0f32)
+    for round: u32 in 0..rounds {
+        for y: u64 in 0..h {
+            if round == 0 {
+                across(src[y * w..(y + 1) * w], mut spare[y * w..(y + 1) * w], r, k)
+            } else {
+                across(out[y * w..(y + 1) * w], mut spare[y * w..(y + 1) * w], r, k)
+            }
+        }
+        // Down the columns, a whole row at a time, which is kinder to the memory.
+        for x: u64 in 0..w { sum[x] = spare[x] * (r + 1).to_f32() }
+        for i: u64 in 1..=r { gather(mut sum, spare[std.num.min(i, h - 1) * w..(std.num.min(i, h - 1) + 1) * w]) }
+        for y: u64 in 0..h {
+            let more = std.num.min(y + r + 1, h - 1) * w
+            let less = if y > r { (y - r) * w } else { 0u64 }
+            down(mut out[y * w..(y + 1) * w], mut sum, spare[more..more + w], spare[less..less + w], k)
+        }
+    }
+}
+fn across(a: [f32], mut b: [f32], r: u64, k: f32) {
+    let w = a.len
+    let sum = a[0] * (r + 1).to_f32()
+    for i: u64 in 1..=r { sum += a[std.num.min(i, w - 1)] }
+    for i: u64 in 0..w {
+        b[i] = sum * k
+        sum += a[std.num.min(i + r + 1, w - 1)] - a[if i > r { i - r } else { 0u64 }]
+    }
+}
+fn gather(mut sum: [f32], a: [f32]) {
+    for x: u64 in 0..sum.len { sum[x] += a[x] }
+}
+fn down(mut out: [f32], mut sum: [f32], more: [f32], less: [f32], k: f32) {
+    let n = out.len
+    let (m, l) = (more[0..n], less[0..n])
+    for x: u64 in 0..n {
+        out[x] = sum[x] * k
+        sum[x] += m[x] - l[x]
+    }
+}
+
+@export("raven_products")
+pub fn products(lum: [f32], mask: [f32], mut both: [f32], mut square: [f32]) {
+    let n = lum.len
+    let m = mask[0..n]
+    for i: u64 in 0..n {
+        both[i] = lum[i] * m[i]
+        square[i] = lum[i] * lum[i]
+    }
+}
+
+/// Guided filter: the mask as a line over the brightness. `both` and `square` become its slope and base.
+@export("raven_slope")
+pub fn slope(light: [f32], mask: [f32], mut both: [f32], mut square: [f32]) {
+    let n = light.len
+    let m = mask[0..n]
+    for i: u64 in 0..n {
+        let s = (both[i] - light[i] * m[i]) / (square[i] - light[i] * light[i] + 0.0008)
+        both[i] = s
+        square[i] = m[i] - s * light[i]
+    }
+}
+
+/// A soft step from `lo` to `hi`.
+@export("raven_step")
+pub fn step(src: [f32], mut out: [f32], lo: f32, hi: f32) {
+    let k = 1.0f32 / (hi - lo)
+    for i: u64 in 0..src.len { out[i] = ease(lo, k, src[i]) }
+}
+
+/// How much of the room is seen in each cell.
+@export("raven_open")
+pub fn open(near: [f32], mut out: [f32]) {
+    for i: u64 in 0..near.len { out[i] = 1.0 - near[i] * 0.985 }
+}
+
+/// One colour of the room, weighed by how much of it is seen.
+@export("raven_pull")
+pub fn pull(raw: [u8], pick: [u32], open: [f32], mut out: [f32], colour: u32) {
+    let c = colour.to_u64()
+    for i: u64 in 0..pick.len { out[i] = raw[pick[i].to_u64() + c].to_f32() * open[i] }
+}
+@export("raven_over")
+pub fn over(mut plane: [f32], weight: [f32]) {
+    for i: u64 in 0..weight.len { plane[i] = plane[i] / weight[i] }
+}
+/// Gives a stretch of the room the tones of the look: 256 colours from dark to light.
+@export("raven_tint")
+pub fn tint(mut r: [f32], mut g: [f32], mut b: [f32], tone: [f32], fade: f32) {
+    let n = r.len
+    for i: u64 in 0..n {
+        let at = std.f32.clamp(luma(r[i], g[i], b[i]) * fade, 0.0, 255.0).to_u64() * 3
+        r[i] = tone[at]
+        g[i] = tone[at + 1]
+        b[i] = tone[at + 2]
+    }
+}
+/// The room lags a little behind: half old, half new.
+@export("raven_settle")
+pub fn settle(mut room: [f32], fresh: [f32]) {
+    for i: u64 in 0..fresh.len { room[i] = room[i] * 0.5 + fresh[i] * 0.5 }
+}
+
+// Rows. The three colours of a line lie apart, so four pixels are worked on at once.
+
+@inline
+fn all(v: f32) -> simd<f32, 4> { std.simd.f32x4.splat(v) }
+@inline
+fn plus(a: simd<f32, 4>, b: simd<f32, 4>) -> simd<f32, 4> { std.simd.f32x4.add(a, b) }
+@inline
+fn minus(a: simd<f32, 4>, b: simd<f32, 4>) -> simd<f32, 4> { std.simd.f32x4.sub(a, b) }
+@inline
+fn times(a: simd<f32, 4>, b: simd<f32, 4>) -> simd<f32, 4> { std.simd.f32x4.mul(a, b) }
+@inline
+fn get(p: [f32], at: u64) -> simd<f32, 4> { std.simd.f32x4.load_slice(p, at) }
+@inline
+fn put(v: simd<f32, 4>, mut p: [f32], at: u64) { std.simd.f32x4.store_slice(v, mut p, at) }
+
+/// Where the first of four values lies among 16 bytes and how far apart they are.
+@inline
+fn spread(first: u8, apart: u8) -> simd<u8, 16> {
+    let (a, b, c, d) = (first, first + apart, first + apart * 2, first + apart * 3)
+    std.simd.u8x16.from_array([a, 255, 255, 255, b, 255, 255, 255, c, 255, 255, 255, d, 255, 255, 255])
+}
+/// Bytes as numbers. Set as the last bits of 2^23 they need no conversion, only a subtraction: the
+/// conversions of `std.simd` go lane by lane.
+@inline
+fn pick(v: simd<u8, 16>, which: simd<u8, 16>) -> simd<f32, 4> {
+    let big = std.simd.u8x16.from_array([0, 0, 0, 75, 0, 0, 0, 75, 0, 0, 0, 75, 0, 0, 0, 75])
+    let bytes = std.simd.u8x16.to_array(std.simd.u8x16.swizzle(v, which) | big)
+    minus(std.simd.f32x4.load(bytes, 0), all(8388608.0))
+}
+/// The nearest whole number, 0 to 255, in the first byte of each lane.
+@inline
+fn whole(v: simd<f32, 4>) -> simd<u8, 16> {
+    let bytes: [u8; 16] = [0; 16]
+    std.simd.f32x4.store(plus(std.simd.f32x4.clamp(v, 0.0, 255.0), all(8388608.0)), mut bytes, 0)
+    std.simd.u8x16.load(bytes, 0)
+}
+/// Four pixels as bytes. Writes 16 of them: the last four are overwritten by the next pixels.
+@inline
+fn pack(r: simd<f32, 4>, g: simd<f32, 4>, b: simd<f32, 4>, mut out: [u8], at: u64) {
+    let red = std.simd.u8x16.from_array([0, 255, 255, 4, 255, 255, 8, 255, 255, 12, 255, 255, 255, 255, 255, 255])
+    let green = std.simd.u8x16.from_array([255, 0, 255, 255, 4, 255, 255, 8, 255, 255, 12, 255, 255, 255, 255, 255])
+    let blue = std.simd.u8x16.from_array([255, 255, 0, 255, 255, 4, 255, 255, 8, 255, 255, 12, 255, 255, 255, 255])
+    let v = std.simd.u8x16.swizzle(whole(r), red) | std.simd.u8x16.swizzle(whole(g), green) | std.simd.u8x16.swizzle(whole(b), blue)
+    std.simd.u8x16.store(v, mut out, at)
+}
+@inline
+fn luma4(r: simd<f32, 4>, g: simd<f32, 4>, b: simd<f32, 4>) -> simd<f32, 4> { plus(plus(times(r, all(0.299)), times(g, all(0.587))), times(b, all(0.114))) }
+
+/// The four pixels between two cells.
+@inline
+fn between(a: f32, b: f32) -> simd<f32, 4> {
+    plus(all(a), times(all(b - a), std.simd.f32x4.from_array([0.125, 0.375, 0.625, 0.875])))
+}
+
+/// A line of a plane at full width, between its rows `up` and `down`.
+@export("raven_wide")
+pub fn wide(up: [f32], down: [f32], t: f32, mut out: [f32]) {
+    let n = out.len
+    let low = down[0..up.len]
+    let a = up[0] * (1.0 - t) + low[0] * t
+    out[0] = a
+    out[1] = a
+    let x: u64 = 2
+    for k: u64 in 1..up.len {
+        let b = up[k] * (1.0 - t) + low[k] * t
+        if x + 4 <= n { put(between(a, b), mut out, x) }
+        x += 4
+        a = b
+    }
+    for i: u64 in std.num.min(up.len * 4 - 2, n)..n { out[i] = a }
+}
+
+/// A cell between its row and the next one.
+@inline
+fn cell(p: [f32], k: u64, w: u64, t: f32) -> f32 { p[k] * (1.0 - t) + p[k + w] * t }
+
+/// The mask at full size. Far from an edge it is simply 0 or 1.
+@export("raven_edge")
+pub fn edge(mut alpha: [f32], raw: [u8], slope: [f32], base: [f32], rough: [f32], w: u32, t: f32) {
+    let n = alpha.len
+    let cells = w.to_u64()
+    let (red, green, blue) = (spread(0, 3), spread(1, 3), spread(2, 3))
+    let a = cell(rough, 0, cells, t)
+    // The first two and the last pixels hang on the outermost cells.
+    for k: u64 in 0..=cells {
+        let left = if k == 0 { 0u64 } else { k - 1 }
+        let right = std.num.min(k, cells - 1)
+        let b = cell(rough, right, cells, t)
+        let x = if k == 0 { 0u64 } else { k * 4 - 2 }
+        let end = std.num.min(if k == 0 { 2u64 } else { x + 4 }, n)
+        let sure = if a > 0.996 && b > 0.996 { 1.0f32 } else if a < 0.004 && b < 0.004 { 0.0f32 } else { 0.5f32 }
+        if x + 6 <= n && k > 0 {
+            if sure != 0.5 {
+                put(all(sure), mut alpha, x)
+            } else {
+                let v = std.simd.u8x16.load(raw, x * 3)
+                let l = times(luma4(pick(v, red), pick(v, green), pick(v, blue)), all(1.0 / 255.0))
+                let m = plus(times(between(cell(slope, left, cells, t), cell(slope, right, cells, t)), l), between(cell(base, left, cells, t), cell(base, right, cells, t)))
+                let e = std.simd.f32x4.clamp(times(minus(m, all(0.42)), all(1.0 / 0.46)), 0.0, 1.0)
+                put(times(times(e, e), minus(all(3.0), times(e, all(2.0)))), mut alpha, x)
+            }
+        } else if x < end {
+            for i: u64 in x..end {
+                let part = if k == 0 { 0.0f32 } else { (i - x).to_f32() * 0.25 + 0.125 }
+                let (s0, s1, b0, b1) = (cell(slope, left, cells, t), cell(slope, right, cells, t), cell(base, left, cells, t), cell(base, right, cells, t))
+                let l = luma(raw[i * 3].to_f32(), raw[i * 3 + 1].to_f32(), raw[i * 3 + 2].to_f32()) / 255.0
+                alpha[i] = if sure != 0.5 { sure } else { ease(0.42, 1.0 / 0.46, (s0 + (s1 - s0) * part) * l + b0 + (b1 - b0) * part) }
+            }
+        }
+        a = b
+    }
+}
+
+/// Only the head may leave the photograph, and only upward.
+@export("raven_frame")
+pub fn frame(mut alpha: [f32], y: f32, x0: f32, y0: f32, x1: f32, y1: f32, r: f32) {
+    let dy = std.f32.max(std.f32.max(y0 + r - y, y - (y1 - r)), 0.0)
+    let head = y < y0 + r
+    for i: u64 in 0..alpha.len {
+        let x = i.to_f32()
+        let dx = std.f32.max(std.f32.max(x0 + r - x, x - (x1 - r)), 0.0)
+        let own = if dx > 0.0 || dy > 0.0 { clamp01(r - std.f32.sqrt(dx * dx + dy * dy) + 0.5) } else { 1.0f32 }
+        alpha[i] = if head && x > x0 && x < x1 && alpha[i] > own { alpha[i] } else { own }
+    }
+}
+
+/// A line of a printed page.
+@export("raven_take")
+pub fn take(page: [u8], mut r: [f32], mut g: [f32], mut b: [f32]) {
+    let n = r.len
+    let (red, green, blue) = (spread(0, 3), spread(1, 3), spread(2, 3))
+    let x: u64 = 0
+    while x + 6 <= n {
+        let v = std.simd.u8x16.load(page, x * 3)
+        put(pick(v, red), mut r, x)
+        put(pick(v, green), mut g, x)
+        put(pick(v, blue), mut b, x)
+        x += 4
+    }
+    for i: u64 in x..n {
+        r[i] = page[i * 3].to_f32()
+        g[i] = page[i * 3 + 1].to_f32()
+        b[i] = page[i * 3 + 2].to_f32()
+    }
+}
+
+/// A line of a picture. Its colours already carry their alpha. All begin at the same pixel.
+@export("raven_lay")
+pub fn lay(mut r: [f32], mut g: [f32], mut b: [f32], art: [u8], strength: f32) {
+    let n = r.len
+    let (red, green, blue, cover) = (spread(0, 4), spread(1, 4), spread(2, 4), spread(3, 4))
+    let (s, k) = (all(strength), all(strength / 255.0))
+    let x: u64 = 0
+    while x + 4 <= n {
+        let v = std.simd.u8x16.load(art, x * 4)
+        let a = pick(v, cover)
+        if std.simd.boolx4.any(a > all(0.0)) {
+            let keep = minus(all(1.0), times(a, k))
+            put(plus(times(get(r, x), keep), times(pick(v, red), s)), mut r, x)
+            put(plus(times(get(g, x), keep), times(pick(v, green), s)), mut g, x)
+            put(plus(times(get(b, x), keep), times(pick(v, blue), s)), mut b, x)
+        }
+        x += 4
+    }
+    for i: u64 in x..n {
+        let keep = 1.0 - art[i * 4 + 3].to_f32() * strength / 255.0
+        r[i] = r[i] * keep + art[i * 4].to_f32() * strength
+        g[i] = g[i] * keep + art[i * 4 + 1].to_f32() * strength
+        b[i] = b[i] * keep + art[i * 4 + 2].to_f32() * strength
+    }
+}
+
+/// Mixes a colour in, as much as the plane says. With `cover` 0 it only adds light.
+@export("raven_blend")
+pub fn blend(mut r: [f32], mut g: [f32], mut b: [f32], up: [f32], down: [f32], t: f32, strength: f32, red: f32, green: f32, blue: f32, cover: f32) {
+    let n = r.len
+    let low = down[0..up.len]
+    let c = all(cover)
+    let a = (up[0] * (1.0 - t) + low[0] * t) * strength
+    for k: u64 in 0..=up.len {
+        let e1 = if k < up.len && k > 0 { (up[k] * (1.0 - t) + low[k] * t) * strength } else { a }
+        if a > 0.0005 || e1 > 0.0005 {
+            let x = if k == 0 { 0u64 } else { k * 4 - 2 }
+            if k > 0 && x + 4 <= n {
+                let e = between(a, e1)
+                let keep = minus(all(1.0), times(e, c))
+                put(plus(times(get(r, x), keep), times(e, all(red))), mut r, x)
+                put(plus(times(get(g, x), keep), times(e, all(green))), mut g, x)
+                put(plus(times(get(b, x), keep), times(e, all(blue))), mut b, x)
+            } else {
+                for i: u64 in std.num.min(x, n)..std.num.min(if k == 0 { 2u64 } else { x + 4 }, n) {
+                    let keep = 1.0 - e1 * cover
+                    r[i] = r[i] * keep + red * e1
+                    g[i] = g[i] * keep + green * e1
+                    b[i] = b[i] * keep + blue * e1
+                }
+            }
+        }
+        a = e1
+    }
+}
+
+@inline
+fn curve(v: simd<f32, 4>, contrast: f32) -> simd<f32, 4> {
+    std.simd.f32x4.clamp(plus(times(v, all(contrast)), all(118.0 - 118.0 * contrast)), 0.0, 255.0)
+}
+/// The speaker's colour `c` with its brightness `l`, over what is under it.
+@inline
+fn on_top(under: simd<f32, 4>, z: simd<f32, 4>, c: simd<f32, 4>, l: simd<f32, 4>, sat: simd<f32, 4>, heat: f32, a: simd<f32, 4>) -> simd<f32, 4> {
+    std.simd.f32x4.min(plus(times(under, z), times(plus(plus(l, times(minus(c, l), sat)), all(heat)), a)), all(255.0))
+}
+
+/// The graded speaker over the line, the shade over both, as bytes.
+@export("raven_finish")
+pub fn finish(mut out: [u8], r: [f32], g: [f32], b: [f32], raw: [u8], alpha: [f32], contrast: f32, colour: f32, warm: f32, shade: f32) {
+    let n = alpha.len
+    let (red, green, blue) = (spread(0, 3), spread(1, 3), spread(2, 3))
+    let (dark, sat) = (all(shade), all(colour))
+    let x: u64 = 0
+    while x + 6 <= n {
+        let a = get(alpha, x)
+        // Light that was added ends at white.
+        let (r0, g0, b0) = (std.simd.f32x4.min(get(r, x), all(255.0)), std.simd.f32x4.min(get(g, x), all(255.0)), std.simd.f32x4.min(get(b, x), all(255.0)))
+        if std.simd.boolx4.any(a > all(0.0)) {
+            let v = std.simd.u8x16.load(raw, x * 3)
+            let (r1, g1, b1) = (curve(pick(v, red), contrast), curve(pick(v, green), contrast), curve(pick(v, blue), contrast))
+            let l = luma4(r1, g1, b1)
+            let z = minus(all(1.0), a)
+            pack(times(on_top(r0, z, r1, l, sat, warm, a), dark), times(on_top(g0, z, g1, l, sat, warm * 0.3, a), dark), times(on_top(b0, z, b1, l, sat, 0.0 - warm, a), dark), mut out, x * 3)
+        } else {
+            pack(times(r0, dark), times(g0, dark), times(b0, dark), mut out, x * 3)
+        }
+        x += 4
+    }
+    for i: u64 in x..n {
+        let a = alpha[i]
+        let (r1, g1, b1) = (std.f32.clamp((raw[i * 3].to_f32() - 118.0) * contrast + 118.0, 0.0, 255.0), std.f32.clamp((raw[i * 3 + 1].to_f32() - 118.0) * contrast + 118.0, 0.0, 255.0), std.f32.clamp((raw[i * 3 + 2].to_f32() - 118.0) * contrast + 118.0, 0.0, 255.0))
+        let l = luma(r1, g1, b1)
+        out[i * 3] = byte(std.f32.min(std.f32.min(r[i], 255.0) * (1.0 - a) + (l + (r1 - l) * colour + warm) * a, 255.0) * shade)
+        out[i * 3 + 1] = byte(std.f32.min(std.f32.min(g[i], 255.0) * (1.0 - a) + (l + (g1 - l) * colour + warm * 0.3) * a, 255.0) * shade)
+        out[i * 3 + 2] = byte(std.f32.min(std.f32.min(b[i], 255.0) * (1.0 - a) + (l + (b1 - l) * colour - warm) * a, 255.0) * shade)
+    }
+}

@@ -6,3 +6,5 @@ Fonts, all under the [SIL Open Font License 1.1](https://openfontlicense.org) an
 
 - `Anton-Regular.ttf`, copyright 2020 The Anton Project Authors
 - `PlayfairDisplay.ttf`, `PlayfairDisplay-Italic.ttf`, copyright 2017 The Playfair Display Project Authors
+
+`paint.wasm` holds the loops over every pixel of a speaker reel, built from [`paint/`](../../paint). It contains parts of the Blood runtime, [MIT](BLOOD-LICENSE.txt).
