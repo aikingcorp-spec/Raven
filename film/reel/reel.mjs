@@ -157,11 +157,16 @@ async function story({
     });
     await paint(stage, looks);
     const wide = Math.min(6, looks.length);
-    const high = Math.ceil(looks.length / wide);
+    const list = join(dir, "art", "looks.txt");
+    // Raven's own FFmpeg reads such a list, but has no concat filter.
+    writeFileSync(list, looks.map((_, i) => `file look-${i}.mp4\n`).join(""));
     ff(
-      ...looks.flatMap((w) => ["-i", w.out]),
-      "-filter_complex",
-      `${looks.map((_, i) => `[${i}:v]scale=360:-2,setpts=PTS-STARTPTS+${i}/TB[v${i}]`).join(";")};${looks.map((_, i) => `[v${i}]`).join("")}concat=n=${looks.length}:v=1,tile=${wide}x${high}:padding=6`,
+      "-f",
+      "concat",
+      "-i",
+      list,
+      "-vf",
+      `scale=360:-2,tile=${wide}x${Math.ceil(looks.length / wide)}:padding=6`,
       "-frames:v",
       "1",
       "-q:v",
