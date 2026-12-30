@@ -12,19 +12,21 @@ import {
 import { join, relative, resolve } from "node:path";
 import { floorplan, sketch } from "./board.mjs";
 import { make, media, price } from "./media.mjs";
-import { describe, exam, mark, repair, visible } from "./prompt.mjs";
+import { castList, describe, exam, mark, repair, visible } from "./prompt.mjs";
 import { check, difficulty } from "./rules.mjs";
 import { load } from "./story.mjs";
+import { facing } from "./world.mjs";
 
 const HELP = `director: plan a film with people and places so that the shots fit together
 
   director check story.json                 continuity errors, found by arithmetic
   director board story.json NEW_DIR         layouts, floor plans, animatic, prompts; free
+  director cast DIR --media FILE --budget USD     portraits and empty rooms to refer to
   director draw DIR --media FILE --budget USD     a still for every shot, checked, tried again
   director film DIR --media FILE --budget USD     a clip from every accepted still
   director ask DIR SHOT                     the questions about a result, without the answers
   director answer DIR SHOT ANSWERS.json     marks it against the plan
-  director take DIR SHOT FILE               hand in a still or clip made elsewhere
+  director take DIR SHOT FILE               hand in a picture or clip made elsewhere
   director cut DIR                          job.json for raven render
 
 --shots A,B limits draw and film. --tries N, 1 to 5, is the most per shot (default 3).
@@ -83,6 +85,17 @@ function board(file, dir) {
         shots.filter((s) => s.scene === k),
       ),
     );
+  const rooms = castList(story).filter((c) => c.wall);
+  for (const c of rooms)
+    writeFileSync(
+      join(dir, "layout", c.name + ".svg"),
+      sketch(story, {
+        cam: facing(c.wall, c.room.size, story.aspectRatio),
+        room: c.room,
+        views: {},
+        state: {},
+      }),
+    );
   // raven draws the vectors, so the board needs no browser.
   const wide = Math.min(1280, story.size[0]);
   const size = [wide, Math.round(wide / story.aspectRatio / 2) * 2];
@@ -135,11 +148,13 @@ function board(file, dir) {
         1,
         (size[1] / 700) * (900 / size[1]),
       ]),
+      ...rooms.map((c) => ["layout/" + c.name, 1]),
     ],
     "sheet",
   );
   const ffmpeg = JSON.parse(run(raven, ["doctor"])).ffmpeg_path ?? "ffmpeg";
   const count = shots.length + scenes.length;
+  const pad = (i) => String(i).padStart(2, "0") + ".png";
   run(ffmpeg, [
     "-v",
     "error",
@@ -156,6 +171,12 @@ function board(file, dir) {
     renameSync(
       join(dir, "layout", String(i + 1).padStart(2, "0") + ".png"),
       join(dir, "layout", s.id + ".png"),
+    ),
+  );
+  rooms.forEach((c, i) =>
+    renameSync(
+      join(dir, "layout", pad(count + i + 1)),
+      join(dir, "layout", c.name + ".png"),
     ),
   );
   scenes.forEach((k, i) =>
@@ -175,7 +196,7 @@ function board(file, dir) {
     "-i",
     join(dir, "sheet.mp4"),
     "-vf",
-    `select=eq(mod(n\\,10)\\,5),scale=640:-2,tile=3x${Math.ceil(count / 3)}:padding=6`,
+    `select=eq(mod(n\\,10)\\,5)*lt(n\\,${count * 10}),scale=640:-2,tile=3x${Math.ceil(count / 3)}:padding=6`,
     "-frames:v",
     "1",
     join(dir, "sheet.png"),
@@ -209,21 +230,36 @@ function board(file, dir) {
   };
 }
 
+/** References live beside the story, so a new board does not pay for them again. */
+const reference = (story, c) =>
+  join(
+    story.root,
+    "refs",
+    `${c.name}-${createHash("sha256").update(c.prompt).digest("hex").slice(0, 8)}.png`,
+  );
 /** Pictures in order of worth. A provider that takes fewer gets the first ones. */
 function pictures(story, s, dir, takes, most = 99) {
   const own = (p) => resolve(story.root, p);
+  const made = Object.fromEntries(
+    castList(story)
+      .map((c) => [c.name, reference(story, c)])
+      .filter(([, f]) => existsSync(f)),
+  );
+  const portrait = (n) =>
+    story.people[n].picture
+      ? own(story.people[n].picture)
+      : made["person-" + n];
+  const room =
+    made[`place-${s.name}-${s.wall}`] ??
+    (s.room.picture && own(s.room.picture));
   const before = story.shots[story.shots.indexOf(s) - 1];
   const last = before?.scene === s.scene && takes.shots?.[before.id]?.picture;
   return [
     { kind: "layout", file: join(dir, "layout", s.id + ".png") },
     ...visible(s)
-      .filter(([n]) => story.people[n].picture)
-      .map(([n]) => ({
-        kind: "person",
-        person: n,
-        file: own(story.people[n].picture),
-      })),
-    ...(s.room.picture ? [{ kind: "place", file: own(s.room.picture) }] : []),
+      .filter(([n]) => portrait(n))
+      .map(([n]) => ({ kind: "person", person: n, file: portrait(n) })),
+    ...(room ? [{ kind: "place", file: room }] : []),
     ...(last ? [{ kind: "before", file: join(dir, last) }] : []),
   ].slice(0, most);
 }
@@ -455,6 +491,95 @@ async function shoot(dir, kind) {
   return { spent: takes.spent, report };
 }
 
+async function cast(dir) {
+  if (!mediaFile) throw Error("give --media");
+  const all = media(mediaFile);
+  const p = all.providers[all.picture];
+  if (!p) throw Error("the media file names no picture provider");
+  const { story, takes, keep } = open(dir);
+  const limit = Number(budget);
+  if (!dry && p.kind !== "hand" && !(limit >= 0))
+    throw Error("give --budget in dollars");
+  if (!dry) mkdirSync(join(story.root, "refs"), { recursive: true });
+  const report = [];
+  const list = castList(story);
+  for (const c of list) {
+    const file = reference(story, c);
+    if (existsSync(file)) {
+      report.push({ name: c.name, kept: file });
+      continue;
+    }
+    const earlier = list.find((o) => o.name === "place-" + c.after);
+    const used = c.wall
+      ? [
+          join(dir, "layout", c.name + ".png"),
+          ...(earlier &&
+          (existsSync(reference(story, earlier)) || dry || p.kind === "hand")
+            ? [reference(story, earlier)]
+            : []),
+        ]
+      : [];
+    const request = {
+      prompt: [
+        c.prompt,
+        used[0] &&
+          "Picture 1 is a grey layout sketch of the room: keep the place and size of its furniture, not its look.",
+        used[1] &&
+          "Picture 2 is another side of the same room: same materials, age, light and colours, but a different wall. Do not repeat what stands there.",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+      pictures: used.slice(0, p.pictures ?? 99),
+      size: story.size,
+      seed: 500,
+    };
+    const cost = price(p, 0);
+    if (dry || p.kind === "hand") {
+      const out = join(dir, c.name + ".request.json");
+      save(out, request);
+      report.push({
+        name: c.name,
+        price: cost,
+        request: out,
+        ...(p.kind === "hand"
+          ? { next: `make it, then: director take ${dir} ${c.name} FILE` }
+          : {}),
+      });
+      continue;
+    }
+    if (takes.spent + cost > limit + 1e-9) {
+      report.push({ name: c.name, stopped: "budget" });
+      break;
+    }
+    const call = {
+      shot: c.name,
+      kind: "picture",
+      file,
+      price: cost,
+      at: new Date().toISOString(),
+      state: "sent",
+    };
+    takes.calls.push(call);
+    takes.spent = +(takes.spent + cost).toFixed(6);
+    keep(takes);
+    try {
+      await make(p, request, file);
+      call.state = "done";
+      report.push({ name: c.name, made: file });
+    } catch (error) {
+      call.state = "failed: " + error.message;
+      report.push({ name: c.name, failed: error.message });
+    }
+    keep(takes);
+    if (call.state !== "done") break;
+  }
+  return {
+    spent: takes.spent,
+    report,
+    next: "look at every picture; delete a wrong one and run cast again",
+  };
+}
+
 const jobs = {
   check: () => {
     const story = load(input);
@@ -472,6 +597,7 @@ const jobs = {
     };
   },
   board: () => board(input, second),
+  cast: () => cast(input),
   draw: () => shoot(input, "picture"),
   film: () => shoot(input, "video"),
   ask: () => {
@@ -497,6 +623,12 @@ const jobs = {
   },
   take: () => {
     const { story, takes, keep } = open(input);
+    const c = castList(story).find((v) => v.name === second);
+    if (c) {
+      mkdirSync(join(story.root, "refs"), { recursive: true });
+      copyFileSync(third, reference(story, c));
+      return { taken: reference(story, c) };
+    }
     const s = shot(story, second);
     const entry = (takes.shots[s.id] ??= {});
     const kind = isVideo(third) ? "video" : "picture";
@@ -554,6 +686,7 @@ const jobs = {
   },
 };
 const needs = {
+  cast: 1,
   check: 1,
   board: 2,
   draw: 1,

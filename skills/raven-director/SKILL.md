@@ -15,7 +15,7 @@ Run `director --help`. If the command is missing, install it with the block at t
 2. Write `story.json` (below). Draw the room as a floor plan in your head: metres, x to the right, y away from you. Put people where the scene needs them, 0.8 to 1.5 m apart when they talk.
 3. `director check story.json`. Fix every error. Fix a warning or have a reason.
 4. `director board story.json board-1` and look at `sheet.png`. It is free, so change the story and make a new board until the film works as a grey drawing. If it is dull in grey it will be dull in colour.
-5. Make one portrait for each person (plain background, full face, the clothes from `wears`) and one empty picture of each place. Put the files in `picture` and make the board again.
+5. `director cast board-1 --media media.json` makes one character sheet for each person and one empty picture for each side of a room the film looks at. Look at them: every later picture copies them. They stay in `refs/` for the next board.
 6. Stills, then clips. Never make a clip from a still that was not accepted: a still costs cents, a clip costs dollars.
 7. `director cut board-N`, then `raven render`.
 
@@ -35,15 +35,17 @@ Run `director --help`. If the command is missing, install it with the block at t
     "lan": {
       "text": "how the person looks, without clothes or mood",
       "height": 1.58,
-      "wears": "clothes with colours",
-      "picture": "lan.png"
+      "wears": "clothes with colours"
     }
   },
   "places": {
     "shop": {
       "text": "the room in one phrase",
       "size": [6, 5],
-      "picture": "shop.png",
+      "walls": {
+        "east": "an open street door with trees outside",
+        "west": "a shelf with glass jars"
+      },
       "things": {
         "counter": {
           "at": [2.1, 2.6],
@@ -88,9 +90,12 @@ Run `director --help`. If the command is missing, install it with the block at t
 ```
 
 - `at` is the middle of a person or thing in metres; `size` of a thing is width, depth, height, and `lift` raises it from the floor. `faces` is a name or degrees.
+- `walls` says what is on each side of the room: `north` is far (large y), `east` is right (large x). `check` names the sides the film really looks at. Without this text a generator repeats one background from every angle. `picture` for a person or place uses your own file instead.
 - `on` names who the shot is about, the main person first. For `over-shoulder` the second one is the shoulder.
 - `size`: `extreme-close` `close` `medium-close` `medium` `cowboy` `full` `wide`. `angle`: `front` `three-quarter` `profile` `behind` `over-shoulder` `any`. `height`: `low` `eye` `high`. `move`: `static` `push in` `pull back` `pan` `follow` `handheld`.
 - A shot opens in the state the last one ended in, and its still shows that first moment. `before` changes something in the cut: `{ "lan": { "holds": { "right": "a cup" } } }`. `after` says what the shot itself changes: `{ "lan": { "at": [2, 1], "holds": { "right": null } } }`. Whatever is in neither did not happen. Hands are `left`, `right` or `both`; `null` empties one.
+- `action` is acting, not plot: what the face and hands do. "He looks down, lips pressed together" beats "He is worried about money". The still shows its first moment.
+- `light.from` is a point on the floor plan. Do not write left or right in `light.text`.
 - Leave out the camera position. `camera_at` and `lens` exist for a reason you can name. `cross` with a reason allows a shot across the line.
 - `pose`: `standing` `sitting` `walking` `lying` `crouching`.
 

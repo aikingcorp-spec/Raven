@@ -1,13 +1,21 @@
 // Reads a story, follows everybody's state through the shots and finds every camera.
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { SIZES, heading, length, place, sub } from "./world.mjs";
+import {
+  SIZES,
+  WALLS,
+  heading,
+  length,
+  place,
+  sub,
+  wallBehind,
+} from "./world.mjs";
 
 const list = (o) => Object.keys(o).join(", ");
 const FIELDS = {
   story: "title language size fps style people places scenes words_per_second",
   person: "text height wears picture",
-  place: "text size things picture",
+  place: "text size things walls picture",
   thing: "text at size lift",
   scene: "place time light people axis side shots",
   state: "at faces pose holds wears",
@@ -62,6 +70,10 @@ export function load(file) {
     known("places." + n, p, "place");
     if (!p.text) bad("places." + n, "needs text");
     if (p.size) point(`places.${n}.size`, p.size);
+    for (const [k, v] of Object.entries(p.walls ?? {})) {
+      one(`places.${n}.walls`, k, WALLS);
+      if (typeof v !== "string") bad(`places.${n}.walls.${k}`, "must be text");
+    }
     for (const [t, thing] of Object.entries(p.things ?? {})) {
       known(`places.${n}.things.${t}`, thing, "thing");
       point(`places.${n}.things.${t}.at`, thing.at);
@@ -202,6 +214,8 @@ export function load(file) {
         previous = {
           ...shot,
           ...found,
+          wall: wallBehind(found.cam, room.size),
+          name: raw.place,
           scene: index,
           raw,
           room,

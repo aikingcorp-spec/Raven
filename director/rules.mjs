@@ -247,6 +247,29 @@ export function check(story) {
       );
   });
   const scenes = [...new Set(shots.map((s) => s.scene))];
+  for (const [n, room] of Object.entries(story.places ?? {})) {
+    const own = shots.filter((s) => s.name === n);
+    const blank = [...new Set(own.map((s) => s.wall))].filter(
+      (w) => w && !room.walls?.[w],
+    );
+    if (own.length > 1 && blank.length)
+      note(
+        "warning",
+        own[0],
+        "walls",
+        `the film looks at the ${blank.join(" and ")} side of ${n}, which has no text`,
+        "say in walls what is there; generators repeat one background from every angle",
+      );
+  }
+  for (const s of story.scenes)
+    if (/\b(left|right)\b|trái|phải/i.test(s.light?.text ?? ""))
+      found.push({
+        level: "warning",
+        shot: "-",
+        rule: "light",
+        text: "light.text names a side; the side changes with every camera",
+        fix: "keep the kind of light in text and the place in from",
+      });
   for (const k of scenes) {
     const own = shots.filter((s) => s.scene === k);
     if (
@@ -264,15 +287,6 @@ export function check(story) {
       );
   }
   for (const [n, p] of Object.entries(story.people ?? {})) {
-    const times = shots.filter((s) => s.views[n]?.visible).length;
-    if (times > 1 && !p.picture)
-      found.push({
-        level: "warning",
-        shot: "-",
-        rule: "picture",
-        text: `${n} is in ${times} shots without a picture`,
-        fix: "make one portrait first and set picture; words alone give a new face each time",
-      });
     if (!p.wears)
       found.push({
         level: "warning",

@@ -88,7 +88,7 @@ test("before changes hands between two shots", () => {
   });
   assert.deepEqual(s.shots[2].afterwards.lan.holds, {});
   assert.equal(s.shots[3].state.lan.holds.both, "a glass");
-  assert.ok(exam(s, s.shots[3]).some((q) => q.id === "holds-lan"));
+  assert.ok(exam(s, s.shots[3]).some((q) => q.id === "holds-lan-both"));
 });
 test("eyes follow a person who moves", () => {
   const s = read(

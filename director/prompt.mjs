@@ -1,5 +1,5 @@
 // Turns a solved shot into the words, the pictures and the exam for a generator.
-import { along, center, pointing, project, sub } from "./world.mjs";
+import { WALLS, along, center, pointing, project, sub } from "./world.mjs";
 
 const NAMES = {
   "extreme-close": "Extreme close-up",
@@ -108,6 +108,10 @@ export function describe(story, s, pictures) {
     );
   const guide = pictures.findIndex((q) => q.kind === "layout");
   const room = pictures.findIndex((q) => q.kind === "place");
+  const wall = s.room.walls?.[s.wall];
+  const others = WALLS.filter((k) => k !== s.wall && s.room.walls?.[k]).map(
+    (k) => s.room.walls[k],
+  );
   const before = pictures.findIndex((q) => q.kind === "before");
   const angle =
     { low: "low camera looking up", high: "high camera looking down" }[
@@ -121,7 +125,15 @@ export function describe(story, s, pictures) {
         `Picture ${guide + 1} is a grey layout sketch: keep its framing, the place and size of every body and where each head points. Do not copy its grey look, colours or lines.`,
       ...who,
       `Exactly ${people.length} ${people.length === 1 ? "person" : "people"} in the picture.`,
-      `Place: ${s.room.text}${room < 0 ? "" : ` (same room as picture ${room + 1})`}${s.raw.time ? ", " + s.raw.time : ""}.`,
+      `Acting, at the first moment of this action: ${s.action.replace(/\.?$/, ".")} Faces and hands show it clearly.`,
+      `Place: ${s.room.text}${s.raw.time ? ", " + s.raw.time : ""}.`,
+      wall &&
+        `Behind the people we see this side of the room: ${wall}.${room < 0 ? "" : ` Picture ${room + 1} shows this side.`}`,
+      !wall &&
+        room >= 0 &&
+        `Same room as picture ${room + 1}, seen from the angle of the layout.`,
+      others.length &&
+        `The other sides are behind the camera or off to the side; do not put them behind the people: ${others.join("; ")}.`,
       things.length &&
         `Behind and around, from left to right: ${list(things)}.`,
       lit && lit.text + ".",
@@ -214,9 +226,9 @@ export function exam(story, s) {
       want: "yes",
       weight: 2,
     });
-    for (const what of Object.values(s.state[n].holds))
+    for (const [h, what] of Object.entries(s.state[n].holds))
       q.push({
-        id: `holds-${n}`,
+        id: `holds-${n}-${h}`,
         ask: `What does ${label(n)} hold? Is it ${what}?`,
         answers: ["yes", "no", "cannot tell"],
         want: "yes",
@@ -246,6 +258,15 @@ export function exam(story, s) {
     near: 1,
     weight: 1,
   });
+  const walls = Object.entries(s.room.walls ?? {});
+  if (walls.length > 1 && s.room.walls[s.wall])
+    q.push({
+      id: "behind",
+      ask: "Which of these is behind the people?",
+      answers: [...walls.map(([, v]) => v), "cannot tell"].sort(),
+      want: s.room.walls[s.wall],
+      weight: 2,
+    });
   const lit = light(s);
   if (lit?.x)
     q.push({
@@ -301,7 +322,9 @@ export function repair(wrong) {
         if (w.id.startsWith("wears-"))
           return `the clothes of ${tag(w.id.slice(6))} must match the description`;
         if (w.id.startsWith("holds-"))
-          return `the object in the hand of ${tag(w.id.slice(6))} must be visible`;
+          return `the object in the hand of ${tag(w.id.split("-")[1])} must be visible`;
+        if (w.id === "behind")
+          return `the background must be this side of the room: ${w.want}`;
         if (w.id === "size") return `the framing must show ${w.want}`;
         if (w.id === "light") return `the light must come from the ${w.want}`;
         return "no writing in the picture";
@@ -309,4 +332,32 @@ export function repair(wrong) {
       .join("; ") +
     "."
   );
+}
+
+const STAND =
+  "Neutral studio light, natural skin, no film look. No writing, no logos.";
+/** Portraits and empty rooms that later requests refer to. */
+export function castList(story) {
+  const people = [
+    ...new Set(story.shots.flatMap((s) => visible(s).map(([n]) => n))),
+  ];
+  const walls = new Map();
+  for (const s of story.shots)
+    if (s.room.walls?.[s.wall]) walls.set(`${s.name}-${s.wall}`, s);
+  return [
+    ...people
+      .filter((n) => !story.people[n].picture)
+      .map((n) => ({
+        name: "person-" + n,
+        prompt: `Character sheet on a plain light grey background: the same person three times side by side. Left: head and shoulders, facing the camera. Middle: whole body from the front, standing relaxed. Right: whole body from behind. ${story.people[n].text}, wearing ${story.people[n].wears}. Calm face. ${STAND}`,
+      })),
+    ...[...walls].map(([key, s], i) => ({
+      name: "place-" + key,
+      place: s.name,
+      wall: s.wall,
+      room: s.room,
+      after: [...walls].slice(0, i).find(([, o]) => o.name === s.name)?.[0],
+      prompt: `Empty room without people: ${s.room.text}${s.raw.time ? ", " + s.raw.time : ""}. We look straight at this side of it: ${s.room.walls[s.wall]}. ${s.raw.light?.text ?? "Soft light"}. ${story.style ?? ""} No writing, no logos.`,
+    })),
+  ];
 }

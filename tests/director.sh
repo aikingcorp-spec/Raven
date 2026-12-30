@@ -33,6 +33,7 @@ JSON
 if director draw "$out/board" --media "$out/media.json" 2>"$out/error.txt"; then exit 1; fi
 grep -q 'give --budget' "$out/error.txt"
 director draw "$out/board" --media "$out/media.json" --dry | grep -q '"spent": 0'
+director cast "$out/board" --media "$out/media.json" --dry | grep -q person-lan
 # Money for four tries only: s1, s2 twice, s3.
 director draw "$out/board" --media "$out/media.json" --budget 0.45 | tee "$out/poor.json"
 grep -q '"spent": 0.44' "$out/poor.json"

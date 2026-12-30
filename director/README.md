@@ -5,6 +5,7 @@ A generator forgets everything between two requests. `director` keeps the film i
 ```sh
 director check story.json          # free
 director board story.json board    # free: layouts, floor plan, animatic, prompts
+director cast board --media media.json --budget 1   # character sheets and empty rooms
 director draw board --media media.json --budget 2
 director film board --media media.json --budget 12
 director cut board && raven render board/job.json film.mp4
@@ -14,12 +15,12 @@ Needs Node 24 and `raven` on `PATH`. The [skill](../skills/raven-director/SKILL.
 
 ## What is certain and what is not
 
-| Certain, because it is calculated                                             | Checked by a model that looks                      | Up to taste           |
-| ----------------------------------------------------------------------------- | -------------------------------------------------- | --------------------- |
-| side of the line between two people, left and right, eyelines, 30 degree rule | number of people, who is left, where a face points | story, timing, acting |
-| who holds what, clothes, positions carried from shot to shot                  | clothes, props, framing, side of the light         |                       |
-| a camera inside a wall or behind furniture, walking speed, time for a line    |                                                    |                       |
-| length of a clip, cuts inside a clip                                          |                                                    |                       |
+| Certain, because it is calculated                                             | Checked by a model that looks                                      | Up to taste           |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------ | --------------------- |
+| side of the line between two people, left and right, eyelines, 30 degree rule | number of people, who is left, where a face points, what is behind | story, timing, acting |
+| who holds what, clothes, positions carried from shot to shot                  | clothes, props, framing, side of the light                         |                       |
+| a camera inside a wall or behind furniture, walking speed, time for a line    |                                                                    |                       |
+| length of a clip, cuts inside a clip                                          |                                                                    |                       |
 
 The looking model gets closed questions and never the expected answers. The program compares. A wrong answer becomes one sentence for the next try. This lowers the error rate; it cannot make a generator obey.
 

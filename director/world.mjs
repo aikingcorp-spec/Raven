@@ -332,3 +332,42 @@ export function place(shot, scene, story, previous) {
   });
   return made.sort((a, b) => a.cost - b.cost)[0];
 }
+
+export const WALLS = ["north", "east", "south", "west"];
+/** The wall in the middle of a view: north is far (large y), east is right (large x). */
+export function wallBehind(cam, size = [8, 8]) {
+  const [w, d] = size;
+  const [x, y] = cam.at;
+  const [dx, dy] = cam.forward;
+  const hits = [
+    ["north", dy > 0 ? (d - y) / dy : Infinity],
+    ["east", dx > 0 ? (w - x) / dx : Infinity],
+    ["south", dy < 0 ? -y / dy : Infinity],
+    ["west", dx < 0 ? -x / dx : Infinity],
+  ].filter(([, t]) => t > 0);
+  return hits.sort((a, b) => a[1] - b[1])[0]?.[0];
+}
+/** A camera that shows one wall of the empty room. */
+export function facing(wall, size = [8, 8], aspect = 16 / 9) {
+  const [w, d] = size;
+  const mid = [w / 2, d / 2];
+  const [at, to] = {
+    north: [
+      [mid[0], 0.1],
+      [mid[0], d],
+    ],
+    south: [
+      [mid[0], d - 0.1],
+      [mid[0], 0],
+    ],
+    east: [
+      [0.1, mid[1]],
+      [w, mid[1]],
+    ],
+    west: [
+      [w - 0.1, mid[1]],
+      [0, mid[1]],
+    ],
+  }[wall];
+  return camera([...at, 1.5], [...to, 1.3], 24, aspect);
+}

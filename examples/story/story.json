@@ -36,6 +36,12 @@
           "size": [0.1, 1.2, 2.2],
           "text": "an open street door"
         }
+      },
+      "walls": {
+        "north": "green wooden shutters, half closed",
+        "east": "an open street door with evening light and parked motorbikes outside",
+        "south": "a yellow plaster wall with an old clock and a fan",
+        "west": "a dark wooden shelf full of glass jars"
       }
     }
   },
