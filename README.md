@@ -1,4 +1,4 @@
-# Raven
+# <picture><source media="(prefers-color-scheme: dark)" srcset="brand/logo-dark.svg"><img src="brand/logo-light.svg" alt="Raven" height="56"></picture>
 
 Raven makes finished videos from short text files. It runs on a small machine without a GPU and is built so that an AI assistant can use it.
 
