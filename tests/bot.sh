@@ -40,6 +40,13 @@ for _ in $(seq 80); do
 done
 bot 'cat work/film.log; echo "peak bytes:"; cat /sys/fs/cgroup/memory.peak; grep oom /sys/fs/cgroup/memory.events' |
   tee "$out/film.log"
+# The host has no FFmpeg; the release does.
+tar xzf "$release/raven-linux-$([ "$(uname -m)" = x86_64 ] && echo amd64 || echo arm64).tar.gz" -C "$out"
+FFMPEG=$out/raven/ffmpeg bash tests/reel.sh "$out/reel" clips
+rm -r "$out/raven"
+docker cp "$out/reel" bot:/home/rakazo/reel
+bot 'time film reel reel/host.json out.mp4 --max-mb 8 && raven probe out.mp4 && ls -l out.mp4' | tee "$out/reel.txt"
+docker cp bot:/home/rakazo/out.mp4 "$out/reel.mp4"
 bot 'cd work && raven probe film.mp4 && film fit film.mp4 small.mp4 --max-mb 4 && ls -l *.mp4' | tee "$out/files.txt"
 grep -q '"frames":840' "$out/files.txt"
 docker cp bot:/home/rakazo/work/film.mp4 "$out/"

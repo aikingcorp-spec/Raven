@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.1.0/mcp.schema.json",
+  "mcpServers": {
+    "heygen": {
+      "type": "streamable-http",
+      "url": "https://mcp.heygen.com/mcp/v1/"
+    },
+    "higgsfield": {
+      "type": "streamable-http",
+      "url": "https://mcp.higgsfield.ai/mcp"
+    },
+    "dreamina": {
+      "type": "streamable-http",
+      "url": "https://dreamina.capcut.com/mcp"
+    }
+  }
+}

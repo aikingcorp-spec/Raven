@@ -2,15 +2,19 @@
 
 Raven makes finished videos from short text files. It runs on a small machine without a GPU and is built so that an AI assistant can use it.
 
-|                               |                                                                                                                                       |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| **[film](film/README.md)**    | Product films from a script: 3D phone, chat close-ups, camera flights, matte transitions, motion blur, music and effects on the beat. |
-| **[raven](engine/README.md)** | Edits real footage from a JSON job, keeps finished parts, reviews drafts and finds cuts in existing videos.                           |
-| **[plugin](plugin.json)**     | Two skills that teach a bot both workflows and install the programs on its computer.                                                  |
+|                                        |                                                                                                                                           |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **[film](film/README.md)**             | Product films from a script: 3D phone, chat close-ups, camera flights, matte transitions, motion blur, music and effects on the beat.     |
+| **[reel](skills/raven-reel/SKILL.md)** | Talking-head clips to vertical reels: pauses out, word captions, hook, zooms, cutaways, points, music. Four templates.                    |
+| **[raven](engine/README.md)**          | Edits real footage from a JSON job, keeps finished parts, reviews drafts and finds cuts in existing videos.                               |
+| **[plugin](plugin.json)**              | Three skills that teach a bot these workflows and install the programs on its computer, and sign-in for three recommended video services. |
 
 ```sh
 # a film from the example script
 node film/film.mjs make examples/film/script.json moc.mp4
+
+# a reel from someone talking
+node film/film.mjs reel examples/reel/reel.json reel.mp4
 
 # an edit of your own clips
 raven render job.json out.mp4

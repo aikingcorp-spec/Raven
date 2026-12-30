@@ -1,0 +1,24 @@
+{
+  "template": "host",
+  "host": "Sarah_Jones.mp4",
+  "words": "sarah.srt",
+  "from": 7.58,
+  "to": 27.6,
+  "face": [0.713, 0.4],
+  "hook": "Thời tiết ngoài vũ trụ có thật!",
+  "broll": [
+    {
+      "src": "ISS_Airglow.mp4",
+      "in": 1,
+      "at": "affected by the Sun",
+      "to": "space weather"
+    },
+    {
+      "src": "ISS_Airglow.mp4",
+      "in": 15,
+      "at": "health of our astronauts",
+      "seconds": 2.5
+    }
+  ],
+  "end": { "text": "Theo dõi để xem tiếp", "note": "@moc.example" }
+}

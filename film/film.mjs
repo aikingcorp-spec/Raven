@@ -14,12 +14,15 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import puppeteer from "puppeteer-core";
 import { blocks, build, catalog } from "./kit/build.mjs";
+import { TEMPLATES, plan } from "./reel/reel.mjs";
 
 const HELP = `film: make a motion film from a short script or your own HTML scene
 
   film blocks [NAME]                    ready-made scenes and what each one needs
   film build script.json NEW_DIR        script to index.html and sound.wav
   film make script.json NEW.mp4         script to finished film in one step
+  film reel [reel.json NEW.mp4]         a talking clip to a vertical reel; alone lists templates.
+                                        --max-mb N keeps the file under N megabytes
   film study VIDEO NEW_DIR              cuts, rhythm, sound balance and picture sheets
   film still index.html OUT.png T...    full-resolution frames at the given seconds
   film check index.html                 text that overlaps, runs off screen or is too small
@@ -491,6 +494,33 @@ function fit(video, out) {
   }
 }
 
+function reel(file, out) {
+  if (!file) return TEMPLATES;
+  if (!out) throw Error("give the new video");
+  if (existsSync(out)) throw Error(out + " exists");
+  const raven = process.env.RAVEN ?? "raven";
+  const dir = mkdtempSync(join(dirname(resolve(out)), ".reel-"));
+  try {
+    const { job, ...made } = plan(file, dir, ff, raven);
+    const temp = join(dir, "reel.mp4");
+    const done = spawnSync(
+      raven,
+      [
+        "render",
+        job,
+        temp,
+        ...(maxMb ? ["--max-bytes", String(Math.floor(maxMb * 1e6))] : []),
+      ],
+      { encoding: "utf8" },
+    );
+    if (done.status !== 0) throw Error(done.stdout + done.stderr);
+    renameSync(temp, out);
+    return { ...made, output: out };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 function show(name) {
   if (name && !blocks[name]) throw Error("Unknown scene " + name);
   return catalog().filter((b) => !name || b.type === name);
@@ -498,6 +528,7 @@ function show(name) {
 
 const jobs = {
   blocks: () => show(input),
+  reel: () => reel(input, output),
   build: () => {
     if (existsSync(output)) throw Error(output + " exists");
     return build(input, output, ff);
@@ -512,8 +543,8 @@ const jobs = {
 };
 if (
   !jobs[command] ||
-  (command !== "blocks" && !input) ||
-  (!["check", "blocks"].includes(command) && !output)
+  (!["blocks", "reel"].includes(command) && !input) ||
+  (!["check", "blocks", "reel"].includes(command) && !output)
 ) {
   console.log(HELP);
   process.exitCode = command && command !== "--help" ? 2 : 0;
