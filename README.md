@@ -2,12 +2,13 @@
 
 Raven makes finished videos from short text files. It runs on a small machine without a GPU and is built so that an AI assistant can use it.
 
-|                                        |                                                                                                                                           |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| **[film](film/README.md)**             | Product films from a script: 3D phone, chat close-ups, camera flights, matte transitions, motion blur, music and effects on the beat.     |
-| **[reel](skills/raven-reel/SKILL.md)** | Talking-head clips to vertical reels: pauses out, word captions, hook, zooms, cutaways, points, music. Four templates.                    |
-| **[raven](engine/README.md)**          | Edits real footage from a JSON job, keeps finished parts, reviews drafts and finds cuts in existing videos.                               |
-| **[plugin](plugin.json)**              | Three skills that teach a bot these workflows and install the programs on its computer, and sign-in for three recommended video services. |
+|                                              |                                                                                                                                                          |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **[film](film/README.md)**                   | Product films from a script: 3D phone, chat close-ups, camera flights, matte transitions, motion blur, music and effects on the beat.                    |
+| **[direct](skills/raven-director/SKILL.md)** | Plans a film for the video tools you already have, writes each order, checks the clips and joins the kept takes. Raven calls no service and sees no key. |
+| **[reel](skills/raven-reel/SKILL.md)**       | Talking-head clips to vertical reels: pauses out, word captions, hook, zooms, cutaways, points, music. Four templates.                                   |
+| **[raven](engine/README.md)**                | Edits real footage from a JSON job, keeps finished parts, reviews drafts and finds cuts in existing videos.                                              |
+| **[plugin](plugin.json)**                    | Four skills that teach a bot these workflows and install the programs on its computer, and sign-in for three recommended video services.                 |
 
 ```sh
 # a film from the example script
@@ -15,6 +16,11 @@ node film/film.mjs make examples/film/script.json moc.mp4
 
 # a reel from someone talking
 node film/film.mjs reel examples/reel/reel.json reel.mp4
+
+# a film from any video tools: starter, orders, then the kept takes
+node film/film.mjs recipes product-ad movie.json
+node film/film.mjs direct movie.json
+node film/film.mjs cut movie.json film.mp4
 
 # an edit of your own clips
 raven render job.json out.mp4

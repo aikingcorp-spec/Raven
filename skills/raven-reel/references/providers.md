@@ -1,6 +1,6 @@
-# Recommended services
+# Services for a reel
 
-Three are enough. The plugin already lists their official MCP servers, so the user only signs in; the plan and credits are the user's own. Use the tools the server offers and read their descriptions, because names and models change. Say what a call will cost, or that you cannot tell, before the first paid one.
+Use what the user already has: any video tool works, and the plan and credits are theirs. If they have none, these three have official MCP servers that the plugin already lists, so the user only signs in. Each of them does far more than the job named here; for whole films, several shots or other tools use the skill raven-director. Read the tool descriptions, because names and models change. Say what a call will cost, or that you cannot tell, before the first paid one.
 
 | Need                                             | First choice          | Why                                                                               |
 | ------------------------------------------------ | --------------------- | --------------------------------------------------------------------------------- |
@@ -25,7 +25,7 @@ Do not use three when one is enough. Most reels need one presenter clip and two 
 ## Dreamina
 
 - MCP, or the official CLI `dreamina-canvas`. Which models are open depends on the account and country, so check before you promise one.
-- Good for cutaways: one subject, one movement, 4 to 5 seconds, no text in the picture.
+- For a cutaway ask for one subject and one movement, without lettering. Seedance also makes long clips with several shots, sound and many references; raven-director uses those.
 - Several cutaways of the same place or person: make one careful wide still first and give it as the reference for every clip.
 
 ## Files

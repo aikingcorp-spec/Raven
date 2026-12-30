@@ -65,4 +65,4 @@ sed 's/trả lời/trả tiền/' "$out/host.json" >"$out/bad.json"
 if film reel "$out/bad.json" "$out/bad.mp4" 2>"$out/error.txt"; then exit 1; fi
 grep -q 'broll\[0\].at: nobody says "trả tiền"' "$out/error.txt"
 test ! -e "$out/bad.mp4"
-if compgen -G "$out/.reel-*" >/dev/null; then exit 1; fi
+if compgen -G "$out/.edit-*" >/dev/null; then exit 1; fi

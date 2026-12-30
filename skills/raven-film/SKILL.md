@@ -12,8 +12,8 @@ You write words and choose scenes. `film` handles camera, light, type, transitio
 Run `film blocks`. If the command is missing, install it (Linux, about 200 MB, no root). Tell the user the first film takes a few minutes longer. If it fails, tell the user what it printed.
 
 ```sh
-curl -fsSLo raven-install.sh https://github.com/tonynak04-source/Raven/releases/download/v0.2.0/install.sh &&
-  echo "965bda7bf69c7985c4b1c63a462fefa41a0b0222b7762acef6fa248d0e8fb88c  raven-install.sh" | sha256sum -c - &&
+curl -fsSLo raven-install.sh https://github.com/tonynak04-source/Raven/releases/download/v0.3.0/install.sh &&
+  echo "1c41b1e555efb69b08abb282ff7d88390764e48876eea8939a4752ee8ba9a021  raven-install.sh" | sha256sum -c - &&
   bash raven-install.sh film
 ```
 
