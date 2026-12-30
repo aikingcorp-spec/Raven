@@ -147,10 +147,10 @@ const STYLES = {
     grow: 1,
     now: () => "#ffffff",
     idle: "#ffffff",
-    dim: 0.5,
+    dim: 0.66,
     shadow: 0.75,
   },
-  ink: { face: "serif", grow: 0.86, now: (a) => a, idle: "#1d1a16", dim: 0.32 },
+  ink: { face: "serif", grow: 0.86, now: (a) => a, idle: "#1d1a16", dim: 0.42 },
   label: {
     face: "bold",
     grow: 0.82,
@@ -163,7 +163,7 @@ const STYLES = {
     grow: 0.92,
     now: () => "#ffffff",
     idle: "#ffffff",
-    dim: 0.42,
+    dim: 0.62,
     glow: true,
   },
   card: {

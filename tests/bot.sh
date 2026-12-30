@@ -50,9 +50,9 @@ docker cp bot:/home/rakazo/out.mp4 "$out/reel.mp4"
 # A look on a real speaker, the heaviest thing a reel can ask for.
 bash examples/reel/prepare.sh
 docker cp examples/reel bot:/home/rakazo/looks
-bot 'cd looks && time film reel look.json out.mp4 --max-mb 9 && raven probe out.mp4 && ls -l out.mp4; echo "peak bytes:"; cat /sys/fs/cgroup/memory.peak; cat /sys/fs/cgroup/memory.events' | tee "$out/look.txt"
+bot 'time film reel looks/look.json look.mp4 --max-mb 9 && raven probe look.mp4 && ls -l look.mp4 && echo "peak bytes:" && cat /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.events' | tee "$out/look.txt"
 grep -q 'oom_kill 0' "$out/look.txt"
-docker cp bot:/home/rakazo/looks/out.mp4 "$out/look.mp4"
+docker cp bot:/home/rakazo/look.mp4 "$out/look.mp4"
 # Vietnamese speech to words. A Google FLEURS sentence, CC BY 4.0.
 docker cp tests/speech-vi.m4a bot:/home/rakazo/speech.m4a
 bot 'time film words speech.m4a words.json' | tee "$out/words.txt"

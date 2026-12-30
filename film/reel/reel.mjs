@@ -460,7 +460,12 @@ export async function plan(file, dir, ff, raven) {
   if (style !== "none")
     groups.forEach((g, i) => {
       const next = groups[i + 1]?.[0].f0 ?? total;
-      const stop = Math.min(next, g.at(-1).f1 + Math.round(fps * 0.35));
+      // In a look the closing card takes the place of the captions, never the face.
+      const stop = Math.min(
+        next,
+        g.at(-1).f1 + Math.round(fps * 0.35),
+        look ? total - outro : total,
+      );
       const y =
         under && broll.some((b) => g[0].f0 >= b.f0 && g[0].f0 < b.f1)
           ? 0.5
@@ -476,7 +481,7 @@ export async function plan(file, dir, ff, raven) {
           ),
           wide,
           k ? w.f0 : g[0].f0,
-          k + 1 < g.length ? g[k + 1].f0 : stop,
+          Math.min(stop, g[k + 1]?.f0 ?? stop),
           y,
         ),
       );
@@ -564,7 +569,7 @@ export async function plan(file, dir, ff, raven) {
       w,
       total - outro,
       total,
-      r.template === "split" ? 0.25 : look ? 0.69 : 0.57,
+      r.template === "split" ? 0.25 : look ? look.at : 0.57,
       { enter: "rise" },
     );
     cues.push(["ding", (total - outro) / fps, 1]);
