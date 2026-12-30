@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Makes reels from a synthetic speaker: bash tests/reel.sh NEW_DIR [clips]
+# With "clips" it only writes the test material. Needs ffmpeg, and raven for the rest.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir "$1"
+out=$(realpath "$1")
+# "Speech" is a tone for 1.6 s, then 0.9 s of silence, five times.
+if command -v ffmpeg >/dev/null; then make=ffmpeg; else make=${FFMPEG:?}; fi
+"$make" -v error -f lavfi -i testsrc2=s=1280x720:r=30000/1001:d=12.5 \
+  -f lavfi -i "sine=f=220:r=48000:d=12.5,volume='if(lt(mod(t,2.5),1.6),1,0)':eval=frame" \
+  -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac "$out/talk.mp4"
+"$make" -v error -f lavfi -i mandelbrot=s=640x360:r=24 -t 5 -c:v libx264 -preset ultrafast -pix_fmt yuv420p "$out/broll.mp4"
+cat >"$out/talk.srt" <<'SRT'
+1
+00:00:00,000 --> 00:00:01,600
+Quán nhỏ cần ba điều.
+
+2
+00:00:02,500 --> 00:00:04,100
+Một là giá rõ ràng.
+
+3
+00:00:05,000 --> 00:00:06,600
+Hai là trả lời nhanh.
+
+4
+00:00:07,500 --> 00:00:09,100
+Ba là nhớ khách quen.
+
+5
+00:00:10,000 --> 00:00:11,600
+Bạn thử hôm nay nhé!
+SRT
+cat >"$out/host.json" <<'JSON'
+{ "template": "host", "host": "talk.mp4", "words": "talk.srt", "hook": "Ba điều giữ khách",
+  "broll": [{ "src": "broll.mp4", "at": "trả lời", "to": "nhanh" }], "end": { "text": "Lưu lại nhé", "note": "@moc.example" } }
+JSON
+[ "${2:-}" != clips ] || exit 0
+film() { node film/film.mjs "$@"; }
+film reel | grep -q '"split"'
+film reel "$out/host.json" "$out/host.mp4" | tee "$out/host.txt"
+# Four pauses of 0.9 s shrink to a breath of 0.2 s.
+node -e '
+const { seconds, removed_seconds: r } = JSON.parse(require("fs").readFileSync(process.argv[1]));
+if (Math.abs(seconds - 9) > 0.4 || r < 3) throw Error("pauses are still there: " + seconds);' "$out/host.txt"
+raven probe "$out/host.mp4" | grep -q '"size":\[1080,1920\]'
+
+sed 's/"host"/"split"/; s/"template": "split"/"template": "split", "captions": "pop"/' "$out/host.json" |
+  sed 's/"split": "talk.mp4"/"host": "talk.mp4"/' >"$out/split.json"
+film reel "$out/split.json" "$out/split.mp4"
+cat >"$out/list.json" <<'JSON'
+{ "template": "list", "host": "talk.mp4", "words": "talk.srt", "captions": "clean", "music": false, "pauses": false,
+  "points": [{ "text": "Giá rõ ràng", "at": "giá" }, { "text": "Trả lời nhanh", "at": "trả lời" }, { "text": "Nhớ khách quen", "at": "nhớ" }] }
+JSON
+film reel "$out/list.json" "$out/list.mp4" | grep -q '"seconds": 11'
+cat >"$out/voice.json" <<'JSON'
+{ "template": "voice", "voice": "talk.mp4", "words": "talk.srt", "from": 2.4, "to": 7, "broll": [{ "src": "broll.mp4" }, { "src": "broll.mp4", "in": 2 }] }
+JSON
+film reel "$out/voice.json" "$out/voice.mp4" --max-mb 2
+test "$(stat -c %s "$out/voice.mp4")" -le 2000000
+
+# Mistakes name themselves.
+sed 's/trả lời/trả tiền/' "$out/host.json" >"$out/bad.json"
+if film reel "$out/bad.json" "$out/bad.mp4" 2>"$out/error.txt"; then exit 1; fi
+grep -q 'broll\[0\].at: nobody says "trả tiền"' "$out/error.txt"
+test ! -e "$out/bad.mp4"
+if compgen -G "$out/.reel-*" >/dev/null; then exit 1; fi

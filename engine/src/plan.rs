@@ -467,7 +467,8 @@ impl Planner<'_> {
             let passed = start as i64 - layer.start as i64;
             // Frames this segment never shows are not drawn.
             // The picture runs on past the end: FFmpeg drops an overlay on its last frame,
-            // so `enable` decides when it leaves.
+            // so `enable` decides when it leaves. It also decides when it comes: a source with odd
+            // frame times would let it in one frame early.
             let (skip, stop) = (passed.max(0) as u32, frames.min(end - layer.start) + 2);
             let until = layer.end - start.min(layer.end);
             let wait = (-passed).max(0);
@@ -506,7 +507,7 @@ impl Planner<'_> {
                 s
             };
             graph.push(format!(
-                "[v{top}][l{top}]overlay=x='{}':y='{}':enable='lt(n,{until})'[v{}]",
+                "[v{top}][l{top}]overlay=x='{}':y='{}':enable='gte(n,{wait})*lt(n,{until})'[v{}]",
                 axis(layer.x, ix, ox, "-"),
                 axis(layer.y, iy, oy, "+"),
                 top + 1

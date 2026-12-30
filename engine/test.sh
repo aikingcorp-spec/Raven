@@ -96,6 +96,15 @@ fails 4 "$raven" render one.json x.mp4 --memory 10 --cache empty
 fails 4 "$raven" render one.json x.mp4 --max-bytes 9K
 [[ ! -e x.mp4 ]]
 
+# A layer comes on its own frame, also over a source with odd frame times.
+ff -f lavfi -i color=black:s=64x64:r=30000/1001:d=9 -c:v libx264 -preset ultrafast odd.mp4
+echo '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><rect width="9" height="9" fill="#fff"/></svg>' >white.svg
+echo '{"version":1,"size":[64,64],"fps":30,"shots":[{"src":"odd.mp4","in":0.3,"duration":7}],"layers":[{"image":"white.svg","at":6.3,"duration":0.2,"size":1,"enter":"none","exit":"none"}]}' >odd.json
+"$raven" render odd.json odd-out.mp4
+# One byte a frame: bright from frame 189 to 194 and nowhere else.
+ff -i odd-out.mp4 -vf scale=1:1,format=gray -f rawvideo odd.raw
+[[ $(od -An -v -tu1 -w1 odd.raw | awk '$1 > 128 { print NR - 1 }' | xargs) == "189 190 191 192 193 194" ]]
+
 # Stopping kills encoders and leaves nothing behind.
 ff -f lavfi -i testsrc2=s=1920x1080:r=60:d=20 -c:v libx264 -preset ultrafast big.mp4
 echo '{"version":1,"size":[1920,1080],"fps":60,"shots":[{"src":"big.mp4","duration":19,"look":"film"}]}' >big.json
