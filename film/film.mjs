@@ -14,6 +14,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import puppeteer from "puppeteer-core";
 import { blocks, build, catalog } from "./kit/build.mjs";
+import { assemble, direct, keep, recipe, take } from "./direct/direct.mjs";
 import { TEMPLATES, plan } from "./reel/reel.mjs";
 
 const HELP = `film: make a motion film from a short script or your own HTML scene
@@ -23,6 +24,11 @@ const HELP = `film: make a motion film from a short script or your own HTML scen
   film make script.json NEW.mp4         script to finished film in one step
   film reel [reel.json NEW.mp4]         a talking clip to a vertical reel; alone lists templates.
                                         --max-mb N keeps the file under N megabytes
+  film recipes [NAME [NEW.json]]        kinds of video; with a file it writes a starter movie
+  film direct movie.json                what to order from which of your tools, shot by shot
+  film take movie.json UNIT CLIP        file and check a clip. --cost N notes what it cost
+  film keep movie.json UNIT N           use take N. --in S starts later; --no "why" rejects it
+  film cut movie.json NEW.mp4           join the kept takes. --draft shows cards for the rest
   film study VIDEO NEW_DIR              cuts, rhythm, sound balance and picture sheets
   film still index.html OUT.png T...    full-resolution frames at the given seconds
   film check index.html                 text that overlaps, runs off screen or is too small
@@ -44,6 +50,19 @@ function option(name, fallback) {
   console.error(name + " needs a number above 0");
   process.exit(2);
 }
+function words(name) {
+  const at = args.indexOf(name);
+  if (at < 0) return undefined;
+  const [, value] = args.splice(at, 2);
+  if (value?.trim()) return value;
+  console.error(name + " needs a reason");
+  process.exit(2);
+}
+const draftAt = args.indexOf("--draft");
+const isDraft = draftAt >= 0 && args.splice(draftAt, 1).length > 0;
+const cost = option("--cost");
+const from = option("--in");
+const why = words("--no");
 const cols = option("--cols", 3);
 const maxMb = option("--max-mb");
 const [command, input, output, ...rest] = args;
@@ -128,6 +147,23 @@ function picture(video) {
   return { still_seconds: spans(still, 1.5), dark_seconds: spans(dark, 2) };
 }
 
+/** Seconds where the picture changes at once. */
+function changes(video) {
+  const log = ff(
+    "-i",
+    video,
+    "-an",
+    "-vf",
+    "select='gt(scene,0.12)',metadata=print:file=-",
+    "-f",
+    "null",
+    "-",
+  ).toString();
+  const all = [...log.matchAll(/pts_time:([\d.]+)/g)].map((m) => +m[1]);
+  // Neighbouring frames of one fast move count as one event.
+  return all.filter((t, i) => !i || t - all[i - 1] > 0.25);
+}
+
 function study(video, dir) {
   mkdirSync(dir);
   // Reduced FFmpeg builds cannot draw text; the report still lists the times.
@@ -143,23 +179,7 @@ function study(video, dir) {
     "passthrough",
     join(dir, "overview-%d.png"),
   );
-  const log = ff(
-    "-i",
-    video,
-    "-an",
-    "-vf",
-    "select='gt(scene,0.12)',metadata=print:file=-",
-    "-f",
-    "null",
-    "-",
-  ).toString();
-  const changes = [
-    ...log.matchAll(/pts_time:([\d.]+)[\s\S]*?scene_score=([\d.]+)/g),
-  ].map((m) => [+m[1], +m[2]]);
-  // Neighbouring frames of one fast move count as one event.
-  const cuts = changes
-    .filter(([t], i) => !i || t - changes[i - 1][0] > 0.25)
-    .map(([t]) => t);
+  const cuts = changes(video);
   cuts.slice(0, 12).forEach((t, i) => {
     ff(
       "-ss",
@@ -494,31 +514,42 @@ function fit(video, out) {
   }
 }
 
-function reel(file, out) {
-  if (!file) return TEMPLATES;
+const probed = new Map();
+function probe(file) {
+  if (!probed.has(file)) {
+    const done = spawnSync(process.env.RAVEN ?? "raven", ["probe", file], {
+      encoding: "utf8",
+    });
+    if (done.status !== 0) throw Error("cannot read " + file);
+    probed.set(file, JSON.parse(done.stdout));
+  }
+  return probed.get(file);
+}
+
+/** Renders the raven job that `write` puts in a scratch folder. */
+function edit(out, write, ...more) {
   if (!out) throw Error("give the new video");
   if (existsSync(out)) throw Error(out + " exists");
   const raven = process.env.RAVEN ?? "raven";
-  const dir = mkdtempSync(join(dirname(resolve(out)), ".reel-"));
+  const dir = mkdtempSync(join(dirname(resolve(out)), ".edit-"));
   try {
-    const { job, ...made } = plan(file, dir, ff, raven);
-    const temp = join(dir, "reel.mp4");
-    const done = spawnSync(
-      raven,
-      [
-        "render",
-        job,
-        temp,
-        ...(maxMb ? ["--max-bytes", String(Math.floor(maxMb * 1e6))] : []),
-      ],
-      { encoding: "utf8" },
-    );
+    const { job, ...made } = write(dir, raven);
+    const temp = join(dir, "out.mp4");
+    if (maxMb) more.push("--max-bytes", String(Math.floor(maxMb * 1e6)));
+    const done = spawnSync(raven, ["render", job, temp, ...more], {
+      encoding: "utf8",
+    });
     if (done.status !== 0) throw Error(done.stdout + done.stderr);
     renameSync(temp, out);
     return { ...made, output: out };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+}
+
+function reel(file, out) {
+  if (!file) return TEMPLATES;
+  return edit(out, (dir, raven) => plan(file, dir, ff, raven));
 }
 
 function show(name) {
@@ -529,6 +560,21 @@ function show(name) {
 const jobs = {
   blocks: () => show(input),
   reel: () => reel(input, output),
+  recipes: () => recipe(input, output),
+  direct: () => direct(input, probe),
+  take: () => {
+    if (!rest[0]) throw Error("give the clip");
+    const still = (v) => picture(v).still_seconds;
+    const tools = { probe, ff, cost, still, cuts: changes };
+    return take(input, output, rest[0], tools);
+  },
+  keep: () => keep(input, output, rest[0], { probe, ff, from, why }),
+  cut: () =>
+    edit(
+      output,
+      (dir) => assemble(input, dir, { probe, draft: isDraft }),
+      ...(isDraft ? ["--preview"] : []),
+    ),
   build: () => {
     if (existsSync(output)) throw Error(output + " exists");
     return build(input, output, ff);
@@ -543,8 +589,9 @@ const jobs = {
 };
 if (
   !jobs[command] ||
-  (!["blocks", "reel"].includes(command) && !input) ||
-  (!["check", "blocks", "reel"].includes(command) && !output)
+  (!["blocks", "reel", "recipes"].includes(command) && !input) ||
+  (!["check", "blocks", "reel", "recipes", "direct"].includes(command) &&
+    !output)
 ) {
   console.log(HELP);
   process.exitCode = command && command !== "--help" ? 2 : 0;

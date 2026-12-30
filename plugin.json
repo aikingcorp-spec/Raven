@@ -1,14 +1,15 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
   "name": "raven-video",
-  "version": "0.2.0",
-  "description": "Turn talking-head clips into vertical reels with word captions, make product films from a short script and edit video on the bot's own computer: cuts, titles, captions, transitions, music and sound.",
+  "version": "0.3.0",
+  "description": "Makes the bot a video director: it plans a film shot by shot for the video tools the user already has, checks every clip and edits the result. Also makes vertical reels with word captions, product films from a short script and cuts of real footage, on the bot's own computer.",
   "repository": "https://github.com/tonynak04-source/Raven",
   "license": "Apache-2.0",
   "keywords": ["video", "editing", "captions", "ads", "reels"],
   "extensions": {
     "vnbot": {
       "examples": [
+        "Lên kịch bản và làm quảng cáo 20 giây bằng công cụ AI của mình",
         "Làm video 30 giây giới thiệu quán cà phê của mình",
         "Biến clip mình nói thành reels có phụ đề chạy chữ",
         "Cắt video này còn 20 giây và thêm nhạc nền"

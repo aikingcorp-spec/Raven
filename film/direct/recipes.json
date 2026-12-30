@@ -1,0 +1,329 @@
+{
+  "expert": {
+    "about": "One person shares what they know. Instagram Reels, TikTok, Shorts.",
+    "size": [1080, 1920],
+    "seconds": [20, 45],
+    "first": "The most useful or most surprising sentence, said to the camera, with its proof already in the picture.",
+    "beats": [
+      {
+        "id": "hook",
+        "seconds": 3,
+        "job": "Say what the viewer gains or loses. No greeting.",
+        "ways": ["avatar", "footage"]
+      },
+      {
+        "id": "why",
+        "seconds": 5,
+        "job": "The mistake most people make, shown on a real thing.",
+        "ways": ["footage", "refs"]
+      },
+      {
+        "id": "points",
+        "seconds": 15,
+        "job": "Two or three steps. Each step has its own picture.",
+        "ways": ["avatar", "graphics", "screen"]
+      },
+      {
+        "id": "proof",
+        "seconds": 5,
+        "job": "One true example or number, with its source.",
+        "ways": ["screen", "footage", "graphics"]
+      },
+      {
+        "id": "ask",
+        "seconds": 3,
+        "job": "One small next step.",
+        "ways": ["avatar"]
+      }
+    ],
+    "rules": [
+      "One claim a video. Cut every sentence that the viewer would not miss.",
+      "Never invent credentials, results or numbers."
+    ],
+    "finish": "Make the whole speech as one take. Give that clip, its words and the other clips to `film reel`, which cuts pauses, writes captions and places pictures on the words."
+  },
+  "graphic-story": {
+    "about": "A story or an explanation told with drawings, type and charts. No camera needed.",
+    "size": [1080, 1920],
+    "seconds": [25, 60],
+    "first": "The strangest true fact of the story as one large picture that already moves.",
+    "beats": [
+      {
+        "id": "hook",
+        "seconds": 3,
+        "job": "The outcome or the riddle, before any context.",
+        "ways": ["graphics"]
+      },
+      {
+        "id": "before",
+        "seconds": 7,
+        "job": "Who wanted what. One person, one place.",
+        "ways": ["graphics", "refs"]
+      },
+      {
+        "id": "turn",
+        "seconds": 8,
+        "job": "What went wrong or changed. The picture changes scale or direction here.",
+        "ways": ["graphics", "refs"]
+      },
+      {
+        "id": "meaning",
+        "seconds": 8,
+        "job": "The mechanism as one diagram that builds itself.",
+        "ways": ["graphics"]
+      },
+      {
+        "id": "end",
+        "seconds": 4,
+        "job": "Back to the first picture; it means something else now.",
+        "ways": ["graphics"]
+      }
+    ],
+    "rules": [
+      "One visual idea carries the film: a line, a colour or an object that returns.",
+      "Drawn scenes hold exact words and numbers. Generated scenes do not."
+    ],
+    "finish": "cut"
+  },
+  "motion-graphics": {
+    "about": "Type, shapes and interface in motion, timed to music. Brand films, announcements.",
+    "size": [1920, 1080],
+    "seconds": [15, 40],
+    "first": "The strongest move of the film. No logo.",
+    "beats": [
+      {
+        "id": "hook",
+        "seconds": 3,
+        "job": "One object fills half the frame, with one readable line.",
+        "ways": ["graphics"]
+      },
+      {
+        "id": "answer",
+        "seconds": 5,
+        "job": "What it is, in at most six words.",
+        "ways": ["graphics"]
+      },
+      {
+        "id": "proof",
+        "seconds": 10,
+        "job": "Three short proofs in the same rhythm.",
+        "ways": ["graphics", "screen"]
+      },
+      {
+        "id": "twist",
+        "seconds": 5,
+        "job": "Break the pattern: silence, a reversal, the opposite choice.",
+        "ways": ["graphics"]
+      },
+      {
+        "id": "end",
+        "seconds": 4,
+        "job": "Mark, one promise, one address.",
+        "ways": ["graphics"]
+      }
+    ],
+    "rules": [
+      "A cut or a landing falls on the beat. Leave each shot while it still moves.",
+      "One accent colour a frame."
+    ],
+    "finish": "cut"
+  },
+  "3d": {
+    "about": "A product or an idea as a three-dimensional object.",
+    "size": [1920, 1080],
+    "seconds": [12, 30],
+    "first": "A close detail in hard light that makes people ask what it is.",
+    "beats": [
+      {
+        "id": "detail",
+        "seconds": 4,
+        "job": "Texture and edge, very close, slow move.",
+        "ways": ["refs", "graphics"]
+      },
+      {
+        "id": "form",
+        "seconds": 6,
+        "job": "One camera move reveals the whole object.",
+        "ways": ["refs", "graphics"]
+      },
+      {
+        "id": "use",
+        "seconds": 8,
+        "job": "It opens, turns or works. One action.",
+        "ways": ["refs", "graphics"]
+      },
+      {
+        "id": "end",
+        "seconds": 4,
+        "job": "Still object, name, one line.",
+        "ways": ["refs", "graphics"]
+      }
+    ],
+    "rules": [
+      "Give front, side and back pictures of the real product as separate files.",
+      "Set the camera with `block`; describe material and light in words."
+    ],
+    "finish": "cut"
+  },
+  "launch": {
+    "about": "A new product or feature. The result comes first.",
+    "size": [1920, 1080],
+    "seconds": [25, 60],
+    "first": "The finished result of one real job, already moving.",
+    "beats": [
+      {
+        "id": "result",
+        "seconds": 4,
+        "job": "What the viewer gets, at full size.",
+        "ways": ["screen", "graphics"]
+      },
+      {
+        "id": "pain",
+        "seconds": 5,
+        "job": "How it was done before, on one real thing.",
+        "ways": ["screen", "footage", "refs"]
+      },
+      {
+        "id": "run",
+        "seconds": 12,
+        "job": "One task from start to finish in the real product.",
+        "ways": ["screen"]
+      },
+      {
+        "id": "proof",
+        "seconds": 6,
+        "job": "One number or change that the recording shows.",
+        "ways": ["screen", "graphics"]
+      },
+      {
+        "id": "end",
+        "seconds": 4,
+        "job": "Name, one promise, address.",
+        "ways": ["graphics"]
+      }
+    ],
+    "rules": [
+      "Record the real interface. A model invents buttons.",
+      "Use demo data, never a customer's."
+    ],
+    "finish": "cut"
+  },
+  "scripted-ai": {
+    "about": "A short film from a script: the same people and places over several shots.",
+    "size": [1920, 1080],
+    "seconds": [20, 90],
+    "first": "Someone in the middle of an action that raises a question.",
+    "beats": [
+      {
+        "id": "question",
+        "seconds": 5,
+        "job": "An action we do not understand yet.",
+        "ways": ["refs"]
+      },
+      {
+        "id": "want",
+        "seconds": 7,
+        "job": "What the person wants, seen in what they do.",
+        "ways": ["refs"]
+      },
+      {
+        "id": "against",
+        "seconds": 8,
+        "job": "Something stops them.",
+        "ways": ["refs"]
+      },
+      {
+        "id": "choice",
+        "seconds": 6,
+        "job": "They choose. The face carries it.",
+        "ways": ["refs"]
+      },
+      {
+        "id": "after",
+        "seconds": 4,
+        "job": "One picture that shows what changed.",
+        "ways": ["refs"]
+      }
+    ],
+    "rules": [
+      "Make one careful wide still of each place with the people in it first, and use it as `place` in every shot there.",
+      "Give shots in one place and time the same `scene`, so that they are made together.",
+      "Each shot has one action with a visible end."
+    ],
+    "finish": "cut"
+  },
+  "product-ad": {
+    "about": "A commercial for a real product, such as food, fashion or a shop.",
+    "size": [1920, 1080],
+    "seconds": [15, 30],
+    "first": "The product at its most wanted moment: poured, opened, worn, bitten.",
+    "beats": [
+      {
+        "id": "desire",
+        "seconds": 3,
+        "job": "The product moment, close.",
+        "ways": ["refs", "footage"]
+      },
+      {
+        "id": "life",
+        "seconds": 7,
+        "job": "One person and the need it meets.",
+        "ways": ["refs"]
+      },
+      {
+        "id": "use",
+        "seconds": 7,
+        "job": "The product in use; the label is readable and true.",
+        "ways": ["refs", "footage"]
+      },
+      {
+        "id": "end",
+        "seconds": 4,
+        "job": "Product, name, price or address, set by Raven.",
+        "ways": ["graphics", "refs"]
+      }
+    ],
+    "rules": [
+      "Real pictures of the product are references in every shot that shows it.",
+      "Prices, names and claims are lettering, never generated."
+    ],
+    "finish": "cut"
+  },
+  "ugc": {
+    "about": "A person shows a product to their phone: review, unboxing, try-on.",
+    "size": [1080, 1920],
+    "seconds": [12, 30],
+    "first": "The product is in the hand and something has already happened.",
+    "beats": [
+      {
+        "id": "hook",
+        "seconds": 3,
+        "job": "A result or a complaint, said to the lens.",
+        "ways": ["avatar", "refs"]
+      },
+      {
+        "id": "show",
+        "seconds": 8,
+        "job": "Hands use the product.",
+        "ways": ["refs", "footage"]
+      },
+      {
+        "id": "opinion",
+        "seconds": 6,
+        "job": "One honest detail, good or bad.",
+        "ways": ["avatar", "refs"]
+      },
+      {
+        "id": "ask",
+        "seconds": 3,
+        "job": "Where to get it.",
+        "ways": ["avatar", "refs"]
+      }
+    ],
+    "rules": [
+      "A generated person is an actor. Never present one as a customer.",
+      "Handheld, one lens, daylight; no studio polish."
+    ],
+    "finish": "cut"
+  }
+}
