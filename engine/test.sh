@@ -105,6 +105,12 @@ echo '{"version":1,"size":[64,64],"fps":30,"shots":[{"src":"odd.mp4","in":0.3,"d
 ff -i odd-out.mp4 -vf scale=1:1,format=gray -f rawvideo odd.raw
 [[ $(od -An -v -tu1 -w1 odd.raw | awk '$1 > 128 { print NR - 1 }' | xargs) == "85 86 87 88 89 90" ]]
 
+# Several sounds one after another must always finish.
+for i in $(seq 20); do
+  printf '{"version":1,"size":[64,64],"fps":30,"shots":[{"color":"#000000","duration":21}],"audio":[{"src":"a.mp4","duration":10},{"src":"a.mp4","in":0.%02d,"at":10,"duration":5},{"src":"a.mp4","at":15,"duration":3},{"src":"a.mp4","at":18,"duration":3}]}' "$i" >sounds.json
+  timeout -k 2 30 "$raven" render sounds.json "sounds-$i.mp4" >out.txt 2>&1 || { echo "sounds stuck at $i"; exit 1; }
+done
+
 # Stopping kills encoders and leaves nothing behind.
 ff -f lavfi -i testsrc2=s=1920x1080:r=60:d=20 -c:v libx264 -preset ultrafast big.mp4
 echo '{"version":1,"size":[1920,1080],"fps":60,"shots":[{"src":"big.mp4","duration":19,"look":"film"}]}' >big.json

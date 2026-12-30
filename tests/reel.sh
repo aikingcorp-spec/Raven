@@ -79,6 +79,15 @@ sed 's/"template": "host"/"template": "host", "look": "poster"/' "$out/host.json
 if film reel "$out/nobody.json" "$out/nobody.mp4" 2>"$out/error.txt"; then exit 1; fi
 grep -q 'needs a person' "$out/error.txt"
 
+# The clock comes from the voice, the spelling from the text.
+node --input-type=module -e '
+import { align } from "./film/reel/words.mjs";
+const heard = "a an gọi ba mươi khách nhé".split(" ").map((word, i) => ({ word, start: i, end: i + 0.8 }));
+const { words, same } = align(heard, "An gọi 30 khách quen, nhé!");
+const got = words.map((w) => w.word + "@" + w.start.toFixed(1)).join(" ");
+if (!/^An@1.0 gọi@2.0 30@[34].0 khách@5.0 quen,@5.[0-9] nhé!@6.0$/.test(got)) throw Error(got);
+if (same < 0.6 || words.some((w, i) => i && w.start < words[i - 1].start)) throw Error(got + " " + same);'
+
 # Mistakes name themselves.
 sed 's/trả lời/trả tiền/' "$out/host.json" >"$out/bad.json"
 if film reel "$out/bad.json" "$out/bad.mp4" 2>"$out/error.txt"; then exit 1; fi

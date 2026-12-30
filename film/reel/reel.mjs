@@ -98,6 +98,8 @@ export async function plan(file, dir, ff, raven) {
     "-i",
     talk,
     "-vn",
+    "-af",
+    "aresample=async=1:first_pts=0",
     "-ac",
     "1",
     "-ar",

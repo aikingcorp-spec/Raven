@@ -132,6 +132,56 @@ export function speech(pcm, rate) {
   return out.filter(([a, b]) => b - a > 0.06);
 }
 
+/**
+ * Gives the times of heard words to a written text: names, numbers and punctuation come from the
+ * text, the clock from the voice. Written words that were not heard share the gap they stand in.
+ */
+export function align(heard, text) {
+  const list = text.trim().split(/\s+/).filter(Boolean);
+  const [a, b] = [heard.map((w) => plain(w.word)), list.map(plain)];
+  const [n, m] = [a.length, b.length];
+  const wide = m + 1;
+  const cost = new Uint32Array((n + 1) * wide);
+  for (let i = 0; i <= n; i++) cost[i * wide] = i * 2;
+  for (let j = 0; j <= m; j++) cost[j] = j * 2;
+  const swap = (i, j) => (a[i - 1] === b[j - 1] ? 0 : 3);
+  for (let i = 1; i <= n; i++)
+    for (let j = 1; j <= m; j++)
+      cost[i * wide + j] = Math.min(
+        cost[(i - 1) * wide + j - 1] + swap(i, j),
+        cost[(i - 1) * wide + j] + 2,
+        cost[i * wide + j - 1] + 2,
+      );
+  const out = list.map((word) => ({ word }));
+  let same = 0;
+  for (let [i, j] = [n, m]; i && j;) {
+    const here = cost[i * wide + j];
+    if (here === cost[(i - 1) * wide + j - 1] + swap(i, j)) {
+      if (a[i - 1] === b[j - 1]) same++;
+      Object.assign(out[--j], { start: heard[--i].start, end: heard[i].end });
+    } else if (here === cost[(i - 1) * wide + j] + 2) i--;
+    else j--;
+  }
+  for (let i = 0; i < m; i++) {
+    if (out[i].start !== undefined) continue;
+    let to = i;
+    while (to < m && out[to].start === undefined) to++;
+    // With no gap to stand in, the words take a part of the one before.
+    const before = out[i - 1];
+    const next = out[to]?.start ?? heard.at(-1)?.end ?? 0;
+    let from = before?.end ?? heard[0]?.start ?? 0;
+    if (before && next - from < 0.08 * (to - i)) {
+      from = before.start + (before.end - before.start) / (to - i + 1);
+      before.end = from;
+    }
+    share(list.slice(i, to).join(" "), from, Math.max(from, next)).forEach(
+      (w, k) => Object.assign(out[i + k], w),
+    );
+    i = to;
+  }
+  return { words: out, same: m ? same / m : 0 };
+}
+
 export const plain = (s) =>
   s
     .normalize("NFD")

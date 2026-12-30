@@ -574,8 +574,9 @@ impl Planner<'_> {
         for i in 0..self.job.audio.len() {
             graph += &format!("[a{i}]");
         }
+        // Endless padding makes FFmpeg 9.1 spin forever now and then.
         graph += &format!(
-            "amix=inputs={}:normalize=0:duration=longest,alimiter=limit=0.95:level=0,apad,atrim=0:{}[out]",
+            "amix=inputs={}:normalize=0:duration=longest,alimiter=limit=0.95:level=0,apad=whole_dur={1},atrim=0:{1}[out]",
             self.job.audio.len(),
             n(total)
         );

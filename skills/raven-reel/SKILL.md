@@ -13,7 +13,7 @@ If `film` is missing, install it with the block at the end.
 
 1. Decide the one thing a viewer should remember. Write the hook as what the viewer gains or fears, at most 9 words. Do not repeat the first spoken sentence.
 2. Get the clip. The user's own footage is best. For an AI presenter or cutaways read `references/providers.md`. Ask before anything costs money. Never clone a real person's face or voice without their consent, and never invent reviews or results.
-3. Get the words with times: a transcript JSON (`[{ "word", "start", "end" }]`, Whisper, ElevenLabs), character times from a voice maker, or an SRT. An SRT and a plain script in `.txt` work too, but single words are then placed by estimate. If you have none of them and no tool for it, ask the user for the script.
+3. Get the words with times. For Vietnamese run `film words clip.mp4 words.json`: it listens on this computer (94 MB are downloaded once), returns lower case words without punctuation. Correct names, numbers and sentences in `text.txt`, then `film words clip.mp4 final.json text.txt` puts your spelling on the times. Read the text against the clip; a wrong word in a caption is worse than none. Other sources: a transcript JSON (`[{ "word", "start", "end" }]`, Whisper, ElevenLabs), character times from a voice maker, or an SRT. An SRT and a plain script in `.txt` work too, but single words are then placed by estimate. If you have none of them and no tool for it, ask the user for the script.
 4. `raven review clip.mp4 look` and look at the clip. Raven finds the face; set `face` (`[across, down]` from 0 to 1) only when it picks wrong.
 5. Choose a look (below). When the user has no wish, make the first 6 seconds in two looks that fit (`to` limits the clip) and let them pick.
 6. Write `reel.json`, run it, then `raven review reel.mp4 check` and look at every sheet. Fix wrong words, covered faces and cutaways that do not show what is said.
@@ -80,7 +80,7 @@ A 20 second reel takes about a minute on two CPUs, with a look 2 to 4 minutes. S
 
 Use the voice tool the user has: ElevenLabs, HeyGen, or any other with the language you need. Ask it for the whole script in one take and, if it can, for times.
 
-- ElevenLabs `with-timestamps` returns `alignment` with a start for every character: save that JSON and give it as `words`. No times: save the script itself as `words.txt`.
+- ElevenLabs `with-timestamps` returns `alignment` with a start for every character: save that JSON and give it as `words`. No times, but Vietnamese: `film words voice.mp3 words.json script.txt` finds them. Otherwise give the script itself as `words.txt`.
 - Template `voice` puts the voice over `broll`, which can be the user's own footage or pictures.
 - Never lay a new voice over a face that says something else. Cover the face with cutaways, or let a lip sync tool make that clip first (HeyGen `create_lipsync` or a translation).
 - Clone a voice only with the clear consent of its owner.
