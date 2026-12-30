@@ -9,6 +9,7 @@ import {
 } from "node:worker_threads";
 import { LOOKS } from "./looks.mjs";
 import { Stage } from "./person.mjs";
+import { Scene } from "./scene.mjs";
 
 /** `shots` is [{ kind: "speaker" | "card", out, ... }]. */
 export async function paint(stage, shots) {
@@ -43,7 +44,9 @@ export async function paint(stage, shots) {
 }
 
 if (!isMainThread) {
-  const stage = new Stage({ ...workerData, look: LOOKS[workerData.look] });
+  const stage = workerData.script
+    ? new Scene(workerData)
+    : new Stage({ ...workerData, look: LOOKS[workerData.look] });
   const ready = stage.open();
   parentPort.on("message", async (shot) => {
     try {

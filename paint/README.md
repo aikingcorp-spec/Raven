@@ -4,7 +4,7 @@ The loops over every pixel of a speaker reel, written in [Blood](https://github.
 and shipped as `film/assets/paint.wasm`. One file runs wherever Node runs; nobody who uses Raven
 needs Blood.
 
-`film/reel/person.mjs` decides what goes where, `film/reel/paint.mjs` hands the buffers over.
+`film/reel/person.mjs` (looks) and `film/reel/scene.mjs` (stories) decide what goes where, `film/reel/paint.mjs` hands the buffers over.
 
 To change it, install Blood 0.0.28, Clang 16 or newer and `wasm-ld`, then:
 

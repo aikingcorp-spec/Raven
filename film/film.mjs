@@ -15,6 +15,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import puppeteer from "puppeteer-core";
 import { blocks, build, catalog } from "./kit/build.mjs";
+import { BLOCKS } from "./reel/beats.mjs";
 import { LOOKS } from "./reel/looks.mjs";
 import { listen } from "./reel/listen.mjs";
 import { align } from "./reel/words.mjs";
@@ -26,6 +27,7 @@ const HELP = `film: make a motion film from a short script or your own HTML scen
   film build script.json NEW_DIR        script to index.html and sound.wav
   film make script.json NEW.mp4         script to finished film in one step
   film reel [reel.json NEW.mp4]         a talking clip to a vertical reel; alone lists templates.
+                                        NEW.jpg shows one picture of every beat of a story.
                                         --max-mb N keeps the file under N megabytes
   film words CLIP NEW.json [TEXT.txt]   Vietnamese speech to words with times, on this computer.
                                         With TEXT its spelling and punctuation are kept
@@ -503,14 +505,23 @@ function fit(video, out) {
 async function reel(file, out) {
   if (!file) {
     const looks = Object.entries(LOOKS).map(([k, l]) => [k, l.about]);
-    return { templates: TEMPLATES, looks: Object.fromEntries(looks) };
+    return {
+      templates: TEMPLATES,
+      looks: Object.fromEntries(looks),
+      story_blocks: BLOCKS,
+    };
   }
   if (!out) throw Error("give the new video");
   if (existsSync(out)) throw Error(out + " exists");
   const raven = process.env.RAVEN ?? "raven";
   const dir = mkdtempSync(join(dirname(resolve(out)), ".reel-"));
   try {
-    const { job, ...made } = await plan(file, dir, ff, raven);
+    const sheet = /\.jpe?g$/i.test(out) && join(dir, "sheet.jpg");
+    const { job, ...made } = await plan(file, dir, ff, raven, sheet);
+    if (sheet) {
+      renameSync(sheet, out);
+      return { ...made, output: out };
+    }
     const temp = join(dir, "reel.mp4");
     const done = spawnSync(
       raven,

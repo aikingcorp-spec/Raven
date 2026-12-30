@@ -410,3 +410,210 @@ pub fn finish(mut out: [u8], r: [f32], g: [f32], b: [f32], raw: [u8], alpha: [f3
         out[i * 3 + 2] = byte(std.f32.min(std.f32.min(b[i], 255.0) * (1.0 - a) + (l + (b1 - l) * colour - warm) * a, 255.0) * shade)
     }
 }
+
+// Scenes: everything that moves around the speaker is a picture, placed anew in every frame.
+// A pixel is one number, RGBA from its lowest byte up, and its colours already carry their alpha.
+// Four channels go side by side into one 64 bit number, 16 bits each, so that one multiplication
+// moves all of them.
+
+/// Channels in the order red, blue, green, alpha.
+@inline
+fn apart(p: u32) -> u64 { (p & 0x00ff00ff).to_u64() | (((p >> 8) & 0x00ff00ff).to_u64() << 32) }
+@inline
+fn together(v: u64) -> u32 { (v & 0x00ff00ff).to_u32() | (((v >> 32) & 0x00ff00ff).to_u32() << 8) }
+/// `t` of 256 parts from `a` to `b`, to the nearest.
+@inline
+fn along(a: u64, b: u64, t: u64) -> u64 { ((a * (256 - t) + b * t + 0x0080008000800080) >> 8) & 0x00ff00ff00ff00ff }
+@inline
+fn less(a: u64, t: u64) -> u64 { ((a * t) >> 8) & 0x00ff00ff00ff00ff }
+
+/// The stretch of a line where `from + x * by` lies between `lo` and `hi`, no wider than `a` to `b`.
+@inline
+fn within(from: f32, by: f32, lo: f32, hi: f32, a: f32, b: f32) -> (f32, f32) {
+    if std.f32.abs(by) < 0.000001 {
+        if from > lo && from < hi { (a, b) } else { (a, a) }
+    } else {
+        let (p, q) = ((lo - from) / by, (hi - from) / by)
+        let start = std.f32.max(a, std.f32.min(p, q))
+        (start, std.f32.max(start, std.f32.min(b, std.f32.max(p, q))))
+    }
+}
+/// A pixel of the picture; outside it there is nothing, which also softens its border.
+@inline
+fn texel(art: [u32], w: i32, h: i32, i: i32, j: i32) -> u64 {
+    if i >= 0 && j >= 0 && i < w && j < h { apart(art[(j * w + i).to_u64()]) } else { 0u64 }
+}
+/// Puts one pixel down. `keep` is the part of it that shows, of 256.
+@inline
+fn drop(mut frame: [u32], at: u64, c: u64, part: u64, adds: bool) {
+    let v = if part == 256 { c } else { less(c, part) }
+    let alpha = v >> 48
+    if adds {
+        frame[at] = together(apart(frame[at]) + v)
+    } else if alpha == 255 {
+        frame[at] = together(v)
+    } else if v != 0 {
+        frame[at] = together(v + less(apart(frame[at]), 256 - alpha - (alpha >> 7)))
+    }
+}
+
+/// Lays a picture down turned, scaled and moved. `how` holds the way back from the frame to the
+/// picture (u = 0*x + 2*y + 4, v = 1*x + 3*y + 5), 6 the strength, 7 whether it only adds, 8 to 11 the
+/// rectangle it may show in, 12 the radius of its corners.
+@export("raven_place")
+pub fn place(mut frame: [u32], width: u32, art: [u32], wide: u32, how: [f32]) {
+    let line = width.to_u64()
+    let high = frame.len / line
+    let w = wide.to_i32()
+    let h = (art.len / wide.to_u64()).to_i32()
+    let (ux, vx, uy, vy) = (how[0], how[1], how[2], how[3])
+    let strength = std.f32.clamp(how[6] * 256.0 + 0.5, 0.0, 256.0).to_u64()
+    let adds = how[7] > 0.0
+    let (cx0, cy0, cx1, cy1, r) = (how[8], how[9], how[10], how[11], how[12])
+    let first = std.f32.max(0.0, std.f32.floor(cy0)).to_u64()
+    let last = std.num.min(high, std.f32.max(0.0, std.f32.ceil(cy1)).to_u64())
+    let (left, right) = (std.f32.max(0.0, std.f32.floor(cx0)), std.f32.min(line.to_f32(), std.f32.ceil(cx1)))
+    // Places in the picture in steps of 1/65536 of a pixel.
+    let (du, dv) = ((ux * 65536.0).to_i32(), (vx * 65536.0).to_i32())
+    for y: u64 in first..last {
+        let fy = y.to_f32()
+        let (u0, v0) = (uy * fy + how[4], vy * fy + how[5])
+        let (a0, b0) = within(u0, ux, -1.0, w.to_f32(), left, right)
+        let (a1, b1) = within(v0, vx, -1.0, h.to_f32(), a0, b0)
+        let (x0, x1) = (std.f32.ceil(a1).to_u64(), std.f32.ceil(b1).to_u64())
+        if x1 > x0 {
+            // Where all four neighbours exist and no corner is cut, there is nothing to ask.
+            let (a2, b2) = within(u0, ux, 0.01, w.to_f32() - 1.01, a1, b1)
+            let (a3, b3) = within(v0, vx, 0.01, h.to_f32() - 1.01, a2, b2)
+            let dy = std.f32.max(std.f32.max(cy0 + r - fy - 0.5, fy + 0.5 - (cy1 - r)), 0.0)
+            let (a4, b4) = if dy > 0.0 { (a1, a1) } else { (std.f32.max(a3, cx0 + r), std.f32.min(b3, cx1 - r)) }
+            let from = std.num.min(x1, std.num.max(x0, std.f32.ceil(std.f32.max(0.0, a4)).to_u64()))
+            let to = std.num.max(from, std.num.min(x1, std.f32.floor(std.f32.max(0.0, b4)).to_u64()))
+            let start = y * line
+            edges(mut frame, start, art, w, h, u0, v0, how, x0, from, dy, strength, adds)
+            let fx = from.to_f32()
+            let u = ((ux * fx + u0) * 65536.0).to_i32()
+            let v = ((vx * fx + v0) * 65536.0).to_i32()
+            let row = wide.to_u64()
+            // A picture that stands still lies pixel on pixel.
+            let still = du == 65536 && dv == 0 && (u & 65535) == 0 && (v & 65535) == 0
+            if still && to > from {
+                let at = (v >> 16).to_u64() * row + (u >> 16).to_u64()
+                over_line(mut frame[start + from..start + to], art[at..at + to - from], strength, adds)
+            } else {
+            for x: u64 in from..to {
+                let at = (v >> 16).to_u64() * row + (u >> 16).to_u64()
+                let (p, q) = (art[at], art[at + 1])
+                let (m, n) = (art[at + row], art[at + row + 1])
+                if (p | q | m | n) != 0 {
+                    let s = ((u >> 8) & 255).to_u64()
+                    let t = ((v >> 8) & 255).to_u64()
+                    let c = if p == q && m == n && p == m { apart(p) } else { along(along(apart(p), apart(q), s), along(apart(m), apart(n), s), t) }
+                    drop(mut frame, start + x, c, strength, adds)
+                }
+                u += du
+                v += dv
+            }
+            }
+            edges(mut frame, start, art, w, h, u0, v0, how, to, x1, dy, strength, adds)
+        }
+    }
+}
+fn over_line(mut frame: [u32], art: [u32], strength: u64, adds: bool) {
+    let n = frame.len
+    let src = art[0..n]
+    for x: u64 in 0..n {
+        let p = src[x]
+        if (p >> 24) == 255 && strength == 256 {
+            frame[x] = p
+        } else if p != 0 {
+            drop(mut frame, x, apart(p), strength, adds)
+        }
+    }
+}
+/// The same at the borders of the picture and at the cut corners.
+fn edges(mut frame: [u32], start: u64, art: [u32], w: i32, h: i32, u0: f32, v0: f32, how: [f32], from: u64, to: u64, dy: f32, strength: u64, adds: bool) {
+    let r = how[12]
+    for x: u64 in from..to {
+        let fx = x.to_f32()
+        let (u, v) = (how[0] * fx + u0, how[1] * fx + v0)
+        let (fu, fv) = (std.f32.floor(u), std.f32.floor(v))
+        let (i, j) = (fu.to_i32(), fv.to_i32())
+        let (s, t) = (((u - fu) * 256.0).to_u64(), ((v - fv) * 256.0).to_u64())
+        let c = along(along(texel(art, w, h, i, j), texel(art, w, h, i + 1, j), s), along(texel(art, w, h, i, j + 1), texel(art, w, h, i + 1, j + 1), s), t)
+        let dx = std.f32.max(std.f32.max(how[8] + r - fx - 0.5, fx + 0.5 - (how[10] - r)), 0.0)
+        let own = if dx > 0.0 || dy > 0.0 { clamp01(r - std.f32.sqrt(dx * dx + dy * dy) + 0.5) } else { 1.0f32 }
+        drop(mut frame, start + x, c, (strength.to_f32() * own + 0.5).to_u64(), adds)
+    }
+}
+
+@inline
+fn pixel(r: f32, g: f32, b: f32, a: f32) -> u32 { byte(r).to_u32() | (byte(g).to_u32() << 8) | (byte(b).to_u32() << 16) | (byte(a).to_u32() << 24) }
+
+@inline
+fn own(c: simd<f32, 4>, l: simd<f32, 4>, colour: f32, heat: f32, a: simd<f32, 4>) -> simd<f32, 4> {
+    times(std.simd.f32x4.clamp(plus(plus(l, times(minus(c, l), all(colour))), all(heat)), 0.0, 255.0), a)
+}
+/// Four pixels of a picture.
+@inline
+fn four(r: simd<f32, 4>, g: simd<f32, 4>, b: simd<f32, 4>, a: simd<f32, 4>, mut out: [u32], at: u64) {
+    let v = std.simd.u8x16.swizzle(whole(r), std.simd.u8x16.from_array([0, 255, 255, 255, 4, 255, 255, 255, 8, 255, 255, 255, 12, 255, 255, 255]))
+        | std.simd.u8x16.swizzle(whole(g), std.simd.u8x16.from_array([255, 0, 255, 255, 255, 4, 255, 255, 255, 8, 255, 255, 255, 12, 255, 255]))
+        | std.simd.u8x16.swizzle(whole(b), std.simd.u8x16.from_array([255, 255, 0, 255, 255, 255, 4, 255, 255, 255, 8, 255, 255, 255, 12, 255]))
+        | std.simd.u8x16.swizzle(whole(a), std.simd.u8x16.from_array([255, 255, 255, 0, 255, 255, 255, 4, 255, 255, 255, 8, 255, 255, 255, 12]))
+    let p = std.simd.u8x16.to_array(v)
+    for k: u64 in 0..4 { out[at + k] = p[k * 4].to_u32() | (p[k * 4 + 1].to_u32() << 8) | (p[k * 4 + 2].to_u32() << 16) | (p[k * 4 + 3].to_u32() << 24) }
+}
+
+/// A line of the graded speaker as a picture: what is not them is left out.
+@export("raven_cut")
+pub fn cut(mut out: [u32], raw: [u8], alpha: [f32], contrast: f32, colour: f32, warm: f32) {
+    let lift = 118.0 - 118.0 * contrast
+    let n = alpha.len
+    let (red, green, blue) = (spread(0, 3), spread(1, 3), spread(2, 3))
+    let x: u64 = 0
+    while x + 6 <= n {
+        let a = get(alpha, x)
+        if std.simd.boolx4.any(a > all(0.0)) {
+            let v = std.simd.u8x16.load(raw, x * 3)
+            let (r, g, b) = (curve(pick(v, red), contrast), curve(pick(v, green), contrast), curve(pick(v, blue), contrast))
+            let l = luma4(r, g, b)
+            four(own(r, l, colour, warm, a), own(g, l, colour, warm * 0.3, a), own(b, l, colour, 0.0 - warm, a), times(a, all(255.0)), mut out, x)
+        } else {
+            for i: u64 in x..x + 4 { out[i] = 0 }
+        }
+        x += 4
+    }
+    for i: u64 in x..n {
+        let a = alpha[i]
+        if a <= 0.0 {
+            out[i] = 0
+        } else {
+            let r = std.f32.clamp(raw[i * 3].to_f32() * contrast + lift, 0.0, 255.0)
+            let g = std.f32.clamp(raw[i * 3 + 1].to_f32() * contrast + lift, 0.0, 255.0)
+            let b = std.f32.clamp(raw[i * 3 + 2].to_f32() * contrast + lift, 0.0, 255.0)
+            let l = luma(r, g, b)
+            out[i] = pixel(std.f32.clamp(l + (r - l) * colour + warm, 0.0, 255.0) * a, std.f32.clamp(l + (g - l) * colour + warm * 0.3, 0.0, 255.0) * a, std.f32.clamp(l + (b - l) * colour - warm, 0.0, 255.0) * a, 255.0 * a)
+        }
+    }
+}
+
+/// Three planes as one picture without holes.
+@export("raven_join")
+pub fn join(mut out: [u32], r: [f32], g: [f32], b: [f32]) {
+    for i: u64 in 0..r.len { out[i] = pixel(r[i], g[i], b[i], 255.0) }
+}
+
+/// Half the size, for pictures that are shown small.
+@export("raven_halve")
+pub fn halve(art: [u32], wide: u32, mut out: [u32], half: u32) {
+    let (w, n) = (wide.to_u64(), half.to_u64())
+    let h = out.len / n
+    for y: u64 in 0..h {
+        for x: u64 in 0..n {
+            let at = (y * w + x) * 2
+            let sum = apart(art[at]) + apart(art[at + 1]) + apart(art[at + w]) + apart(art[at + w + 1])
+            out[y * n + x] = together(((sum + 0x0002000200020002) >> 2) & 0x00ff00ff00ff00ff)
+        }
+    }
+}
