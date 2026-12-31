@@ -3,7 +3,7 @@
   "name": "raven-video",
   "version": "0.7.0",
   "description": "Turn talking-head clips into vertical reels with word captions, draw original motion graphics and product films and edit video on the bot's own computer: cuts, titles, captions, transitions, music and sound.",
-  "repository": "https://github.com/tonynak04-source/Raven",
+  "repository": "https://github.com/aikingcorp-spec/Raven",
   "license": "Apache-2.0",
   "keywords": ["video", "editing", "captions", "ads", "reels"],
   "extensions": {

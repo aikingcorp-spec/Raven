@@ -8,8 +8,8 @@ description: Edit video files into a finished MP4 with the raven command line to
 `raven` turns one JSON job into an MP4. It keeps finished segments, so after a small change only the touched seconds are encoded again. Run `raven doctor` first. If the command is missing, install it (Linux, 8 MB, no root). If that fails, tell the user what it printed.
 
 ```sh
-curl -fsSLo raven-install.sh https://github.com/tonynak04-source/Raven/releases/download/v0.7.0/install.sh &&
-  echo "b816a0313ee4c47d203b27d2c89f173f15fe46b2ad09536e496046d3c89f7df0  raven-install.sh" | sha256sum -c - &&
+curl -fsSLo raven-install.sh https://github.com/aikingcorp-spec/Raven/releases/download/v0.7.0/install.sh &&
+  echo "d0dfbf54bb7eb83237d70d2271473609d966b55d8731c07898ead1b456eadcce  raven-install.sh" | sha256sum -c - &&
   bash raven-install.sh
 ```
 
