@@ -7,7 +7,7 @@ Raven makes finished videos from short text files. It runs on a small machine wi
 | **[film](film/README.md)**             | Motion graphics drawn from an idea: an empty stage, tools for motion, own music and effects, motion blur. Or quick product films from twelve ready-made scenes.                                                                    |
 | **[reel](skills/raven-reel/SKILL.md)** | Talking-head clips to vertical reels, directed phrase by phrase: huge words behind the head, things and cards that act out what is said. Or quick edits with captions, hook, zooms and cutaways in six looks. It hears Vietnamese. |
 | **[raven](engine/README.md)**          | Edits real footage from a JSON job, keeps finished parts, reviews drafts and finds cuts in existing videos.                                                                                                                        |
-| **[plugin](plugin.json)**              | Three skills that teach a bot these workflows and install the programs on its computer, and sign-in for three recommended video services.                                                                                          |
+| **[plugin](plugin.json)**              | Four skills that teach a bot these workflows, install the programs on its computer and take a new user to the first video, and sign-in for three recommended video services.                                                       |
 
 ```sh
 # an empty film with your drawing inside, ready to animate
@@ -48,6 +48,12 @@ export PUPPETEER_EXECUTABLE_PATH=/path/it/printed
 ```
 
 Building from source needs Rust: `cargo build --release --manifest-path engine/Cargo.toml`.
+
+## Small models are enough
+
+The tools look at the work and send it back: `film review` measures where a film stands still, what is too small to read and where nothing happens. With that, Claude Sonnet 5.6 at low reasoning drew four films with an idea of their own, without a template. [What we measured](BENCHMARK.md#how-small-may-the-model-be), including where it did not work, and [which model to use for what](skills/raven-start/references/models.md).
+
+Agents start with [AGENTS.md](AGENTS.md).
 
 ## More
 

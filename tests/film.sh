@@ -50,6 +50,35 @@ film still "$out/own/index.html" "$out/own.png" 0.2 0.6 1.5 | grep -q '"problems
 FILM_CANVAS=only film final "$out/own/index.html" "$out/own.mp4" "$out/own/sound.wav"
 PUPPETEER_EXECUTABLE_PATH= FILM_CANVAS=only film final "$out/own/index.html" "$out/alone.mp4"
 raven probe "$out/alone.mp4" | grep -q '"frames":60'
+# The strict viewer: a slide show is named, refused and possible on purpose; a moving film passes.
+film new "$out/slides" >/dev/null
+node -e '
+const fs = require("fs"), dir = process.argv[1];
+const page = fs.readFileSync(dir + "/index.html", "utf8").replace(/data-duration="10"/, "data-duration=\"8\"");
+const film = (draw) => page.replace("function draw(t) {}", "const c = layer(); film.append(c); const g = c.getContext(\"2d\");\nfunction draw(t) { g.fillStyle = \"#123\"; g.fillRect(0, 0, 1920, 1080); g.fillStyle = \"#fff\"; " + draw + " }");
+fs.writeFileSync(dir + "/index.html", film("g.font = \"22px Anton\"; for (let i = 0; i < Math.min(4, t); i++) g.fillText(\"Dòng chữ nhỏ số \" + i, 200, 200 + i * 60);"));
+fs.writeFileSync(dir + "/lively.html", film("g.save(); camera(g, { x: 600 + t * 700, y: 540, zoom: 1.4 }); for (let i = 0; i < 9; i++) g.fillRect(i * 900, 200 + 80 * (i % 3), 520, 500); g.restore();"));' "$out/slides"
+film review "$out/slides/index.html" "$out/slides.png" | tee "$out/slides.json"
+node -e '
+const r = JSON.parse(require("fs").readFileSync(process.argv[1]));
+if (!r.slides || !/slide/.test(r.fix[0]) || !r.fix.some((f) => /Too small.*22 px/.test(f))) throw Error("not seen");' "$out/slides.json"
+if film final "$out/slides/index.html" "$out/slides.mp4" 2>"$out/error.txt"; then exit 1; fi
+grep -q 'still a slide show' "$out/error.txt" && test ! -e "$out/slides.mp4"
+film review "$out/slides/lively.html" "$out/lively.png" | grep -q '"slides": false'
+film review "$out/slides/lively.html" "$out/lively.png" | grep -q lively-2.png
+film new "$out/empty" >/dev/null
+if film review "$out/empty/index.html" "$out/empty.png" 2>"$out/error.txt"; then exit 1; fi
+grep -q "no canvas yet" "$out/error.txt"
+sed -i 's/data-duration="8"/data-duration="5"/' "$out/slides/index.html"
+film final "$out/slides/index.html" "$out/still.mp4" --as-is
+raven probe "$out/still.mp4" | grep -q '"frames":150'
+# Cues may be written as objects; what makes no sound is refused.
+echo '{"seconds":1,"cues":[["pop",0.2,{"n":2}]]}' >"$out/kind.json"
+film sound "$out/kind.json" "$out/kind.wav"
+node -e 'const b = require("fs").readFileSync(process.argv[1]); if (!b.subarray(44).some((v) => v)) throw Error("silent");' "$out/kind.wav"
+echo '{"seconds":1,"cues":[["pop",0.2,"high"]]}' >"$out/kind.json"
+if film sound "$out/kind.json" "$out/kind2.wav" 2>"$out/error.txt"; then exit 1; fi
+grep -q 'must be a number' "$out/error.txt"
 # Something over the canvas needs the browser, and gets it.
 mkdir "$out/over" && cp -r "$out/own/." "$out/over"
 sed -i 's|</script>\s*$|&|; s|^window.__timelines|film.append(document.createElement("p"));\n&|' "$out/over/index.html"

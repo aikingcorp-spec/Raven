@@ -138,7 +138,7 @@ export async function* frames(src, filter, w, h, count, before) {
   let sent = 0;
   try {
     for await (const chunk of ff.stdout)
-      for (let at = 0; at < chunk.length;) {
+      for (let at = 0; at < chunk.length; ) {
         const n = chunk.copy(next, have, at);
         at += n;
         have += n;

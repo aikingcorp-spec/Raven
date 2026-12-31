@@ -467,7 +467,7 @@ try {
                 "-f",
                 "rawvideo",
                 "-pix_fmt",
-                team ? "rgba" : "rgb24",
+                team ? "yuv420p" : "rgb24",
                 "-s",
                 width + "x" + height,
               ]
@@ -501,9 +501,12 @@ try {
           "-crf",
           review ? "15" : "18",
           "-vf",
-          // Light noise hides banding. Noise inside the page makes every capture slow.
-          `scale=${width * scale}:${height * scale}:flags=${team && review ? "area" : "bicubic"}:out_color_matrix=bt709:out_range=tv,format=yuv420p` +
-            (blending ? ",noise=alls=2:allf=t" : ""),
+          team
+            ? // The workers have done the colours and the noise.
+              `scale=${width * scale}:${height * scale}:flags=area`
+            : // Light noise hides banding. Noise inside the page makes every capture slow.
+              "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" +
+              (blending ? ",noise=alls=2:allf=t" : ""),
           ...["-colorspace", "-color_primaries", "-color_trc"].flatMap((k) => [
             k,
             "bt709",

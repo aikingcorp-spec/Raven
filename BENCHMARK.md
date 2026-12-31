@@ -253,3 +253,33 @@ Three models that scored lowest when they drew a film themselves wrote a script 
 In the same round the best hand-drawn film (Gemini Neon) scored 71 and the reference 82. Scores differ a few points between rounds. The reviewer noticed that the three scripted films look alike. Light now varies with the script, there is a second closing scene, and an approval can show the exact message; these changes came after the scores.
 
 A 36.7 s film at 1080p30 with motion blur took 4 min 8 s on two CPUs without a GPU, down from 7 min 42 s for the first version of the same script.
+
+## How small may the model be
+
+Ten films about four real products of one company, one attempt each, low reasoning, same skill, same open brief (20 seconds, music, "make it great"), no template. The skill and tools changed between rounds: round 2 added `film review`, which names still stretches, tiny type and empty frames; round 3 added three ways to build a film and made `film final` refuse a slide show. Measured with `film review`; the last column is what a careful look at a sheet of 30 frames said, not blind.
+
+| Round | Model | Film | In motion | Pictures | Longest picture | Verdict |
+|---|---|---|---:|---:|---:|---|
+| 1 | GPT-6.2 Sol | inbox | 23 % | 6 | 5.3 s | slides |
+| 1 | GPT-6.2 Sol | morning | 21 % | 4 | 6.9 s | slides |
+| 2 | GPT-6.2 Sol | morning | 24 % | 5 | 6.2 s | slides |
+| 2 | GPT-6.2 Sol | code review | 63 % | 7 | 6.3 s | slides with a drift |
+| 3 | GPT-6.2 Sol | code review | 54 % | 10 | 3.4 s | lively slides |
+| 3 | GPT-6.2 Sol | topics | 79 % | 6 | 6.8 s | slides, passed with `--as-is` |
+| 1 | Claude Sonnet 5.6 | morning | 67 % | 10 | 2.5 s | a film: the day grows along a branch |
+| 1 | Claude Sonnet 5.6 | inbox | page elements | | | a film: a leaf sorts the letters |
+| 2 | Claude Sonnet 5.6 | code review | 87 % | 11 | 4.0 s | a film: five letters bounce off a closed address |
+| 2 | Claude Sonnet 5.6 | topics | 81 % | 9 | 2.4 s | a film: only news grows a leaf |
+
+The tools moved Sol from still slides to moving slides. They did not give it an idea. Motion can be measured, an idea cannot: the topics film of Sol moves almost as much as that of Sonnet.
+
+## Frames in Blood
+
+Canvas films average several moments of a frame, turn them into YUV 4:2:0 and add a trace of noise against banding. These loops moved from JavaScript and FFmpeg into the Blood kernels in `paint/`. Two films of 9 seconds, 1080p30 with motion blur, two CPUs of a shared AMD EPYC 9354P with other work running, three interleaved rounds, median CPU seconds (user and system):
+
+| Film | 0.7.0 | With the kernels |
+|---|---:|---:|
+| One | 45.3 | 39.4 |
+| Two | 50.6 | 43.6 |
+
+That is 13 to 14 % less. Wall times are left out because the host was busy. Most of what remains is Skia drawing the picture and x264.

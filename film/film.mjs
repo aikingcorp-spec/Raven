@@ -36,9 +36,12 @@ const HELP = `film: draw a motion film of your own, or make one from a short scr
                                         With TEXT its spelling and punctuation are kept
   film study VIDEO NEW_DIR              cuts, rhythm, sound balance and picture sheets
   film still index.html OUT.png T...    full-resolution frames at the given seconds
+  film review index.html SHEET.png      what a strict viewer would send back, with the seconds,
+                                        and a sheet with a picture for every half second
   film check index.html                 text that overlaps, runs off screen or is too small
   film draft index.html NEW.mp4 [WAV]   640x360, no motion blur
   film final index.html NEW.mp4 [WAV]   1920x1080, motion blur, sound levels, small file
+                                        --as-is also takes a film that hardly moves
   film fit VIDEO NEW.mp4 --max-mb N     the same film in a smaller file
   film tidy [on DAYS | off | now]       drafts, stills and other leftovers; alone shows them.
                                         --projects also counts folders from film new
@@ -56,6 +59,8 @@ function option(name, fallback) {
   console.error(name + " needs a number above 0");
   process.exit(2);
 }
+const asIsAt = args.indexOf("--as-is");
+const asIs = asIsAt >= 0 && args.splice(asIsAt, 1).length > 0;
 const cols = option("--cols", 3);
 const maxMb = option("--max-mb");
 const projects = args.includes("--projects");
@@ -428,6 +433,25 @@ function check(file) {
   });
 }
 
+/** Looking again is the point, so an earlier sheet stays and the new one gets the next number. */
+function review(file, name) {
+  let out = name;
+  for (let n = 2; existsSync(out); n++)
+    out = name.replace(/(\.\w+)?$/, (end) => `-${n}${end}`);
+  const done = spawnSync(
+    process.execPath,
+    [join(here, "canvas/review.mjs"), file, out],
+    { encoding: "utf8" },
+  );
+  if (done.status === 0) return JSON.parse(done.stdout);
+  const why = /Error: (.*)/.exec(done.stderr)?.[1] ?? done.stderr;
+  throw Error(
+    /needs a browser/.test(why)
+      ? `${why}. Review knows films that are one canvas; look at this one with film still and film check.`
+      : why,
+  );
+}
+
 function render(file, out, wav, review) {
   const list = [
     join(here, "render.mjs"),
@@ -443,10 +467,25 @@ function render(file, out, wav, review) {
   return JSON.parse(done.stdout);
 }
 
+/** Minutes of rendering are too many for a film that is still a row of slides. */
+function moves(file, sheet) {
+  let seen;
+  try {
+    seen = review(file, sheet);
+  } catch {
+    return; // Not one canvas: only eyes can tell.
+  }
+  if (!seen.slides) return;
+  throw Error(
+    `This is still a slide show: it moves ${seen.moving} of the time and one picture stays for ${seen.longest_picture} s.\n- ${seen.fix.join("\n- ")}\nChange how the film is built, not its details, and look with film review. If it has to be this still, add --as-is.`,
+  );
+}
+
 function final(file, out, wav) {
   if (existsSync(out)) throw Error(out + " exists");
   const dir = scratch(join(dirname(resolve(out)), ".film-"));
   try {
+    if (!asIs) moves(file, join(dir, "sheet.png"));
     const sound = wav && join(dir, "sound.wav");
     if (wav)
       ff(
@@ -587,6 +626,7 @@ const jobs = {
   study: () => study(input, output),
   still: () => still(input, output, rest),
   check: () => check(input),
+  review: () => review(input, output),
   draft: () => render(input, output, rest[0], true),
   final: () => final(input, output, rest[0]),
   fit: () => fit(input, output),
@@ -607,10 +647,10 @@ if (
     const result = await jobs[command]();
     if (command === "new") made("project", input);
     else if (
-      ["build", "study", "still", "draft"].includes(command) ||
+      ["build", "study", "still", "review", "draft"].includes(command) ||
       (command === "reel" && /\.jpe?g$/i.test(output ?? ""))
     )
-      made("draft", output);
+      made("draft", result.sheet ?? output);
     else if (["make", "final", "fit", "reel"].includes(command) && output)
       made("film", output);
     console.log(JSON.stringify(result, null, 1));

@@ -156,8 +156,16 @@ function along(points, u, closed = true) {
   };
 }
 /** Films a large world: the point x, y of el lands in the middle of the frame. */
-function camera(el, { x = 960, y = 540, zoom = 1, turn = 0 }) {
-  css(el, {
+function camera(on, { x = 960, y = 540, zoom = 1, turn = 0 }) {
+  if (on.canvas) {
+    // For a drawing: save() first, draw the world, restore() for what stays on the lens.
+    on.translate(960, 540);
+    on.scale(zoom, zoom);
+    on.rotate((-turn * Math.PI) / 180);
+    on.translate(-x, -y);
+    return;
+  }
+  css(on, {
     transformOrigin: "0 0",
     transform: `translate(960px,540px) scale(${zoom}) rotate(${-turn}deg) translate(${-x}px,${-y}px)`,
   });

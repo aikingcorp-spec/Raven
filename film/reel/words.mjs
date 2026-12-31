@@ -154,7 +154,7 @@ export function align(heard, text) {
       );
   const out = list.map((word) => ({ word }));
   let same = 0;
-  for (let [i, j] = [n, m]; i && j;) {
+  for (let [i, j] = [n, m]; i && j; ) {
     const here = cost[i * wide + j];
     if (here === cost[(i - 1) * wide + j - 1] + swap(i, j)) {
       if (a[i - 1] === b[j - 1]) same++;

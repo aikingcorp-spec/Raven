@@ -165,6 +165,8 @@ export function sound(file, out) {
   if (!out) throw Error("give the new WAV");
   if (!/\.wav$/i.test(out)) throw Error("the new file must end in .wav");
   const s = JSON.parse(readFileSync(file, "utf8"));
+  if (s.seconds === undefined)
+    throw Error('sound.json needs "seconds", the length of the film');
   const { seconds, bpm = 100, mood = "warm", sections = [], cues = [] } = s;
   const wrong = [];
   if (!(seconds > 0 && seconds <= 600)) wrong.push("seconds must be 0 to 600");
@@ -185,11 +187,25 @@ export function sound(file, out) {
     if (!(t >= (sections[i - 1]?.[0] ?? 0)))
       wrong.push(`sections[${i}] is out of order`);
   });
-  cues.forEach(([name, t, x], i) => {
+  // {"n": 2} and {"seconds": 2} mean the plain number 2 where a cue takes one.
+  const plain = (name, x) =>
+    typeof FREE[name] === "number" && x && typeof x === "object"
+      ? (Object.values(x)[0] ?? FREE[name])
+      : x;
+  cues.forEach(([name, t, given], i) => {
+    const x = plain(name, given);
     if (!CUES[name])
       wrong.push(`cues[${i}]: ${name} is not ${Object.keys(CUES).join(", ")}`);
     else if (!(t >= 0 && t <= seconds))
       wrong.push(`cues[${i}] ${name}: ${t} is outside the film`);
+    else if (
+      typeof FREE[name] === "number"
+        ? x !== undefined && !Number.isFinite(x)
+        : x !== undefined && (typeof x !== "object" || x === null)
+    )
+      wrong.push(
+        `cues[${i}] ${name}: ${JSON.stringify(x)} must be ${typeof FREE[name] === "number" ? "a number" : CUES[name].match(/{.*}/)[0]}`,
+      );
   });
   if (wrong.length) throw Error("Fix the sound:\n- " + wrong.join("\n- "));
   writeFileSync(
@@ -204,7 +220,7 @@ export function sound(file, out) {
         length: (sections[i + 1]?.[0] ?? seconds) - start,
         mood: kind,
       })),
-      cues: cues.map(([n, t, x]) => [n, t, x ?? FREE[n] ?? 1]),
+      cues: cues.map(([n, t, x]) => [n, t, plain(n, x) ?? FREE[n]]),
     }),
   );
   return { output: out, seconds };

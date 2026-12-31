@@ -619,3 +619,121 @@ pub fn halve(art: [u32], wide: u32, mut out: [u32], half: u32) {
         }
     }
 }
+
+// Films drawn on a canvas. A frame is the mean of up to 64 moments and leaves here as the
+// encoder wants it: planes of BT.709 brightness and colour, colour at half size.
+
+/// Adds one moment. A pixel's four bytes lie 16 bits apart in `sum`.
+@export("raven_gather")
+@overflow(wrap)
+pub fn gather_moment(mut sum: [u64], art: [u32], first: u32) {
+    if first != 0 {
+        for i: u64 in 0..art.len { sum[i] = apart(art[i]) }
+    } else {
+        for i: u64 in 0..art.len { sum[i] = sum[i] + apart(art[i]) }
+    }
+}
+
+/// Three factors for one pixel, twice: the channels of a sum lie red, blue, green, alpha.
+@inline
+fn factors(r: i16, b: i16, g: i16) -> simd<i16, 8> { std.simd.i16x8.from_array([r, b, g, 0, r, b, g, 0]) }
+
+/// A factor of 65536 for the sum of `n` values, to the nearest.
+@inline
+@overflow(wrap)
+fn share(of: i32, n: i32) -> i16 {
+    let twice = if of < 0 { of * 2 - n } else { of * 2 + n }
+    (twice / (n * 2)).to_i16()
+}
+
+/// Red, blue and green of four pixels, each times its factor and added up.
+@inline
+fn weigh(sum: [i16], at: u64, by: simd<i16, 8>) -> simd<i32, 4> {
+    let a = std.simd.i16x8.madd(std.simd.i16x8.load_slice(sum, at), by)
+    let b = std.simd.i16x8.madd(std.simd.i16x8.load_slice(sum, at + 8), by)
+    in_pairs(a, b)
+}
+@inline
+fn in_pairs(a: simd<i32, 4>, b: simd<i32, 4>) -> simd<i32, 4> {
+    let (p, q) = (std.simd.i32x4.to_array(a), std.simd.i32x4.to_array(b))
+    let rb = std.simd.i32x4.from_array([p[0], p[2], q[0], q[2]])
+    let g = std.simd.i32x4.from_array([p[1], p[3], q[1], q[3]])
+    std.simd.i32x4.wrapping_add(rb, g)
+}
+
+/// The third byte of each of 16 numbers: what is left of them after a division by 65536.
+@inline
+fn thirds(a: simd<i32, 4>, b: simd<i32, 4>, c: simd<i32, 4>, d: simd<i32, 4>, mut out: [u8], at: u64) {
+    let no: u8 = 255
+    let v = third(a, std.simd.u8x16.from_array([2, 6, 10, 14, no, no, no, no, no, no, no, no, no, no, no, no])) |
+        third(b, std.simd.u8x16.from_array([no, no, no, no, 2, 6, 10, 14, no, no, no, no, no, no, no, no])) |
+        third(c, std.simd.u8x16.from_array([no, no, no, no, no, no, no, no, 2, 6, 10, 14, no, no, no, no])) |
+        third(d, std.simd.u8x16.from_array([no, no, no, no, no, no, no, no, no, no, no, no, 2, 6, 10, 14]))
+    std.simd.u8x16.store(v, mut out, at)
+}
+@inline
+fn third(v: simd<i32, 4>, which: simd<u8, 16>) -> simd<u8, 16> {
+    let bytes: [u8; 16] = [0; 16]
+    std.simd.i32x4.store(v, mut bytes, 0)
+    std.simd.u8x16.swizzle(std.simd.u8x16.load(bytes, 0), which)
+}
+
+/// Two rows of brightness and one of colour, from the sums of `count` moments, at most 16. Rows are
+/// a multiple of 16 wide. `grain` hides banding: random numbers around 1.5 (of 65536) that decide
+/// how a value between two bytes is rounded.
+@export("raven_planes")
+@overflow(wrap)
+pub fn planes(up: [i16], down: [i16], mut spare: [i16], count: u32, grain: [i32], mut y0: [u8], mut y1: [u8], mut cb: [u8], mut cr: [u8]) {
+    let wide = y0.len
+    bright(up, count, grain[0..wide], mut y0)
+    bright(down, count, grain[wide..wide * 2], mut y1)
+    // Colour sits on even columns, as H.264 expects, so the columns beside them count half.
+    for i: u64 in 0..4 { spare[i] = (up[i] + down[i]) * 3 + up[i + 4] + down[i + 4] }
+    for x: u64 in 1..wide / 2 {
+        let at = x * 8
+        for i: u64 in 0..4 {
+            spare[x * 4 + i] = up[at + i - 4] + down[at + i - 4] + (up[at + i] + down[at + i]) * 2 + up[at + i + 4] + down[at + i + 4]
+        }
+    }
+    let all = count.to_i32() * 8
+    let blue = factors(share(-6596, all), share(28784, all), share(-22188, all))
+    let red = factors(share(28784, all), share(-2639, all), share(-26145, all))
+    let base = std.simd.i32x4.splat(8421376)
+    for x: u64 in 0..wide / 32 {
+        let at = x * 64
+        thirds(tint4(spare, at, blue, base), tint4(spare, at + 16, blue, base), tint4(spare, at + 32, blue, base), tint4(spare, at + 48, blue, base), mut cb, x * 16)
+        thirds(tint4(spare, at, red, base), tint4(spare, at + 16, red, base), tint4(spare, at + 32, red, base), tint4(spare, at + 48, red, base), mut cr, x * 16)
+    }
+}
+
+@inline
+fn tint4(sum: [i16], at: u64, by: simd<i16, 8>, base: simd<i32, 4>) -> simd<i32, 4> { std.simd.i32x4.wrapping_add(weigh(sum, at, by), base) }
+
+@inline
+@overflow(wrap)
+fn bright(row: [i16], count: u32, grain: [i32], mut out: [u8]) {
+    // Half of each factor: that of green would not fit otherwise.
+    let n = count.to_i32() * 2
+    let by = factors(share(11966, n), share(4064, n), share(40254, n))
+    for x: u64 in 0..out.len / 16 {
+        let at = x * 64
+        let k = x * 16
+        thirds(light4(row, at, by, grain, k), light4(row, at + 16, by, grain, k + 4), light4(row, at + 32, by, grain, k + 8), light4(row, at + 48, by, grain, k + 12), mut out, k)
+    }
+}
+
+@inline
+fn light4(row: [i16], at: u64, by: simd<i16, 8>, grain: [i32], k: u64) -> simd<i32, 4> {
+    let half = weigh(row, at, by)
+    std.simd.i32x4.wrapping_add(std.simd.i32x4.wrapping_add(half, half), std.simd.i32x4.load_slice(grain, k))
+}
+
+/// Whether every pixel of a sum of `count` moments is opaque.
+@export("raven_solid")
+@overflow(wrap)
+pub fn solid(sum: [u64], count: u32) -> u32 {
+    let want = (count * 255).to_u64()
+    let wrong = 0u64
+    for i: u64 in 0..sum.len { wrong = wrong | ((sum[i] >> 48) ^ want) }
+    if wrong == 0 { 1 } else { 0 }
+}

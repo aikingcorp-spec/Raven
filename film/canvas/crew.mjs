@@ -31,10 +31,10 @@ function hire(file) {
   worker.on("exit", () => fail(Error("a drawing worker stopped")));
   return {
     facts,
-    draw: (times, buffer) =>
+    draw: (times, { buffer, raw } = {}) =>
       new Promise((yes, no) => {
         waiting.set(++id, { yes, no });
-        worker.postMessage({ id, times, buffer }, buffer ? [buffer] : []);
+        worker.postMessage({ id, times, buffer, raw }, buffer ? [buffer] : []);
       }),
     close: () => worker.terminate(),
   };
@@ -48,7 +48,8 @@ export async function crew(file) {
     return {
       facts,
       close,
-      one: (t) => team[0].draw([t]),
+      /** The plain pixels of one moment. */
+      one: (t) => team[0].draw([t], { raw: true }),
       /** Pictures in order. times(frame) lists the moments of a frame. */
       async *frames(count, size, times) {
         while (team.length < size) team.push(hire(file));
@@ -57,7 +58,7 @@ export async function crew(file) {
         let next = 0;
         const start = () => {
           const f = next++;
-          const shot = team[f % size].draw(times(f), spare.pop());
+          const shot = team[f % size].draw(times(f), { buffer: spare.pop() });
           // Whoever takes this frame hears of a failure.
           shot.catch(() => {});
           queue.push(shot);
