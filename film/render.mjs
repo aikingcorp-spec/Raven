@@ -15,7 +15,7 @@ import {
   rmSync,
 } from "node:fs";
 import { resolve, dirname, join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 
@@ -67,6 +67,10 @@ async function open(browser) {
   page.on("requestfailed", (r) => errors.push(r.url()));
   await page.setViewport({ width: 1920 * scale, height: 1080 * scale });
   await page.goto(pathToFileURL(resolve(input)).href);
+  if (scale === 1 && !inspect && !cache && !patch)
+    await page.addScriptTag({
+      path: join(dirname(fileURLToPath(import.meta.url)), "average.js"),
+    });
   const facts = await page.evaluate(async (factor) => {
     await document.fonts.ready;
     const root = document.querySelector("[data-composition-id]");
@@ -196,7 +200,8 @@ try {
     captureMs = 0;
   const screenshot = {
     format: blending ? "jpeg" : "png",
-    ...(blending ? { quality: 100 } : {}),
+    // Above this the pictures cost a third more time, and the encoder drops the difference.
+    ...(blending ? { quality: 94 } : {}),
     optimizeForSpeed: true,
   };
   async function capture(session) {
@@ -272,12 +277,27 @@ try {
   async function draw({ page, session }, frame) {
     const out = [];
     const count = window(frame / fps)?.[2] ?? 1;
-    for (let i = 0; i < count; i++) {
+    const times = Array.from(
+      { length: count },
+      (_, i) => (frame + i / count / 2) / fps,
+    );
+    if (blending && shutter.length) {
       const before = performance.now();
-      await page.evaluate(
-        (t) => window.seekRaven(t),
-        (frame + i / count / 2) / fps,
+      const done = await page.evaluate(
+        (times) => window.averageRaven(times),
+        count > 1 ? times : null,
       );
+      const drawn = performance.now();
+      seekMs += drawn - before;
+      if (done && count > 1) {
+        out.push(Buffer.from(await capture(session), "base64"));
+        captureMs += performance.now() - drawn;
+        return out;
+      }
+    }
+    for (const time of times) {
+      const before = performance.now();
+      await page.evaluate((t) => window.seekRaven(t), time);
       const afterSeek = performance.now();
       seekMs += afterSeek - before;
       out.push(Buffer.from(await capture(session), "base64"));
