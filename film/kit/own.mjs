@@ -47,7 +47,8 @@ export function blank(out, files) {
     copyFileSync(join(here, from), join(out, to));
     return `@font-face{font-family:"${name}";src:url(${to});font-weight:${weight}}`;
   });
-  copyFileSync(join(here, "motion.js"), join(out, "motion.js"));
+  for (const f of ["motion.js", "moves.js"])
+    copyFileSync(join(here, f), join(out, f));
   writeFileSync(
     join(out, "index.html"),
     `<!doctype html>
@@ -64,12 +65,14 @@ body{margin:0}
 ${art.join("\n")}
 </div>
 <script src="motion.js"></script>
+<script src="moves.js"></script>
 <script>
 const film = document.querySelector("#film");
 // Canvas does not load fonts by itself.
 for (const face of document.fonts) face.load();
 
-// Build elements, canvases and outlines once, here.
+// Build elements, canvases and outlines once, here. Fonts are still loading: wrap what draws or
+// measures type here in typed(() => { … }). layer() does that by itself.
 
 // Draw the whole picture for second t, a canvas from its background up. Frames are drawn in any order and by several browsers,
 // so the same t must always give the same picture: no timers, no CSS transitions,

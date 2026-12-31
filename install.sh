@@ -9,7 +9,7 @@
 # Programs go to ~/.cache/raven-app, commands to ~/.local/bin. Running it again is quick and safe.
 set -euo pipefail
 
-version=0.5.1
+version=0.6.0
 node=24.24.0
 chrome=159.0.8154.112
 release=${RAVEN_RELEASE_URL:-https://github.com/tonynak04-source/Raven/releases/download/v$version}

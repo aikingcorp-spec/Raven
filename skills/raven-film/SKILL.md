@@ -12,8 +12,8 @@ You are the director, designer and animator. `film` gives you an empty 1920x1080
 Run `film`. If the command is missing, or it later says it needs a browser, install it (Linux, no root). It uses the Node and the Chrome or Chromium of the computer and downloads only what is missing, 20 to 200 MB. If it fails, tell the user what it printed.
 
 ```sh
-curl -fsSLo raven-install.sh https://github.com/tonynak04-source/Raven/releases/download/v0.5.1/install.sh &&
-  echo "1223769436435a784368554a9c21e046854377742ec40205a7c5e2afbdf7d502  raven-install.sh" | sha256sum -c - &&
+curl -fsSLo raven-install.sh https://github.com/tonynak04-source/Raven/releases/download/v0.6.0/install.sh &&
+  echo "5b0f4e1067dc5c5f7b52db4cd0d04e8294558131bafadcab21c26db5aced6d99  raven-install.sh" | sha256sum -c - &&
   bash raven-install.sh film
 ```
 
@@ -38,7 +38,7 @@ film final my-film/index.html film.mp4 my-film/sound.wav
 
 `index.html` is an ordinary page with one function, `draw(t)`. Use anything a browser can draw: canvas, SVG, CSS 3D, masks, blend modes, filters, type, photos, video exported to numbered pictures, any library or font you save next to it. Everything must be a local file.
 
-`motion.js` is there for you, short enough to read: `spring`, `keys` and `ramp` for timing, `noise` and `hash` for natural irregularity, `outline`, `morph`, `along` and `line` to take a drawing apart, turn it into another shape or send things along it, `letters` for type, `camera` for a world larger than the frame, `art("icon")` for a copy of your drawing. Change it or write your own.
+`motion.js` is there for you, short enough to read: `spring`, `keys` and `ramp` for timing, `noise` and `hash` for natural irregularity, `outline`, `morph`, `along` and `line` to take a drawing apart, turn it into another shape or send things along it, `letters` for type, `camera` for a world larger than the frame, `art("icon")` for a copy of your drawing. Change it or write your own. `moves.js` gets you from one picture to the next in ways a cut or a fade cannot: [references/moves.md](references/moves.md).
 
 Fast moments want real motion blur: list them in `window.__shutter` at the end of the page. It shows only in `final`, so render a short piece early if much depends on it; 12 pictures a frame are smooth, 4 can show steps on hard edges.
 
@@ -76,6 +76,10 @@ timeout 200 tail --pid="$(cat film.pid)" -n 2 -f film.log   # repeat until it en
 The log shows the time left. `film.mp4` appears only when it is complete. Make one film at a time.
 
 Send the film as a file, with one sentence on the idea. If it is too large: `film fit film.mp4 small.mp4 --max-mb N`.
+
+## Leave the computer tidy
+
+Stills, drafts and folders from `film build` and `film study` add up. After you delivered, turn on tidying once: `film tidy on 7` removes them seven days after their last change. Pick other days if the user comes back to films later, or `film tidy off` when they want to keep everything; tell them in half a sentence what you chose. `film tidy` shows what is there and `film tidy now` clears it at once. Finished films, the user's files and film folders you can still edit are never touched; `--projects` includes those folders, so ask first.
 
 ## When it only has to be quick
 

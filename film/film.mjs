@@ -3,7 +3,6 @@ import { execFileSync, spawnSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
-  mkdtempSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -15,6 +14,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { launch, need } from "./chrome.mjs";
 import { blocks, build, catalog } from "./kit/build.mjs";
+import { after, made, scratch, tidy } from "./tidy.mjs";
 import { blank, sound } from "./kit/own.mjs";
 import { BLOCKS } from "./reel/beats.mjs";
 import { LOOKS } from "./reel/looks.mjs";
@@ -40,6 +40,8 @@ const HELP = `film: draw a motion film of your own, or make one from a short scr
   film draft index.html NEW.mp4 [WAV]   640x360, no motion blur
   film final index.html NEW.mp4 [WAV]   1920x1080, motion blur, sound levels, small file
   film fit VIDEO NEW.mp4 --max-mb N     the same film in a smaller file
+  film tidy [on DAYS | off | now]       drafts, stills and other leftovers; alone shows them.
+                                        --projects also counts folders from film new
 
 --cols N sets the columns of a still sheet. Long renders report progress on stderr.
 Needs FFmpeg. make, still, check, draft and final also need a browser: PUPPETEER_EXECUTABLE_PATH.`;
@@ -56,6 +58,8 @@ function option(name, fallback) {
 }
 const cols = option("--cols", 3);
 const maxMb = option("--max-mb");
+const projects = args.includes("--projects");
+if (projects) args.splice(args.indexOf("--projects"), 1);
 const [command, input, output, ...rest] = args;
 
 function ff(...list) {
@@ -283,7 +287,7 @@ function study(video, dir) {
 async function still(file, out, times) {
   if (!times.length || times.some((t) => !(Number(t) >= 0)))
     throw Error("Give the seconds to draw");
-  const dir = mkdtempSync(join(tmpdir(), "film-"));
+  const dir = scratch(join(tmpdir(), "film-"));
   try {
     const problems = await withPage(file, async (page, problems) => {
       for (const [i, t] of times.entries()) {
@@ -441,7 +445,7 @@ function render(file, out, wav, review) {
 
 function final(file, out, wav) {
   if (existsSync(out)) throw Error(out + " exists");
-  const dir = mkdtempSync(join(dirname(resolve(out)), ".film-"));
+  const dir = scratch(join(dirname(resolve(out)), ".film-"));
   try {
     const sound = wav && join(dir, "sound.wav");
     if (wav)
@@ -461,7 +465,7 @@ function final(file, out, wav) {
 
 function make(script, out) {
   if (existsSync(out)) throw Error(out + " exists");
-  const dir = mkdtempSync(join(dirname(resolve(out)), ".make-"));
+  const dir = scratch(join(dirname(resolve(out)), ".make-"));
   try {
     const made = build(script, dir, ff);
     return {
@@ -483,7 +487,7 @@ function fit(video, out) {
   // Leaves room for 192k of sound and the container.
   const rate = Math.floor((maxMb * 7.7e6) / seconds - 200_000);
   if (rate < 400_000) throw Error(`${maxMb} MB is too small for ${seconds} s`);
-  const dir = mkdtempSync(join(dirname(resolve(out)), ".fit-"));
+  const dir = scratch(join(dirname(resolve(out)), ".fit-"));
   try {
     const pass = (n, ...rest) =>
       ff(
@@ -516,7 +520,7 @@ async function reel(file, out) {
   if (!out) throw Error("give the new video");
   if (existsSync(out)) throw Error(out + " exists");
   const raven = process.env.RAVEN ?? "raven";
-  const dir = mkdtempSync(join(dirname(resolve(out)), ".reel-"));
+  const dir = scratch(join(dirname(resolve(out)), ".reel-"));
   try {
     const sheet = /\.jpe?g$/i.test(out) && join(dir, "sheet.jpg");
     const { job, ...made } = await plan(file, dir, ff, raven, sheet);
@@ -586,18 +590,31 @@ const jobs = {
   draft: () => render(input, output, rest[0], true),
   final: () => final(input, output, rest[0]),
   fit: () => fit(input, output),
+  tidy: () =>
+    tidy(input, output, { projects, raven: process.env.RAVEN ?? "raven" }),
 };
 if (
   !jobs[command] ||
-  (!["blocks", "reel", "sound"].includes(command) && !input) ||
-  (!["check", "blocks", "reel", "new", "sound"].includes(command) && !output)
+  (!["blocks", "reel", "sound", "tidy"].includes(command) && !input) ||
+  (!["check", "blocks", "reel", "new", "sound", "tidy"].includes(command) &&
+    !output)
 ) {
   console.log(HELP);
   process.exitCode = command && command !== "--help" ? 2 : 0;
 } else {
   try {
     if (["make", "still", "check", "draft", "final"].includes(command)) need();
-    console.log(JSON.stringify(await jobs[command](), null, 1));
+    const result = await jobs[command]();
+    if (command === "new") made("project", input);
+    else if (
+      ["build", "study", "still", "draft"].includes(command) ||
+      (command === "reel" && /\.jpe?g$/i.test(output ?? ""))
+    )
+      made("draft", output);
+    else if (["make", "final", "fit", "reel"].includes(command) && output)
+      made("film", output);
+    console.log(JSON.stringify(result, null, 1));
+    if (command !== "tidy") after();
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;

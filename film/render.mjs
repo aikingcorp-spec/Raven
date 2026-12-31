@@ -1,6 +1,7 @@
 import { parseArgs } from "node:util";
 import { createHash } from "node:crypto";
 import { fingerprint, saveFrame } from "./cache.mjs";
+import { scratch } from "./tidy.mjs";
 import { launch as openBrowser, shell } from "./chrome.mjs";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
@@ -11,7 +12,6 @@ import {
   mkdirSync,
   readFileSync,
   writeFileSync,
-  mkdtempSync,
   rmSync,
 } from "node:fs";
 import { resolve, dirname, join } from "node:path";
@@ -395,7 +395,7 @@ try {
       }),
     );
   } else {
-    const dir = mkdtempSync(join(dirname(resolve(out)), ".rav-"));
+    const dir = scratch(join(dirname(resolve(out)), ".rav-"));
     try {
       const temp = join(dir, "video.mp4");
       const blend = blending

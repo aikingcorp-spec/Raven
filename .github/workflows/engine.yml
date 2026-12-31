@@ -114,6 +114,7 @@ jobs:
       - run: node tests/paint.mjs
       - run: bash tests/direct-motion.sh
       - run: bash tests/reel.sh "$RUNNER_TEMP/reel"
+      - run: bash tests/tidy.sh
       - run: bash tests/film.sh film-out
       - uses: actions/upload-artifact@v4
         if: always()

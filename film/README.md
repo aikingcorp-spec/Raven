@@ -15,7 +15,7 @@ node film.mjs make ../examples/film/script.json moc.mp4
 
 `raven` and `ffmpeg` must be on `PATH`. [quick.md](../skills/raven-film/references/quick.md) explains the script and how to write a good one. Each scene is one file in [kit/blocks](kit/blocks): `fields` documents it, `build` makes its markup, `draw` paints one moment, `cues` places its sounds and `blur` marks its fast moves. Copy one to add your own.
 
-`film new` starts a film that is one HTML page: canvas, SVG, CSS 3D, anything a browser draws. [motion.js](kit/motion.js) helps with timing, shapes and type and has no style of its own. Everything the page loads must be a local file.
+`film new` starts a film that is one HTML page: canvas, SVG, CSS 3D, anything a browser draws. [motion.js](kit/motion.js) helps with timing, shapes and type and has no style of its own. [moves.js](kit/moves.js) holds [transitions](../skills/raven-film/references/moves.md); their ideas follow [Cinetic Studio](https://github.com/Leonxlnx/cinetic) by Leon Lin (MIT), the code is our own. Everything the page loads must be a local file.
 
 ## Scene contract
 
@@ -46,6 +46,10 @@ node film.mjs make ../examples/film/script.json moc.mp4
 - Load images with `<img>` in the page so they are ready before the first frame. For real footage, export numbered pictures and draw the one that matches `t`.
 - `window.__shutter = [[from, to, samples], …]` adds real motion blur to `final` during those seconds. Samples are 4, 6 or 12, and each count must divide the largest one. Cost grows with the count, so mark only fast moves.
 - Sound is one WAV file as long as the film. `final` sets its loudness to -14 LUFS.
+
+## Tidying
+
+`film` writes down the drafts, stills and folders it makes in `~/.local/state/raven`. `film tidy on 7` removes them seven days after their last change, at the next film command; `film tidy off` stops that and is the default. A file that was replaced or edited since, a folder with a finished film in it and everything `film` did not make stay. Folders of runs that were killed go in any case.
 
 ## Speed
 
