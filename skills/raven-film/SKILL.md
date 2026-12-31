@@ -13,7 +13,7 @@ Run `film blocks`. If the command is missing, or a film command says it needs a 
 
 ```sh
 curl -fsSLo raven-install.sh https://github.com/tonynak04-source/Raven/releases/download/v0.4.1/install.sh &&
-  echo "92336d4f80b1b4c047ec385275abf675f4adb0b14e1b8b93b7219953b3410412  raven-install.sh" | sha256sum -c - &&
+  echo "4f7fd5140e70815ac822e5332ac697db7481f2baf58ace328a58ef1747677fdf  raven-install.sh" | sha256sum -c - &&
   bash raven-install.sh film
 ```
 

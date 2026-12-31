@@ -116,16 +116,16 @@ fi
 # Only films are drawn by a browser. One that is already here saves 280 MB.
 if [ "$want" = film ]; then
   flags=
-  opens() { # BROWSER: starts it, without its sandbox if a container forbids that. Films load local files only.
+  opens() { # BROWSER: as film does it, without its sandbox if a container forbids that. Films load local files only.
     local flag
     for flag in "" --no-sandbox; do
-      rm -rf "$work/profile"
-      if timeout 60 "$1" --headless --user-data-dir="$work/profile" $flag --dump-dom about:blank \
-        >"$work/page" 2>"$work/browser.log" </dev/null && grep -q '<html' "$work/page"; then
+      if PUPPETEER_EXECUTABLE_PATH=$1 FILM_CHROME_FLAGS=$flag timeout 60 "$node_bin" "$app/film/film/try-browser.mjs" \
+        >"$work/browser.log" 2>&1 </dev/null; then
         flags=$flag
         return
       fi
     done
+    echo "$1 does not start: $(grep -m 3 . "$work/browser.log")"
     return 1
   }
   recent() { # BROWSER: version 120 or later
@@ -161,7 +161,7 @@ if [ "$want" = film ]; then
       place "$work/$name" "$own"
     fi
     browser=$own/chrome-headless-shell
-    opens "$browser" || fail "the browser does not start: $(tail -3 "$work/browser.log")"
+    opens "$browser" || fail "no browser works here"
   fi
   printf 'export PUPPETEER_EXECUTABLE_PATH="%s" FILM_CHROME_FLAGS="%s"\n' "$browser" "$flags" >"$work/browser.txt"
   mv -f "$work/browser.txt" "$root/browser"
