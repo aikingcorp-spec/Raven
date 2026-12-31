@@ -9,9 +9,10 @@
 # Programs go to ~/.cache/raven-app, commands to ~/.local/bin. Running it again is quick and safe.
 set -euo pipefail
 
-version=0.6.0
+version=0.7.0
 node=24.24.0
 chrome=159.0.8154.112
+skia=0.1.80
 release=${RAVEN_RELEASE_URL:-https://github.com/tonynak04-source/Raven/releases/download/v$version}
 root=$HOME/.cache/raven-app
 app=$root/$version
@@ -27,11 +28,13 @@ case $(uname -m) in
     arch=amd64 node_arch=x64 chrome_arch=linux64
     node_sha=dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937
     chrome_sha=698e182d4e1144476a76e1453057a7cd8b4a5532270ff8813942df620b02a802
+    skia_sha=ecc8e67c4ffc3973bac790a743c359fbc6edb3a3d46cc2cb32916ed3a58b4d00
     ;;
   aarch64)
     arch=arm64 node_arch=arm64 chrome_arch=linux-arm64
     node_sha=b6f6681e3560e4d61ffbcd6686e25640624276f4b6b28015647bbeee0fb9a5a8
     chrome_sha=c9133d3f2ab193c266b6b5611e65d30813c8168896e15d00440df4030757bd00
+    skia_sha=262a75ae3135d98b9eb3f33912692867f64f9922fd4dacebb54a23b3d6b9d3a8
     ;;
   *) fail "no build for $(uname -m)" ;;
 esac
@@ -109,12 +112,24 @@ if [ -n "$want" ]; then
 #!/bin/sh
 export PATH="$app/raven:$(dirname "$node_bin"):\$PATH"
 [ ! -f "$root/browser" ] || . "$root/browser"
+for skia in "$root/skia-$skia"/*.node; do
+  [ ! -f "\$skia" ] || export NAPI_RS_NATIVE_LIBRARY_PATH="\$skia"
+done
 exec "$node_bin" "$app/film/film/film.mjs" "\$@"
 END
 fi
 
-# Only films are drawn by a browser. One that is already here saves 280 MB.
 if [ "$want" = film ]; then
+  # Draws films that are one canvas, without a browser. Where it does not run, the browser does it.
+  if [ ! -d "$root/skia-$skia" ]; then
+    room 100
+    name=canvas-linux-$node_arch-gnu
+    fetch "https://registry.npmjs.org/@napi-rs/$name/-/$name-$skia.tgz" "$work/skia.tgz" "$skia_sha"
+    mkdir "$work/skia"
+    tar xzf "$work/skia.tgz" -C "$work/skia" --strip-components=1
+    place "$work/skia" "$root/skia-$skia"
+  fi
+  # All other films and stills need a browser. One that is already here saves 280 MB.
   flags=
   opens() { # BROWSER: as film does it, without its sandbox if a container forbids that. Films load local files only.
     local flag
@@ -169,5 +184,6 @@ fi
 
 # Older versions, once no render can still be using them.
 find "$root" -mindepth 1 -maxdepth 1 -type d -mtime +1 \
-  ! -name "$version" ! -name "node-$node" ! -name "chrome-$chrome" -exec rm -rf {} +
+  ! -name "$version" ! -name "node-$node" ! -name "chrome-$chrome" \
+  ! -name "skia-$skia" -exec rm -rf {} +
 echo "ready: $bin/raven${want:+ and $bin/film}"

@@ -603,7 +603,7 @@ if (
   process.exitCode = command && command !== "--help" ? 2 : 0;
 } else {
   try {
-    if (["make", "still", "check", "draft", "final"].includes(command)) need();
+    if (["make", "still", "check"].includes(command)) need();
     const result = await jobs[command]();
     if (command === "new") made("project", input);
     else if (

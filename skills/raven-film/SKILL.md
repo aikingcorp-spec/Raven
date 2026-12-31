@@ -9,11 +9,11 @@ You are the director, designer and animator. `film` gives you an empty 1920x1080
 
 ## Set up once
 
-Run `film`. If the command is missing, or it later says it needs a browser, install it (Linux, no root). It uses the Node and the Chrome or Chromium of the computer and downloads only what is missing, 20 to 200 MB. If it fails, tell the user what it printed.
+Run `film`. If the command is missing, or it later says it needs a browser, install it (Linux, no root). It uses the Node and the Chrome or Chromium of the computer and downloads only what is missing, 30 to 200 MB. If it fails, tell the user what it printed.
 
 ```sh
-curl -fsSLo raven-install.sh https://github.com/tonynak04-source/Raven/releases/download/v0.6.0/install.sh &&
-  echo "5b0f4e1067dc5c5f7b52db4cd0d04e8294558131bafadcab21c26db5aced6d99  raven-install.sh" | sha256sum -c - &&
+curl -fsSLo raven-install.sh https://github.com/tonynak04-source/Raven/releases/download/v0.7.0/install.sh &&
+  echo "b816a0313ee4c47d203b27d2c89f173f15fe46b2ad09536e496046d3c89f7df0  raven-install.sh" | sha256sum -c - &&
   bash raven-install.sh film
 ```
 
@@ -58,7 +58,7 @@ You cannot judge a film from its code. Look at stills all the time: a dozen mome
 
 Redo the weakest part until you would sign it. A big change late is cheaper than an average film.
 
-Text needs time to be read and room at the edges; `film check` finds page text that overlaps, leaves the frame or is tiny; it cannot read canvas, so look at that yourself. A 1080p frame takes 0.2 to 0.6 seconds on a small computer. Large blurs, many 3D layers and noise textures cost the most, and grain over the whole picture makes a large file.
+Text needs time to be read and room at the edges; `film check` finds page text that overlaps, leaves the frame or is tiny; it cannot read canvas, so look at that yourself. A 1080p frame takes 0.2 to 0.6 seconds on a small computer. A film that is one canvas with everything drawn on it renders fastest, about 0.1 seconds a frame, because no browser is needed. Large blurs, many 3D layers and noise textures cost the most, and grain over the whole picture makes a large file.
 
 ## Making the film takes minutes
 
