@@ -132,7 +132,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        look: [poster, paper, magazine, cinema, glow, studio]
+        look: [poster, paper, magazine, cinema, glow, studio, story]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -149,7 +149,7 @@ jobs:
           chmod +x bin/film
           echo "$PWD/raven" >> "$GITHUB_PATH"
           echo "$PWD/bin" >> "$GITHUB_PATH"
-      - run: bash tests/looks.sh ${{ matrix.look }} looks-out
+      - run: bash tests/${{ matrix.look == 'story' && 'story.sh' || format('looks.sh {0}', matrix.look) }} looks-out
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "look-${{ matrix.look }}", path: looks-out }

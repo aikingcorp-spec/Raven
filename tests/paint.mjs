@@ -93,4 +93,128 @@ k.blur(
   1,
 );
 for (const v of k.floats(soft)) near(v, 0.5, 1e-4, "even blur");
+
+// Pictures laid on a frame: plain, turned, enlarged and cut, against sampling by hand.
+const board = (w, h, f) => {
+  const b = k.byteRoom(w * h * 4);
+  k.bytes(b).set(Uint8Array.from({ length: w * h * 4 }, f));
+  return { w, h, raw: b, px: { at: b.at, n: w * h } };
+};
+const how = k.floatRoom(13);
+const [fw, fh] = [64, 48];
+const art = board(24, 18, (_, i) => {
+  // Colours carry their alpha, so none is above it.
+  const p = i >> 2;
+  const alpha = [255, 0, 130][p % 3];
+  return i % 4 === 3 ? alpha : Math.floor((alpha * ((p * 37 + i) % 256)) / 255);
+});
+for (const [turn, scale, strength, clip] of [
+  [0, 1, 1, [0, 0, fw, fh, 0]],
+  [0, 1, 0.5, [10, 9, 50, 40, 0]],
+  [0.3, 1.7, 1, [0, 0, fw, fh, 0]],
+  [-1.2, 0.8, 0.7, [20, 10, 44, 36, 6]],
+]) {
+  const to = board(fw, fh, (_, i) => (i % 4 === 3 ? 255 : (i * 7) % 256));
+  const old = Uint8Array.from(k.bytes(to.raw));
+  const [c, s] = [Math.cos(turn) / scale, Math.sin(turn) / scale];
+  const [dx, dy] = [0.5 - 32, 0.5 - 24];
+  const m = [c, -s, s, c, c * dx + s * dy + 11.5, -s * dx + c * dy + 8.5];
+  k.floats(how).set([...m, strength, 0, ...clip]);
+  k.place(to.px, fw, art.px, art.w, how);
+  const [now, src] = [k.bytes(to.raw), k.bytes(art.raw)];
+  const texel = (x, y, q) =>
+    x < 0 || y < 0 || x >= art.w || y >= art.h
+      ? 0
+      : src[(y * art.w + x) * 4 + q];
+  for (let y = 0; y < fh; y++)
+    for (let x = 0; x < fw; x++) {
+      const [u, v] = [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+      const [i, j] = [Math.floor(u), Math.floor(v)];
+      const [a, b] = [u - i, v - j];
+      const read = (q) =>
+        (texel(i, j, q) * (1 - a) + texel(i + 1, j, q) * a) * (1 - b) +
+        (texel(i, j + 1, q) * (1 - a) + texel(i + 1, j + 1, q) * a) * b;
+      const [x0, y0, x1, y1, r] = clip;
+      const far = Math.hypot(
+        Math.max(x0 + r - x - 0.5, x + 0.5 - (x1 - r), 0),
+        Math.max(y0 + r - y - 0.5, y + 0.5 - (y1 - r), 0),
+      );
+      const part =
+        strength * (far ? Math.min(1, Math.max(0, r - far + 0.5)) : 1);
+      const at = (y * fw + x) * 4;
+      for (let q = 0; q < 3; q++)
+        near(
+          now[at + q],
+          old[at + q] * (1 - (read(3) * part) / 255) + read(q) * part,
+          4,
+          `place ${turn} ${x} ${y} ${q}`,
+        );
+      assert.ok(now[at + 3] >= 250, "a frame has no holes");
+    }
+}
+
+// Sixteen faint copies add up to the picture.
+const pile = board(fw, fh, () => 0);
+for (let i = 0; i < 16; i++) {
+  k.floats(how).set([
+    1,
+    0,
+    0,
+    1,
+    -20,
+    -15,
+    1 / 16,
+    (1 + i * 16) / 256,
+    0,
+    0,
+    fw,
+    fh,
+    0,
+  ]);
+  k.place(pile.px, fw, art.px, art.w, how);
+}
+for (let y = 0; y < art.h; y++)
+  for (let x = 0; x < art.w; x++)
+    for (let q = 0; q < 4; q++)
+      near(
+        k.bytes(pile.raw)[((y + 15) * fw + x + 20) * 4 + q],
+        k.bytes(art.raw)[(y * art.w + x) * 4 + q],
+        0,
+        "sum",
+      );
+
+// The speaker as a picture, and a picture at half its size.
+for (const W of [8, 270, 1078]) {
+  const raw = bytes(W * 3, () => any() * 256);
+  const alpha = floats(W, (_, x) => [0, any(), 1][Math.floor(x / 7) % 3]);
+  const out = board(W, 1, () => 9);
+  k.cut(out.px, raw, alpha, 1.1, 0.9, 5);
+  const [o, r, a] = [k.bytes(out.raw), k.bytes(raw), k.floats(alpha)];
+  for (let x = 0; x < W; x++) {
+    const c = [0, 1, 2].map((q) => top((r[x * 3 + q] - 118) * 1.1 + 118));
+    const l = c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114;
+    for (let q = 0; q < 3; q++)
+      near(
+        o[x * 4 + q],
+        top(l + (c[q] - l) * 0.9 + [5, 1.5, -5][q]) * a[x],
+        0.51,
+        `cut ${W} ${x} ${q}`,
+      );
+    near(o[x * 4 + 3], a[x] * 255, 0.51, "cut alpha");
+  }
+}
+const small = board(12, 9, () => 0);
+k.halve(art.px, art.w, small.px, small.w);
+for (let y = 0; y < 9; y++)
+  for (let x = 0; x < 12; x++)
+    for (let q = 0; q < 4; q++) {
+      const s = k.bytes(art.raw);
+      const at = (y * 2 * 24 + x * 2) * 4 + q;
+      near(
+        k.bytes(small.raw)[(y * 12 + x) * 4 + q],
+        (s[at] + s[at + 4] + s[at + 96] + s[at + 100]) / 4,
+        0.51,
+        "halve",
+      );
+    }
 console.log("painter: all kernels agree");

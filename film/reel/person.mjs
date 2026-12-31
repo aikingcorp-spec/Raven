@@ -22,8 +22,8 @@ export const BESIDE = {
   words: 0.512,
   head: 0.575,
 };
-const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
-const smooth = (a, b, v) => {
+export const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+export const smooth = (a, b, v) => {
   const t = clamp((v - a) / (b - a));
   return t * t * (3 - 2 * t);
 };
@@ -38,7 +38,7 @@ async function model() {
   return (session = await ort.InferenceSession.create(readFileSync(file)));
 }
 /** How much of each cell of a 256 x 256 grid belongs to a person. */
-async function mask(frame, w, h) {
+export async function mask(frame, w, h) {
   const x = new Float32Array(3 * N * N);
   for (let j = 0; j < N; j++) {
     const y0 = Math.floor(((j + 0.25) * h) / N) * w;
@@ -91,7 +91,7 @@ function tidy(m) {
 }
 
 let ready;
-async function picture(svg) {
+export async function picture(svg) {
   ready ??= initWasm(
     readFileSync(
       createRequire(import.meta.url).resolve("@resvg/resvg-wasm/index_bg.wasm"),
@@ -106,7 +106,7 @@ async function picture(svg) {
 }
 
 /** Raw frames of a file through a filter, one at a time. */
-async function* frames(src, filter, w, h, count, before) {
+export async function* frames(src, filter, w, h, count, before) {
   const ff = spawn(
     "ffmpeg",
     [
@@ -126,8 +126,11 @@ async function* frames(src, filter, w, h, count, before) {
       "rawvideo",
       "pipe:1",
     ],
-    { stdio: ["ignore", "pipe", "inherit"] },
+    { stdio: ["ignore", "pipe", "pipe"] },
   );
+  // It also complains when nobody wants the rest, so only a failure is told.
+  let told = "";
+  ff.stderr.on("data", (d) => (told = (told + d).slice(-2000)));
   const size = w * h * 3;
   let last;
   let next = Buffer.allocUnsafe(size);
@@ -146,7 +149,7 @@ async function* frames(src, filter, w, h, count, before) {
         sent++;
         yield last;
       }
-    if (!last) throw Error("cannot read frames of " + src);
+    if (!last) throw Error(`cannot read frames of ${src}\n${told}`);
     for (; sent < count; sent++) yield last;
   } finally {
     ff.kill();
@@ -254,9 +257,9 @@ export class Stage {
     return this;
   }
 
-  encoder(out) {
+  encoder(out, pixels = "rgb24") {
     const { W, H, fps } = this;
-    const list = `-v error -y -f rawvideo -pix_fmt rgb24 -s ${W}x${H} -r ${fps} -i pipe:0 -vf scale=out_color_matrix=bt709:out_range=tv,format=yuv420p -c:v libx264 -preset veryfast -crf 14 -colorspace bt709 -color_primaries bt709 -color_trc bt709`;
+    const list = `-v error -y -f rawvideo -pix_fmt ${pixels} -s ${W}x${H} -r ${fps} -i pipe:0 -vf scale=out_color_matrix=bt709:out_range=tv,format=yuv420p -c:v libx264 -preset veryfast -crf 14 -colorspace bt709 -color_primaries bt709 -color_trc bt709`;
     const ff = spawn("ffmpeg", [...list.split(" "), out], {
       stdio: ["pipe", "ignore", "inherit"],
     });
@@ -471,12 +474,17 @@ export class Stage {
     return b;
   }
 
-  /** One finished frame. `raw` covers the rows from `top` on, `small` is its mask. */
-  paint(raw, rows, top, small, f, cards) {
-    const { W, H, w, h, look, accent, d } = this;
+  /** Soft edges: `radius` is in cells of the quarter-size planes. */
+  blur(src, out, radius, rounds) {
+    const { k, spare, row } = this.d;
+    k.blur(src, out, spare, row, Math.max(1, Math.round(radius)), rounds);
+  }
+
+  /** Where the speaker is and what the room looks like without them. */
+  study(raw, rows, top, small, f) {
+    const { W, w, h, look, d } = this;
     const { k } = d;
-    const blur = (src, out, radius, rounds) =>
-      k.blur(src, out, d.spare, d.row, Math.max(1, Math.round(radius)), rounds);
+    const blur = (...args) => this.blur(...args);
     k.bytes(d.raw).set(raw);
     k.floats(d.small).set(small);
     const photo = part(d.raw, 0, raw.length, 1);
@@ -493,7 +501,6 @@ export class Stage {
     blur(d.both, d.slope, r / 2, 1);
     blur(d.square, d.base, r / 2, 1);
     k.step(d.mask, d.near, 0.25, 0.75);
-    const crown = this.ring && head(k.floats(d.near), w, h);
 
     // The room without the speaker: colours flow in from around them. It is soft, so it may lag a little.
     if (look.ground !== "art" && (!this.lived || f % 4 === 0)) {
@@ -517,6 +524,15 @@ export class Stage {
         else k.floats(d.room[q]).set(k.floats(fresh[q]));
       this.lived = true;
     }
+  }
+
+  /** One finished frame. `raw` covers the rows from `top` on, `small` is its mask. */
+  paint(raw, rows, top, small, f, cards) {
+    const { W, H, w, h, look, accent, d } = this;
+    const { k } = d;
+    const blur = (...args) => this.blur(...args);
+    this.study(raw, rows, top, small, f);
+    const crown = this.ring && head(k.floats(d.near), w, h);
     // Soft planes around the speaker: [plane, colour, how much it covers].
     const around = [];
     let body = d.near;

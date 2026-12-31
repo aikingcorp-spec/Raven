@@ -1,0 +1,128 @@
+{
+  "template": "story",
+  "host": "Sarah_Jones.mp4",
+  "words": "sarah.srt",
+  "from": 7.58,
+  "to": 33.1,
+  "accent": "#8fb4ff",
+  "cast": {
+    "gold": {
+      "src": "satellite.svg",
+      "name": "GOLD"
+    }
+  },
+  "beats": [
+    {
+      "say": "Vệ tinh **GOLD**",
+      "show": {
+        "kind": "figure",
+        "who": "gold",
+        "side": "right"
+      }
+    },
+    {
+      "at": "directly affected",
+      "say": "nơi ***Mặt Trời*** chạm vào trước",
+      "show": {
+        "kind": "crowd",
+        "items": ["Bão từ", "Cực quang", "Khí nóng lên"]
+      }
+    },
+    {
+      "at": "what we call",
+      "say": "đo thứ gọi là *thời tiết không gian*",
+      "show": {
+        "kind": "picture",
+        "src": "ISS_Airglow.mp4",
+        "in": 1,
+        "note": "Nhìn từ trạm vũ trụ ISS",
+        "to": "space weather"
+      }
+    },
+    {
+      "at": "Scientists are working",
+      "say": "Dự báo cho ***chuẩn***",
+      "show": {
+        "kind": "versus",
+        "left": {
+          "title": "Bây giờ",
+          "items": ["Báo muộn", "Sai số lớn"]
+        },
+        "right": {
+          "title": "Sắp tới",
+          "items": ["Báo sớm", "Kịp che chắn"]
+        }
+      }
+    },
+    {
+      "at": "because it directly",
+      "say": "vì nó chạm tới **ba thứ**",
+      "show": {
+        "kind": "points",
+        "title": "Ai bị ảnh hưởng?",
+        "to": "GPS",
+        "items": [
+          {
+            "text": "Vệ tinh",
+            "at": "safety"
+          },
+          {
+            "text": "Phi hành gia",
+            "at": "health"
+          },
+          {
+            "text": "Định vị trong máy bạn",
+            "at": "technologies"
+          }
+        ]
+      }
+    },
+    {
+      "at": "life like GPS",
+      "say": "cả *GPS* nữa",
+      "show": {
+        "kind": "cards",
+        "items": [
+          {
+            "text": "01",
+            "name": "Bay"
+          },
+          {
+            "text": "02",
+            "name": "Lái xe"
+          },
+          {
+            "text": "03",
+            "name": "Giao hàng"
+          }
+        ]
+      }
+    },
+    {
+      "at": "Where will GOLD",
+      "say": "GOLD ở **đâu?**",
+      "show": {
+        "kind": "figure",
+        "who": "gold",
+        "side": "left"
+      }
+    },
+    {
+      "at": "sitting",
+      "say": "cao hơn *35 nghìn km*",
+      "show": {
+        "kind": "count",
+        "count": 35400,
+        "unit": " km",
+        "note": "trên mặt đất"
+      }
+    }
+  ],
+  "end": {
+    "say": "**Nhìn trời** *trước đã.*",
+    "title": "Thời tiết không gian",
+    "text": "GOLD",
+    "note": "@moc.example",
+    "who": ["gold"]
+  }
+}

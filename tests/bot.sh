@@ -53,6 +53,10 @@ docker cp examples/reel bot:/home/rakazo/looks
 bot 'time film reel looks/look.json look.mp4 --max-mb 9 && raven probe look.mp4 && ls -l look.mp4 && echo "peak bytes:" && cat /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.events' | tee "$out/look.txt"
 grep -q 'oom_kill 0' "$out/look.txt"
 docker cp bot:/home/rakazo/look.mp4 "$out/look.mp4"
+# The same person, directed phrase by phrase.
+bot 'time film reel looks/story.json story.mp4 --max-mb 9 && raven probe story.mp4 && echo "peak bytes:" && cat /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.events' | tee "$out/story.txt"
+grep -q 'oom_kill 0' "$out/story.txt"
+docker cp bot:/home/rakazo/story.mp4 "$out/story.mp4"
 # Vietnamese speech to words. A Google FLEURS sentence, CC BY 4.0.
 docker cp tests/speech-vi.m4a bot:/home/rakazo/speech.m4a
 bot 'time film words speech.m4a words.json' | tee "$out/words.txt"

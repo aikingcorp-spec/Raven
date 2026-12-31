@@ -3,8 +3,8 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
-import { compose } from "../kit/sound.mjs";
 import { paint } from "./crew.mjs";
+import { direct } from "./beats.mjs";
 import { LOOKS } from "./looks.mjs";
 import { BESIDE, CLOSE, locate } from "./person.mjs";
 import {
@@ -16,6 +16,7 @@ import {
   known,
   points,
 } from "./type.mjs";
+import { RATE, track } from "./track.mjs";
 import { find, read, share, speech } from "./words.mjs";
 
 export const TEMPLATES = {
@@ -38,6 +39,13 @@ export const TEMPLATES = {
     at: 0.79,
     zoom: 0.1,
   },
+  story: {
+    about:
+      "Every phrase makes something happen: its words behind the head, things and cards around the speaker. Needs beats and words.",
+    captions: "none",
+    at: 0.7,
+    zoom: 0,
+  },
   voice: {
     about:
       "No speaker: broll all the way under a voice, with large words in the middle.",
@@ -47,13 +55,168 @@ export const TEMPLATES = {
   },
 };
 const FIELDS =
-  "template look note big keep stickers size fps host voice words lines hook accent captions face from to pauses broll points end music mood keep_sound".split(
+  "template beats cast look note big keep stickers size fps host voice words lines hook accent captions face from to pauses broll points end music mood keep_sound".split(
     " ",
   );
 const isPicture = (f) => /\.(png|jpe?g|webp)$/i.test(f);
-const RATE = 48000;
 
-export async function plan(file, dir, ff, raven) {
+/** Each sentence with the time it has in the reel, to place pictures by. */
+const sentences = (words, fps) =>
+  words.reduce((list, w, i) => {
+    if (!i || /[.!?…]["”]?$/.test(words[i - 1].word))
+      list.push(`${(w.f0 / fps).toFixed(1)}`);
+    list[list.length - 1] += " " + w.word;
+    return list;
+  }, []);
+
+/** A reel that is directed phrase by phrase. */
+async function story({
+  r,
+  talk,
+  pcm,
+  parts,
+  words,
+  total,
+  fps,
+  size,
+  dir,
+  raven,
+  ff,
+  own,
+  bad,
+  warnings,
+  range,
+  sheet,
+}) {
+  const probe = JSON.parse(execFileSync(raven, ["probe", talk]));
+  const tail = r.end
+    ? Math.round((r.end.seconds ?? 2.8) * fps) - Math.round(0.4 * fps)
+    : 0;
+  const long = total + tail;
+  const files = {};
+  const script = { r, words, fps, total: long, size };
+  const scene = direct({
+    ...script,
+    find,
+    fail: bad,
+    own: (what, f) => (files[f] = own(what, f)),
+  });
+  warnings.push(...scene.warnings);
+  mkdirSync(join(dir, "art"), { recursive: true });
+  const work = [];
+  let usual = null;
+  for (const [i, p] of parts.entries()) {
+    const last = i === parts.length - 1;
+    const n = p.n + (last ? tail : 0);
+    const seconds = p.n / fps;
+    const seen = await locate(
+      talk,
+      probe.size,
+      [0.2, 0.5, 0.8].map((k) => p.a + seconds * k),
+    );
+    usual = seen ?? usual;
+    if (!usual)
+      bad(
+        `no person found at ${p.a.toFixed(1)} s; the story template needs one`,
+      );
+    // A long stretch is painted by several hands; nobody sees where they meet.
+    const pieces = Math.max(1, Math.round(n / (fps * 5)));
+    for (let k = 0; k < pieces; k++) {
+      const [f0, f1] = [k, k + 1].map((v) => Math.round((v * n) / pieces));
+      work.push({
+        kind: "speaker",
+        src: talk,
+        size: probe.size,
+        ...usual,
+        ...(r.face ? { face: r.face } : {}),
+        in: p.a + f0 / fps,
+        f0: p.at + f0,
+        first: k === 0,
+        near: i % 2 === 1,
+        start: p.at / fps,
+        span: [p.at / fps, (p.at + n) / fps],
+        duration: (f1 - f0) / fps,
+        out: join(dir, "art", `story-${work.length}.mp4`),
+      });
+    }
+  }
+  const stage = { script, files, accent: r.accent ?? "#c6da5c", size, fps };
+  if (sheet) {
+    // One frame of every beat, late enough for everything to have arrived.
+    const looks = scene.moments.map((t, i) => {
+      const f = Math.min(long - 1, Math.max(0, Math.round(t * fps)));
+      const w = work.findLast((v) => v.f0 <= f);
+      return {
+        ...w,
+        in: w.in + (f - w.f0) / fps,
+        f0: f,
+        first: true,
+        duration: 1 / fps,
+        out: join(dir, "art", `look-${i}.mp4`),
+      };
+    });
+    await paint(stage, looks);
+    const wide = Math.min(6, looks.length);
+    const list = join(dir, "art", "looks.txt");
+    // Raven's own FFmpeg reads such a list, but has no concat filter.
+    writeFileSync(list, looks.map((_, i) => `file look-${i}.mp4\n`).join(""));
+    ff(
+      "-f",
+      "concat",
+      "-i",
+      list,
+      "-vf",
+      `scale=360:-2,tile=${wide}x${Math.ceil(looks.length / wide)}:padding=6`,
+      "-frames:v",
+      "1",
+      "-q:v",
+      "3",
+      sheet,
+    );
+    return {
+      warnings,
+      seconds: +(long / fps).toFixed(2),
+      said: sentences(words, fps),
+      frames_at: scene.moments.map((t) => +t.toFixed(1)),
+    };
+  }
+  const seconds = long / fps;
+  track({
+    r,
+    pcm,
+    parts,
+    fps,
+    seconds,
+    cues: scene.cues,
+    scenes: scene.scenes,
+    dir,
+    ff,
+    own,
+  });
+  await paint(stage, work);
+  const job = join(dir, "job.json");
+  writeFileSync(
+    job,
+    JSON.stringify({
+      version: 1,
+      size,
+      fps,
+      shots: work.map((w) => ({ src: w.out, duration: w.duration })),
+      audio: [{ src: "sound.wav", duration: seconds }],
+    }),
+  );
+  return {
+    warnings,
+    job,
+    seconds: +seconds.toFixed(2),
+    said: sentences(words, fps),
+    removed_seconds: +(range[1] - range[0] - total / fps).toFixed(2),
+    shots: work.length,
+  };
+}
+
+/** With `sheet`, a picture is made of every beat of a story, and nothing is rendered. */
+export async function plan(file, dir, ff, raven, sheet) {
   const root = dirname(resolve(file));
   const r = JSON.parse(readFileSync(file, "utf8"));
   const bad = (t) => {
@@ -81,6 +244,22 @@ export async function plan(file, dir, ff, raven) {
     r.look === undefined
       ? null
       : (LOOKS[r.look] ?? bad(`look is ${Object.keys(LOOKS).join(", ")}`));
+  if (sheet && r.template !== "story")
+    bad("a sheet of pictures is for the story template");
+  if (r.template === "story") {
+    if (!r.words) bad("a story needs words with times");
+    for (const k of [
+      "look",
+      "broll",
+      "points",
+      "big",
+      "hook",
+      "stickers",
+      "lines",
+    ])
+      if (r[k]) bad(`a story has no ${k}; use beats`);
+  } else if (r.beats || r.cast)
+    bad("beats and cast belong to the template story");
   if (look && !["host", "list"].includes(r.template))
     bad("a look needs a speaker: template host or list");
   if (r.big && !look) bad("big words stand behind the speaker and need a look");
@@ -203,6 +382,25 @@ export async function plan(file, dir, ff, raven) {
     );
   };
   words = words.map((w) => ({ ...w, f0: out(w.start), f1: out(w.end) }));
+  if (r.template === "story")
+    return story({
+      r,
+      talk,
+      pcm,
+      parts,
+      words,
+      total,
+      fps,
+      size: [W, H],
+      dir,
+      raven,
+      ff,
+      own,
+      bad,
+      warnings,
+      range: [first, last],
+      sheet,
+    });
 
   const spot = (what, v, from = 0, end = false) => {
     if (Number.isFinite(v)) return Math.min(total, Math.round(v * fps));
@@ -674,96 +872,7 @@ export async function plan(file, dir, ff, raven) {
     if (r.template !== "voice" || b.f0)
       cues.push(["whoosh", Math.max(0, b.f0 / fps - 0.18), 0.36]);
 
-  // Voice cut like the picture, then music that steps back whenever someone speaks.
-  const N = Math.round(seconds * RATE);
-  const voice = new Float32Array(N);
-  for (const p of parts) {
-    const [src, dst, len] = [
-      Math.round(p.a * RATE),
-      Math.round((p.at / fps) * RATE),
-      Math.round((p.n / fps) * RATE),
-    ];
-    for (let i = 0; i < len && dst + i < N; i++)
-      voice[dst + i] =
-        (pcm[src + i] ?? 0) * Math.min(1, i / 240, (len - i) / 240);
-  }
-  let peak = 0;
-  for (const v of voice) peak = Math.max(peak, Math.abs(v));
-  const gain = peak ? 0.7 / peak : 1;
-  const wav = (b) =>
-    new Int16Array(
-      b.buffer.slice(b.byteOffset + 44, b.byteOffset + 44 + N * 4),
-    );
-  const effects = wav(
-    compose({ bpm: 90, duration: seconds, scenes: [], cues }),
-  );
-  let music;
-  if (r.music && r.music !== true) {
-    const b = ff(
-      "-stream_loop",
-      "-1",
-      "-i",
-      own("music", r.music),
-      "-t",
-      String(seconds),
-      "-ac",
-      "2",
-      "-ar",
-      String(RATE),
-      "-f",
-      "s16le",
-      "-",
-    );
-    music = new Int16Array(
-      b.buffer.slice(b.byteOffset, b.byteOffset + (b.length & ~3)),
-    );
-  } else if (r.music !== false)
-    music = wav(
-      compose({
-        bpm: 92,
-        duration: seconds,
-        mood: r.mood ?? "bright",
-        scenes: [{ start: 0, length: seconds, mood: "groove" }],
-        cues: [],
-      }),
-    );
-  const mix = Buffer.alloc(44 + N * 4);
-  mix.write("RIFF", 0);
-  mix.writeUInt32LE(36 + N * 4, 4);
-  mix.write("WAVEfmt ", 8);
-  mix.writeUInt32LE(16, 16);
-  mix.writeUInt16LE(1, 20);
-  mix.writeUInt16LE(2, 22);
-  mix.writeUInt32LE(RATE, 24);
-  mix.writeUInt32LE(RATE * 4, 28);
-  mix.writeUInt16LE(4, 32);
-  mix.writeUInt16LE(16, 34);
-  mix.write("data", 36);
-  mix.writeUInt32LE(N * 4, 40);
-  let heard = 0;
-  for (let i = 0; i < N; i++) {
-    const v = voice[i] * gain;
-    // Quick down, slow up.
-    heard += (Math.abs(v) - heard) * (Math.abs(v) > heard ? 0.002 : 0.00004);
-    const bed = 0.24 / (1 + heard * 14);
-    for (const c of [0, 1]) {
-      const m =
-        ((music?.[i * 2 + c] ?? 0) / 32768) * bed +
-        (effects[i * 2 + c] / 32768) * 0.4;
-      mix.writeInt16LE(
-        Math.round(Math.tanh(v + m) * 32000),
-        44 + i * 4 + c * 2,
-      );
-    }
-  }
-  writeFileSync(join(dir, "mix.wav"), mix);
-  ff(
-    "-i",
-    join(dir, "mix.wav"),
-    "-af",
-    "highpass=f=60,loudnorm=I=-14:TP=-1.2:LRA=9,aresample=48000",
-    join(dir, "sound.wav"),
-  );
+  track({ r, pcm, parts, fps, seconds, cues, dir, ff, own });
   if (work.length) {
     const stage = {
       look: r.look,
@@ -819,13 +928,7 @@ export async function plan(file, dir, ff, raven) {
     warnings,
     job: join(dir, "job.json"),
     seconds: +seconds.toFixed(2),
-    // Where each sentence is now, to place pictures by.
-    said: words.reduce((list, w, i) => {
-      if (!i || /[.!?…]["”]?$/.test(words[i - 1].word))
-        list.push(`${(w.f0 / fps).toFixed(1)}`);
-      list[list.length - 1] += " " + w.word;
-      return list;
-    }, []),
+    said: sentences(words, fps),
     removed_seconds: +(last - first - seconds).toFixed(2),
     shots: shots.length,
   };
