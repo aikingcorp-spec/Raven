@@ -1,7 +1,7 @@
 import { parseArgs } from "node:util";
 import { createHash } from "node:crypto";
 import { fingerprint, saveFrame } from "./cache.mjs";
-import puppeteer from "puppeteer-core";
+import { launch as openBrowser, shell } from "./chrome.mjs";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { availableParallelism } from "node:os";
@@ -46,30 +46,19 @@ if (
     "Usage: node render.mjs [--review] [--cache DIR] [--patch edit.json] index.html NEW.mp4 [sound.wav] or --inspect index.html NEW_DIR frames.tsv",
   );
 const start = performance.now();
-// Headless Shell draws one frame per request. Other builds draw more than they need and
-// would wait forever with these switches.
-const chrome = process.env.PUPPETEER_EXECUTABLE_PATH ?? "";
-const shell = /headless[-_]shell/.test(chrome);
 const raven = process.env.RAVEN ?? "raven";
 if (spawnSync(raven, ["--version"]).status !== 0)
   throw Error("raven is missing; put it on PATH or set RAVEN");
 const launch = () =>
-  puppeteer.launch({
-    executablePath: process.env.PUPPETEER_EXECUTABLE_PATH,
-    pipe: true,
-    // A healthy frame takes under a few seconds.
-    protocolTimeout: 30_000,
-    args: [
-      "--force-color-profile=srgb",
-      ...(process.env.FILM_CHROME_FLAGS ?? "").split(" ").filter(Boolean),
-      ...(shell
-        ? [
-            "--enable-begin-frame-control",
-            "--run-all-compositor-stages-before-draw",
-          ]
-        : ["--disable-frame-rate-limit"]),
-    ],
-  });
+  openBrowser(
+    // Other builds would wait forever with the first two switches.
+    shell
+      ? [
+          "--enable-begin-frame-control",
+          "--run-all-compositor-stages-before-draw",
+        ]
+      : ["--disable-frame-rate-limit"],
+  );
 const errors = [];
 async function open(browser) {
   const page = await browser.newPage();
