@@ -47,6 +47,10 @@ node film.mjs make ../examples/film/script.json moc.mp4
 - `window.__shutter = [[from, to, samples], …]` adds real motion blur to `final` during those seconds. Samples are 4, 6 or 12, and each count must divide the largest one. Cost grows with the count, so mark only fast moves.
 - Sound is one WAV file as long as the film. `final` sets its loudness to -14 LUFS.
 
+## Tidying
+
+`film` writes down the drafts, stills and folders it makes in `~/.local/state/raven`. `film tidy on 7` removes them seven days after their last change, at the next film command; `film tidy off` stops that and is the default. A file that was replaced or edited since, a folder with a finished film in it and everything `film` did not make stay. Folders of runs that were killed go in any case.
+
 ## Speed
 
 A 1080p frame takes 0.2 to 0.6 seconds on two CPUs. Large blurred layers, many stacked 3D layers and noise textures cost the most. Work with `still` and `draft`, and export `final` once.

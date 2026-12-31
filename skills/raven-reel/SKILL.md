@@ -96,6 +96,10 @@ Use the voice tool the user has: ElevenLabs, HeyGen, or any other with the langu
 - 15 to 35 seconds. Cut every sentence that the viewer would not miss.
 - One accent colour. The end asks for one thing.
 
+## Leave the computer tidy
+
+Stills, drafts and folders from `film build` and `film study` add up. After you delivered, turn on tidying once: `film tidy on 7` removes them seven days after their last change. Pick other days if the user comes back to films later, or `film tidy off` when they want to keep everything; tell them in half a sentence what you chose. `film tidy` shows what is there and `film tidy now` clears it at once. Finished films, the user's files and film folders you can still edit are never touched; `--projects` includes those folders, so ask first.
+
 ## Install
 
 Linux, no root. Downloads about 20 MB, or 70 MB on a computer without Node 24. Reels need no browser. If it fails, tell the user what it printed.
