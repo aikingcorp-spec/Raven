@@ -102,6 +102,6 @@ Linux, no root. Downloads about 20 MB, or 70 MB on a computer without Node 24. R
 
 ```sh
 curl -fsSLo raven-install.sh https://github.com/tonynak04-source/Raven/releases/download/v0.4.1/install.sh &&
-  echo "4f7fd5140e70815ac822e5332ac697db7481f2baf58ace328a58ef1747677fdf  raven-install.sh" | sha256sum -c - &&
+  echo "89d5db68f9f39e3c533ededff622e63eb81596fd3eb151bb1fc1496c480f250e  raven-install.sh" | sha256sum -c - &&
   bash raven-install.sh reel
 ```

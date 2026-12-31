@@ -16,7 +16,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const read = (f) => readFileSync(join(here, f), "utf8");
 const files = readdirSync(join(here, "blocks")).sort();
 export const blocks = new Function(
-  `${read("runtime.js")}\n${files.map((f) => read("blocks/" + f)).join("\n")}\nreturn blocks;`,
+  `${read("motion.js")}\n${read("runtime.js")}\n${files.map((f) => read("blocks/" + f)).join("\n")}\nreturn blocks;`,
 )();
 const beatsOf = (s) => {
   const { beats } = blocks[s.type];
@@ -348,6 +348,7 @@ ${[...new Set(scenes.map((s) => s.type))].map((t) => blocks[t].css).join("\n")}
 <div hidden>${names.flatMap((n, id) => Array.from({ length: footage[n] }, (_, i) => `<img data-of="${n.replace(/"/g, "&quot;")}" src="media/f${id}-${String(i + 1).padStart(4, "0")}.jpg">`)).join("")}</div>
 <script>window.SCRIPT = ${js};</script>
 <script>
+${read("motion.js")}
 ${read("runtime.js")}
 ${files.map((f) => read("blocks/" + f)).join("\n")}
 ${read("player.js")}

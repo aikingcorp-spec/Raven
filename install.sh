@@ -171,4 +171,3 @@ fi
 find "$root" -mindepth 1 -maxdepth 1 -type d -mtime +1 \
   ! -name "$version" ! -name "node-$node" ! -name "chrome-$chrome" -exec rm -rf {} +
 echo "ready: $bin/raven${want:+ and $bin/film}"
-[ "$want" != film ] || echo "example script: $app/film/examples/film/script.json"
