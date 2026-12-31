@@ -32,7 +32,7 @@ bot 'cp -r ~/.cache/raven-app/*/film/examples/film work; cd work; film make scri
 # Films use the browser of the computer.
 bot 'time bash /install.sh film; du -sh ~/.cache/raven-app; cat ~/.cache/raven-app/browser' | tee "$out/install.txt"
 grep -q '^using /usr/bin/.*chrom' "$out/install.txt"
-if grep -q downloading "$out/install.txt"; then exit 1; fi
+if grep -q 'downloading.*\(chrome\|node\|raven\)' "$out/install.txt"; then exit 1; fi
 # Again, twice at once: nothing to download, nothing broken.
 bot 'bash /install.sh film & bash /install.sh film; wait $!' |
   tee "$out/again.txt"
@@ -59,6 +59,10 @@ film film | tee "$out/film.log"
 bot 'RAVEN_BROWSER=own bash /install.sh film; du -sh ~/.cache/raven-app; cat ~/.cache/raven-app/browser'
 film own | tee "$out/own.log"
 bot 'raven probe work/own.mp4' | grep '"frames":840'
+# An own film on one canvas, without and with a browser.
+bot 'film new mine ~/work/la.svg >/dev/null && sed -i "s/data-duration=\"10\"/data-duration=\"4\"/; s/__shutter = \[\]/__shutter = [[1, 3, 6]]/; s/^function draw(t) {}/const c = layer(); film.append(c); const g = c.getContext(\"2d\"); const a = layer((g) => { g.fillStyle = \"#246\"; g.fillRect(0, 0, 1920, 1080); g.fillStyle = \"#fff\"; g.font = \"300px Anton\"; g.fillText(\"HẠT\", 300, 700); }), b = layer((g) => { g.fillStyle = \"#a31\"; g.fillRect(0, 0, 1920, 1080); }); function draw(t) { dots(g, a, b, t \/ 4, (x) => x); }/" mine/index.html
+time FILM_CANVAS=only film final mine/index.html alone.mp4; time FILM_CANVAS=off film final mine/index.html chrome.mp4; raven probe alone.mp4' | tee "$out/canvas.txt"
+grep -q '"frames":120' "$out/canvas.txt"
 # The host has no FFmpeg; the release does.
 tar xzf "$release/raven-linux-$([ "$(uname -m)" = x86_64 ] && echo amd64 || echo arm64).tar.gz" -C "$out"
 FFMPEG=$out/raven/ffmpeg bash tests/reel.sh "$out/reel" clips

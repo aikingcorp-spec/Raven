@@ -125,6 +125,8 @@ jobs:
           find film/node_modules/onnxruntime-web -type f ! -name package.json ! -name 'ort.node.min.mjs' ! -name 'ort-wasm-simd-threaded.mjs' ! -name 'ort-wasm-simd-threaded.wasm' -delete
           # Source maps and types help nobody at run time.
           find film/node_modules -type f \( -name '*.map' -o -name '*.ts' -o -name '*.mts' -o -name '*.cts' \) -delete
+          # The installer brings the one for the computer.
+          rm -rf film/node_modules/@napi-rs/canvas-*
           node film/film.mjs reel >/dev/null
           tar czf raven-film.tar.gz film engine/assets examples/film LICENSE LICENSING.md
       - uses: actions/upload-artifact@v4

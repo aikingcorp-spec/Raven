@@ -46,7 +46,16 @@ function draw(t) {
 fs.writeFileSync(process.argv[1] + "/sound.json", JSON.stringify({ seconds: 2, sections: [[0, "silent"], [1, "groove"]], cues: [["whoosh", 0.2], ["hit", 0.5], ["bell", 1, { note: 76 }]] }));' "$out/own"
 film sound "$out/own/sound.json" "$out/own/sound.wav"
 film still "$out/own/index.html" "$out/own.png" 0.2 0.6 1.5 | grep -q '"problems": \[\]'
-film final "$out/own/index.html" "$out/own.mp4" "$out/own/sound.wav"
+# Drawn without a browser, which must also agree with it.
+FILM_CANVAS=only film final "$out/own/index.html" "$out/own.mp4" "$out/own/sound.wav"
+PUPPETEER_EXECUTABLE_PATH= FILM_CANVAS=only film final "$out/own/index.html" "$out/alone.mp4"
+raven probe "$out/alone.mp4" | grep -q '"frames":60'
+# Something over the canvas needs the browser, and gets it.
+mkdir "$out/over" && cp -r "$out/own/." "$out/over"
+sed -i 's|</script>\s*$|&|; s|^window.__timelines|film.append(document.createElement("p"));\n&|' "$out/over/index.html"
+film final "$out/over/index.html" "$out/over.mp4"
+if FILM_CANVAS=only film final "$out/over/index.html" "$out/no.mp4" 2>"$out/error.txt"; then exit 1; fi
+grep -q "needs a browser" "$out/error.txt"
 raven probe "$out/own.mp4" | grep -q '"frames":60'
 echo '{"seconds":1,"cues":[["boom",0]]}' >"$out/bad.json"
 if film sound "$out/bad.json" "$out/bad.wav" 2>"$out/error.txt"; then exit 1; fi

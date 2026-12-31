@@ -2,7 +2,7 @@ import { parseArgs } from "node:util";
 import { createHash } from "node:crypto";
 import { fingerprint, saveFrame } from "./cache.mjs";
 import { scratch } from "./tidy.mjs";
-import { launch as openBrowser, shell } from "./chrome.mjs";
+import { found, launch as openBrowser, need, shell } from "./chrome.mjs";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { availableParallelism } from "node:os";
@@ -117,9 +117,34 @@ const pages =
         ),
       );
 const browsers = [];
+// A film that is one canvas needs no browser, which is several times quicker. Any surprise
+// on that way starts this program again without it.
+let team = null;
+let again = false;
+const plain =
+  !inspect &&
+  !cache &&
+  !patch &&
+  process.env.FILM_CANVAS !== "off" &&
+  // A browser draws small drafts just as fast.
+  !(review && found);
+if (plain)
+  try {
+    const { crew } = await import("./canvas/crew.mjs");
+    team = await crew(resolve(input));
+  } catch (error) {
+    if (process.env.FILM_CANVAS === "only") throw error;
+  }
+if (!team && !found)
+  try {
+    need();
+  } catch (error) {
+    console.error(error.message);
+    process.exit(1);
+  }
 try {
-  browsers.push(await launch());
-  const main = await open(browsers[0]);
+  if (found) browsers.push(await launch());
+  const main = found ? await open(browsers[0]) : { facts: team.facts };
   const { page, sources, session } = main;
   const { fps, duration, width, height } = main.facts;
   // Scenes list [from, to, samples] for motion blur. Every count must divide the largest.
@@ -224,6 +249,21 @@ try {
     }
     return (await session.send("Page.captureScreenshot", screenshot)).data;
   }
+  if (team && found) {
+    // The browser is the judge: both must draw the same.
+    const { differs } = await import("./canvas/crew.mjs");
+    for (let i = 0; team && i < 8; i++) {
+      const t = Math.floor(((i + 0.5) / 8) * count) / fps;
+      await page.evaluate((t) => window.seekRaven(t), t);
+      const [ours, theirs] = await Promise.all([team.one(t), capture(session)]);
+      if ((await differs(ours, Buffer.from(theirs, "base64"))) < 14) continue;
+      if (process.env.FILM_CANVAS === "only")
+        throw Error(`second ${t} differs from the browser`);
+      await team.close();
+      team = null;
+    }
+    if (team) await browsers.pop().close();
+  }
   async function* frames(selected) {
     for (let frame = 0; frame < count; frame++) {
       const file = files?.[frame];
@@ -276,11 +316,8 @@ try {
   }
   async function draw({ page, session }, frame) {
     const out = [];
-    const count = window(frame / fps)?.[2] ?? 1;
-    const times = Array.from(
-      { length: count },
-      (_, i) => (frame + i / count / 2) / fps,
-    );
+    const times = moments(frame);
+    const count = times.length;
     if (blending && shutter.length) {
       const before = performance.now();
       const done = await page.evaluate(
@@ -323,20 +360,12 @@ try {
       }
     }
   }
-  /** Pages take turns. A short queue keeps the frames in order. */
-  async function* pagedFrames() {
-    const lanes = [main];
-    while (lanes.length < pages) {
-      browsers.push(await launch());
-      lanes.push(await open(browsers.at(-1)));
-    }
-    const turns = lanes.map(() => Promise.resolve());
-    const queue = [];
+  /** Writes a line for each tenth, so whoever waits can see it move. */
+  function report() {
     const began = performance.now();
     let sent = 0;
     let told = 0;
-    // A line for each tenth, so whoever waits can see it move.
-    const progress = (shot) => {
+    return (shot) => {
       const tenth = Math.floor((++sent / count) * 10);
       if (tenth > told && count > 100) {
         told = tenth;
@@ -347,6 +376,32 @@ try {
       }
       return shot;
     };
+  }
+  const moments = (frame) => {
+    const n = window(frame / fps)?.[2] ?? 1;
+    return Array.from({ length: n }, (_, i) => (frame + i / n / 2) / fps);
+  };
+  /** A frame's memory is used again, so each must be written before the next is asked for. */
+  async function pour(sink) {
+    const progress = report();
+    const broken = new Promise((_, no) => sink.once("error", no));
+    for await (const shot of team.frames(count, pages, moments))
+      await Promise.race([
+        broken,
+        new Promise((yes) => sink.write(progress(shot), yes)),
+      ]);
+    sink.end();
+  }
+  /** Pages take turns. A short queue keeps the frames in order. */
+  async function* pagedFrames() {
+    const lanes = [main];
+    while (lanes.length < pages) {
+      browsers.push(await launch());
+      lanes.push(await open(browsers.at(-1)));
+    }
+    const turns = lanes.map(() => Promise.resolve());
+    const queue = [];
+    const progress = report();
     for (let frame = 0; frame < count; frame++) {
       const shot = turns[frame % pages].then(() =>
         slice(lanes[frame % pages], frame),
@@ -398,20 +453,21 @@ try {
     const dir = scratch(join(dirname(resolve(out)), ".rav-"));
     try {
       const temp = join(dir, "video.mp4");
-      const blend = blending
-        ? spawn(raven, ["blend"], { stdio: ["pipe", "pipe", "inherit"] })
-        : null;
+      const blend =
+        blending && !team
+          ? spawn(raven, ["blend"], { stdio: ["pipe", "pipe", "inherit"] })
+          : null;
       const enc = spawn(
         "ffmpeg",
         [
           "-v",
           "error",
-          ...(blend
+          ...(blend || team
             ? [
                 "-f",
                 "rawvideo",
                 "-pix_fmt",
-                "rgb24",
+                team ? "rgba" : "rgb24",
                 "-s",
                 width + "x" + height,
               ]
@@ -446,7 +502,7 @@ try {
           review ? "15" : "18",
           "-vf",
           // Light noise hides banding. Noise inside the page makes every capture slow.
-          "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p" +
+          `scale=${width * scale}:${height * scale}:flags=${team && review ? "area" : "bicubic"}:out_color_matrix=bt709:out_range=tv,format=yuv420p` +
             (blending ? ",noise=alls=2:allf=t" : ""),
           ...["-colorspace", "-color_primaries", "-color_trc"].flatMap((k) => [
             k,
@@ -464,17 +520,19 @@ try {
       try {
         const [[code]] = await Promise.all([
           done,
-          pipeline(
-            Readable.from(
-              blend
-                ? grouped(pagedFrames())
-                : !cache && !patch
-                  ? flat(pagedFrames())
-                  : frames(),
-              { highWaterMark: 1 },
-            ),
-            (blend ?? enc).stdin,
-          ),
+          team
+            ? pour(enc.stdin)
+            : pipeline(
+                Readable.from(
+                  blend
+                    ? grouped(pagedFrames())
+                    : !cache && !patch
+                      ? flat(pagedFrames())
+                      : frames(),
+                  { highWaterMark: 1 },
+                ),
+                (blend ?? enc).stdin,
+              ),
         ]);
         if (code !== 0) throw Error("Encoder failed");
       } finally {
@@ -497,7 +555,7 @@ try {
           reused,
           warmups,
           captured: count - reused,
-          capture: beginFrame ? "beginFrame" : "screenshot",
+          capture: team ? "canvas" : beginFrame ? "beginFrame" : "screenshot",
           seekMs: Math.round(seekMs),
           captureMs: Math.round(captureMs),
           elapsedMs: Math.round(performance.now() - start),
@@ -508,6 +566,15 @@ try {
       rmSync(dir, { recursive: true, force: true });
     }
   }
+} catch (error) {
+  if (!team || !found || process.env.FILM_CANVAS === "only") throw error;
+  again = true;
 } finally {
+  await team?.close();
   await Promise.all(browsers.map((browser) => browser.close().catch(() => {})));
 }
+if (again)
+  process.exitCode = spawnSync(process.execPath, process.argv.slice(1), {
+    stdio: "inherit",
+    env: { ...process.env, FILM_CANVAS: "off" },
+  }).status;

@@ -47,6 +47,10 @@ node film.mjs make ../examples/film/script.json moc.mp4
 - `window.__shutter = [[from, to, samples], …]` adds real motion blur to `final` during those seconds. Samples are 4, 6 or 12, and each count must divide the largest one. Cost grows with the count, so mark only fast moves.
 - Sound is one WAV file as long as the film. `final` sets its loudness to -14 LUFS.
 
+## Without a browser
+
+`film final` draws a film itself when `#film` holds one opaque 1920x1080 canvas and the page asks the browser for nothing else than canvas 2D, SVG outlines, pictures and fonts. [canvas/page.mjs](canvas/page.mjs) is that small page; [Skia](https://github.com/Brooooooklyn/canvas) paints. Eight frames are compared with the browser first, if there is one. Whatever is unknown or looks different goes to the browser. `FILM_CANVAS=off` always uses the browser, `FILM_CANVAS=only` never and says why.
+
 ## Tidying
 
 `film` writes down the drafts, stills and folders it makes in `~/.local/state/raven`. `film tidy on 7` removes them seven days after their last change, at the next film command; `film tidy off` stops that and is the default. A file that was replaced or edited since, a folder with a finished film in it and everything `film` did not make stay. Folders of runs that were killed go in any case.

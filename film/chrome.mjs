@@ -6,8 +6,10 @@ const path = process.env.PUPPETEER_EXECUTABLE_PATH ?? "";
 /** Headless Shell draws one frame per request. Other builds draw more than they need. */
 export const shell = /headless[-_]shell/.test(path);
 
+export const found = existsSync(path);
+
 export function need() {
-  if (!existsSync(path))
+  if (!found)
     throw Error(
       (path ? `There is no browser at ${path}. ` : "Films need a browser. ") +
         "Run the Raven installer again: bash raven-install.sh film. " +
@@ -35,6 +37,8 @@ export function launch(args = [], options = {}) {
     ...options,
     args: [
       "--force-color-profile=srgb",
+      // Letters on whole pixels stutter when they move.
+      "--font-render-hinting=none",
       ...(process.env.FILM_CHROME_FLAGS ?? "").split(" ").filter(Boolean),
       ...args,
     ],
