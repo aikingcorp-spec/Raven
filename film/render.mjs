@@ -58,8 +58,6 @@ const launch = () =>
           "--run-all-compositor-stages-before-draw",
         ]
       : ["--disable-frame-rate-limit"],
-    // A healthy frame takes under a few seconds.
-    { protocolTimeout: 30_000 },
   );
 const errors = [];
 async function open(browser) {

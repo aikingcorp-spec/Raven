@@ -30,6 +30,8 @@ export function launch(args = [], options = {}) {
     executablePath: path,
     pipe: true,
     env: env(),
+    // A healthy answer takes under a few seconds.
+    protocolTimeout: 30_000,
     ...options,
     args: [
       "--force-color-profile=srgb",

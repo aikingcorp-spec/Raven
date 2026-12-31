@@ -62,28 +62,38 @@ function ff(...list) {
   });
 }
 
-async function open(file) {
-  const browser = await launch(["--disable-frame-rate-limit"]);
-  const page = await browser.newPage();
-  const problems = [];
-  page.on("pageerror", (e) => problems.push(e.message));
-  page.on("requestfailed", (r) => problems.push("cannot load " + r.url()));
-  await page.setViewport({ width: 1920, height: 1080 });
-  await page.goto(pathToFileURL(resolve(file)).href);
-  await page
-    .evaluate(async () => {
+/** Opens a film page for `work`. Chrome sometimes crashes or stops answering: then once more. */
+async function withPage(file, work, tries = 2) {
+  const browser = await launch();
+  try {
+    const page = await browser.newPage();
+    const problems = [];
+    page.on("pageerror", (e) => problems.push(e.message));
+    page.on("requestfailed", (r) => problems.push("cannot load " + r.url()));
+    await page.setViewport({ width: 1920, height: 1080 });
+    await page.goto(pathToFileURL(resolve(file)).href);
+    await page.evaluate(async () => {
       await document.fonts.ready;
       const { compositionId } = document.querySelector(
         "[data-composition-id]",
       ).dataset;
       window.film = window.__timelines[compositionId];
       window.film.seek(0.000001, true);
-    })
-    .catch(async (error) => {
-      await browser.close();
-      throw error;
     });
-  return { browser, page, problems };
+    const made = await work(page, problems);
+    await browser.close();
+    return made;
+  } catch (error) {
+    // A stuck browser does not answer a polite request to close either.
+    browser.process()?.kill("SIGKILL");
+    if (
+      tries === 1 ||
+      !/timed out|closed|detached|crashed/i.test(error.message)
+    )
+      throw error;
+    console.error("restarting a stuck browser");
+  }
+  return withPage(file, work, tries - 1);
 }
 
 /** Stretches where little moves, and stretches where most of the frame is near black. */
@@ -270,15 +280,17 @@ function study(video, dir) {
 async function still(file, out, times) {
   if (!times.length || times.some((t) => !(Number(t) >= 0)))
     throw Error("Give the seconds to draw");
-  const { browser, page, problems } = await open(file);
   const dir = mkdtempSync(join(tmpdir(), "film-"));
   try {
-    for (const [i, t] of times.entries()) {
-      await page.evaluate((t) => window.film.seek(t, true), Number(t));
-      await page.screenshot({
-        path: join(dir, String(i).padStart(4, "0") + ".png"),
-      });
-    }
+    const problems = await withPage(file, async (page, problems) => {
+      for (const [i, t] of times.entries()) {
+        await page.evaluate((t) => window.film.seek(t, true), Number(t));
+        await page.screenshot({
+          path: join(dir, String(i).padStart(4, "0") + ".png"),
+        });
+      }
+      return problems;
+    });
     const width =
       times.length === 1 ? 1920 : Math.min(960, Math.floor(2400 / cols));
     ff(
@@ -290,16 +302,14 @@ async function still(file, out, times) {
       "1",
       out,
     );
+    return { frames: times.length, problems };
   } finally {
-    await browser.close();
     rmSync(dir, { recursive: true });
   }
-  return { frames: times.length, problems };
 }
 
-async function check(file) {
-  const { browser, page, problems } = await open(file);
-  try {
+function check(file) {
+  return withPage(file, async (page, problems) => {
     const found = await page.evaluate(() => {
       const root = document.querySelector("[data-composition-id]");
       const end = Number(root.dataset.duration);
@@ -408,9 +418,7 @@ async function check(file) {
       );
     });
     return { problems, found };
-  } finally {
-    await browser.close();
-  }
+  });
 }
 
 function render(file, out, wav, review) {
