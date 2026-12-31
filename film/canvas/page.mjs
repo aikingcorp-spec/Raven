@@ -27,6 +27,38 @@ const strict = (target, name) =>
     },
   });
 
+/** Type written while someone listens, see listen(). */
+let seen = null;
+/** Corners of a text in its canvas, its height there and how visible it is. */
+function place(g, text, x, y) {
+  const box = g.measureText(text);
+  const m = g.getTransform();
+  const [l, r] = [
+    x - box.actualBoundingBoxLeft,
+    x + box.actualBoundingBoxRight,
+  ];
+  const [t, b] = [
+    y - box.actualBoundingBoxAscent,
+    y + box.actualBoundingBoxDescent,
+  ];
+  const points = [
+    [l, t],
+    [r, t],
+    [r, b],
+    [l, b],
+  ].map(([u, v]) => [m.a * u + m.c * v + m.e, m.b * u + m.d * v + m.f]);
+  const [xs, ys] = [0, 1].map((i) => points.map((p) => p[i]));
+  const size = Number(/([\d.]+)px/.exec(g.font)?.[1] ?? 0);
+  return {
+    left: Math.min(...xs),
+    right: Math.max(...xs),
+    top: Math.min(...ys),
+    bottom: Math.max(...ys),
+    size: size * Math.hypot(m.c, m.d),
+    alpha: g.globalAlpha,
+  };
+}
+
 /** Skia paints a filled pattern many times slower than the same tiles as pictures. */
 function context(g) {
   let tile = null;
@@ -83,6 +115,13 @@ function context(g) {
     restore.call(g);
   };
   g.drawImage = (from, ...rest) => drawImage.call(g, native(from), ...rest);
+  for (const name of ["fillText", "strokeText"]) {
+    const write = g[name];
+    g[name] = (text, x, y, ...rest) => {
+      seen?.push({ g, text: String(text), at: place(g, String(text), x, y) });
+      return write.call(g, text, x, y, ...rest);
+    };
+  }
   return g;
 }
 
@@ -324,9 +363,13 @@ export function load(file) {
           textContent: el.textContent,
           getAttribute: (k) => el.getAttribute(k),
           hasAttribute: (k) => el.hasAttribute(k),
-          // Copies are only read here: a film that shows them needs a browser anyway.
-          cloneNode: () => wrap(el),
-          removeAttribute() {},
+          cloneNode: (deep) => wrap(el.cloneNode(deep)),
+          setAttribute: (k, v) => el.setAttribute(k, v),
+          removeAttribute: (k) => el.removeAttribute(k),
+          remove: () => el.remove(),
+          get outerHTML() {
+            return el.outerHTML;
+          },
           querySelector: (q) => wrap(el.querySelector(q)),
           querySelectorAll: (q) => [...el.querySelectorAll(q)].map(wrap),
           getTotalLength: () => flat(el).length,
@@ -408,6 +451,41 @@ export function load(file) {
     OffscreenCanvas: function (w, h) {
       return canvas(w, h);
     },
+    /** new Image() with a local file or a data address. It is there at once. */
+    Image: class {
+      onload = null;
+      complete = false;
+      #src = "";
+      get src() {
+        return this.#src;
+      }
+      set src(url) {
+        this.#src = url;
+        const picture = new Image();
+        picture.src = url.startsWith("data:")
+          ? Buffer.from(
+              decodeURIComponent(url.slice(url.indexOf(",") + 1)),
+              /;base64,/.test(url) ? "base64" : "utf8",
+            )
+          : readFileSync(local(url));
+        natives.set(this, picture);
+        this.complete = true;
+        this.width = this.naturalWidth = picture.width;
+        this.height = this.naturalHeight = picture.height;
+        queueMicrotask(() => this.onload?.());
+      }
+      addEventListener(kind, work) {
+        if (kind === "load") this.onload = work;
+      }
+      decode() {
+        return Promise.resolve();
+      }
+    },
+    XMLSerializer: class {
+      serializeToString(el) {
+        return el.outerHTML;
+      }
+    },
     Path2D,
     DOMMatrix,
     DOMPoint,
@@ -418,7 +496,6 @@ export function load(file) {
     addEventListener() {},
   };
   for (const name of [
-    "Image",
     "getComputedStyle",
     "requestAnimationFrame",
     "createImageBitmap",
@@ -460,22 +537,34 @@ export function load(file) {
   };
   // The same priming the browser gets.
   line.seek(0.000001, true);
+  const draw = (t) => {
+    line.seek(t, true);
+    const [c] = on;
+    if (!on.length)
+      throw Error(
+        "the film has no canvas yet: make one with layer() and film.append() it",
+      );
+    if (on.length !== 1 || c.width !== W || c.height !== H)
+      throw unknown("more than one full canvas");
+    const odd = Object.entries(c.style).find(
+      ([k, v]) =>
+        v &&
+        !["position", "display", "left", "top", "width", "height"].includes(k),
+    );
+    if (odd) throw unknown(`canvas style ${odd[0]}`);
+    return c.data();
+  };
   return {
     facts,
-    draw(t) {
-      line.seek(t, true);
-      const [c] = on;
-      if (on.length !== 1 || c.width !== W || c.height !== H)
-        throw unknown("more than one full canvas");
-      const odd = Object.entries(c.style).find(
-        ([k, v]) =>
-          v &&
-          !["position", "display", "left", "top", "width", "height"].includes(
-            k,
-          ),
-      );
-      if (odd) throw unknown(`canvas style ${odd[0]}`);
-      return c.data();
+    draw,
+    /** The type that draw(t) writes straight onto the film. */
+    listen(t) {
+      seen = [];
+      draw(t);
+      const film = on[0].getContext("2d");
+      const found = seen.filter((s) => s.g === film);
+      seen = null;
+      return found.map(({ text, at }) => ({ text, ...at }));
     },
   };
 }

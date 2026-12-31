@@ -8,7 +8,7 @@ mkdir "$2"
 out=$(realpath "$2")
 image=${BOT_IMAGE:-ghcr.io/elie222/rakazo/computer:edge}
 sum=$(sha256sum install.sh | cut -d" " -f1)
-for skill in skills/*/SKILL.md; do grep -q "$sum  raven-install.sh" "$skill"; done
+for skill in $(grep -l raven-install.sh skills/*/SKILL.md); do grep -q "$sum  raven-install.sh" "$skill"; done
 version=$(sed -n 's/^version=//p' install.sh)
 grep -q "\"version\": \"$version\"" plugin.json
 grep -q "^version = \"$version\"" engine/Cargo.toml

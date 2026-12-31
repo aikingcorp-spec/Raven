@@ -218,3 +218,60 @@ for (let y = 0; y < 9; y++)
       );
     }
 console.log("painter: all kernels agree");
+
+// Frames of canvas films: the mean of several moments, as brightness and colour planes.
+{
+  const [w, count] = [64, 5];
+  const n = w * 2;
+  const sum = { at: k.byteRoom(n * 8).at, n };
+  const art = { at: k.byteRoom(n * 4).at, n };
+  const spare = { at: k.byteRoom(w * 4).at, n: w * 2 };
+  const grain = { at: k.byteRoom(n * 4).at, n };
+  const ints = (b) =>
+    new Int32Array(k.bytes({ at: b.at, n: 1 }).buffer, b.at, b.n);
+  const mean = new Float64Array(n * 3);
+  for (let i = 0; i < count; i++) {
+    const px = Uint8Array.from({ length: n * 4 }, (_, j) =>
+      j % 4 === 3 ? 255 : any() * 256,
+    );
+    k.bytes({ at: art.at, n: n * 4 }).set(px);
+    k.gather(sum, art, i ? 0 : 1);
+    for (let p = 0; p < n; p++)
+      for (let c = 0; c < 3; c++) mean[p * 3 + c] += px[p * 4 + c] / count;
+  }
+  assert.equal(k.solid(sum, count), 1);
+  assert.equal(k.solid(sum, count + 1), 0);
+  ints(grain).fill(16.5 * 65536);
+  const out = k.byteRoom(n + w);
+  const half = (from) => part({ at: sum.at }, from * w, w * 4, 8);
+  k.planes(
+    half(0),
+    half(1),
+    spare,
+    count,
+    grain,
+    part(out, 0, w, 1),
+    part(out, w, w, 1),
+    part(out, n, w / 2, 1),
+    part(out, n + w / 2, w / 2, 1),
+  );
+  const got = k.bytes(out);
+  for (let p = 0; p < n; p++) {
+    const [r, g, b] = mean.subarray(p * 3);
+    const y = 16 + (0.2126 * r + 0.7152 * g + 0.0722 * b) * (219 / 255);
+    near(got[p], y, 0.6, `brightness ${p}`);
+  }
+  for (let x = 0; x < w / 2; x++) {
+    const at = (dx, c) => {
+      const i = Math.max(0, Math.min(w - 1, x * 2 + dx));
+      return (mean[i * 3 + c] + mean[(i + w) * 3 + c]) / 2;
+    };
+    const [r, g, b] = [0, 1, 2].map(
+      (c) => (at(-1, c) + 2 * at(0, c) + at(1, c)) / 4,
+    );
+    const y = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    const say = `colour ${x}`;
+    near(got[n + x], 128 + ((b - y) / 1.8556) * (224 / 255), 0.8, say);
+    near(got[n + w / 2 + x], 128 + ((r - y) / 1.5748) * (224 / 255), 0.8, say);
+  }
+}

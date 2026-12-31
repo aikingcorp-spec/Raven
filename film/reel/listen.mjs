@@ -303,7 +303,7 @@ export async function listen(file, ff) {
   if (!samples.length) throw Error("the clip has no sound");
   const tool = await loadRecognizer();
   const words = [];
-  for (let at = 0; at < samples.length;) {
+  for (let at = 0; at < samples.length; ) {
     const part = samples.subarray(at, at + maxSamples);
     const n = at + maxSamples < samples.length ? quietCut(part) : part.length;
     words.push(...recognizeSamples(tool, part.subarray(0, n), at / sampleRate));

@@ -747,7 +747,7 @@ export async function plan(file, dir, ff, raven, sheet) {
         );
         const end = Math.min(stop, g[k + 1]?.f0 ?? stop);
         // Words move with the picture: a caption that outlives its shot would land on the face.
-        for (let f0 = k ? w.f0 : g[0].f0; f0 < end;) {
+        for (let f0 = k ? w.f0 : g[0].f0; f0 < end; ) {
           const b = pair(f0);
           const later = broll.find((v) => (under || v.beside) && v.f0 > f0);
           const f1 = Math.min(end, b ? b.f1 : (later?.f0 ?? end));
