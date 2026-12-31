@@ -12,8 +12,8 @@ You are the director, designer and animator. `film` gives you an empty 1920x1080
 Run `film`. If the command is missing, or it later says it needs a browser, install it (Linux, no root). It uses the Node and the Chrome or Chromium of the computer and downloads only what is missing, 20 to 200 MB. If it fails, tell the user what it printed.
 
 ```sh
-curl -fsSLo raven-install.sh https://github.com/tonynak04-source/Raven/releases/download/v0.5.1/install.sh &&
-  echo "1223769436435a784368554a9c21e046854377742ec40205a7c5e2afbdf7d502  raven-install.sh" | sha256sum -c - &&
+curl -fsSLo raven-install.sh https://github.com/tonynak04-source/Raven/releases/download/v0.6.0/install.sh &&
+  echo "5b0f4e1067dc5c5f7b52db4cd0d04e8294558131bafadcab21c26db5aced6d99  raven-install.sh" | sha256sum -c - &&
   bash raven-install.sh film
 ```
 

@@ -105,7 +105,7 @@ Stills, drafts and folders from `film build` and `film study` add up. After you 
 Linux, no root. Downloads about 20 MB, or 70 MB on a computer without Node 24. Reels need no browser. If it fails, tell the user what it printed.
 
 ```sh
-curl -fsSLo raven-install.sh https://github.com/tonynak04-source/Raven/releases/download/v0.5.1/install.sh &&
-  echo "1223769436435a784368554a9c21e046854377742ec40205a7c5e2afbdf7d502  raven-install.sh" | sha256sum -c - &&
+curl -fsSLo raven-install.sh https://github.com/tonynak04-source/Raven/releases/download/v0.6.0/install.sh &&
+  echo "5b0f4e1067dc5c5f7b52db4cd0d04e8294558131bafadcab21c26db5aced6d99  raven-install.sh" | sha256sum -c - &&
   bash raven-install.sh reel
 ```
