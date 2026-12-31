@@ -4,13 +4,16 @@ Raven makes finished videos from short text files. It runs on a small machine wi
 
 |                                        |                                                                                                                                                                                                                                    |
 | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **[film](film/README.md)**             | Product films from a script: 3D phone, chat close-ups, camera flights, matte transitions, motion blur, music and effects on the beat.                                                                                              |
+| **[film](film/README.md)**             | Motion graphics drawn from an idea: an empty stage, tools for motion, own music and effects, motion blur. Or quick product films from twelve ready-made scenes.                                                                    |
 | **[reel](skills/raven-reel/SKILL.md)** | Talking-head clips to vertical reels, directed phrase by phrase: huge words behind the head, things and cards that act out what is said. Or quick edits with captions, hook, zooms and cutaways in six looks. It hears Vietnamese. |
 | **[raven](engine/README.md)**          | Edits real footage from a JSON job, keeps finished parts, reviews drafts and finds cuts in existing videos.                                                                                                                        |
 | **[plugin](plugin.json)**              | Three skills that teach a bot these workflows and install the programs on its computer, and sign-in for three recommended video services.                                                                                          |
 
 ```sh
-# a film from the example script
+# an empty film with your drawing inside, ready to animate
+node film/film.mjs new my-film icon.svg
+
+# a quick product film from the example script
 node film/film.mjs make examples/film/script.json moc.mp4
 
 # a reel from someone talking

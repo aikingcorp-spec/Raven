@@ -39,6 +39,8 @@ export function compose({
   scenes,
   cues,
   seed = 7,
+  // Films with their own cues place every hit themselves.
+  bare = false,
 }) {
   const N = Math.round(R * duration);
   const B = 60 / bpm;
@@ -242,7 +244,7 @@ export function compose({
     );
   };
 
-  const { bars, scale } = MOODS[mood];
+  const { bars, scale } = MOODS[mood] ?? mood;
   const kicks = [];
   const at = (t) =>
     scenes.find((s) => t >= s.start - 1e-3 && t < s.start + s.length - 1e-3);
@@ -251,8 +253,8 @@ export function compose({
   for (let b = 0; b < beats; b++) {
     const t = b * B;
     const s = at(t);
-    if (!s) continue;
-    const [chord, root] = bars[Math.floor(b / 4) % 4];
+    if (!s || s.mood === "silent") continue;
+    const [chord, root] = bars[Math.floor(b / 4) % bars.length];
     const inBar = b % 4;
     const last = t + 4 * B > duration;
     if (inBar === 0 || t - s.start < B / 2) {
@@ -311,7 +313,7 @@ export function compose({
   // Every scene opens with a hit; the first groove gets a breath and a lift before it.
   const drops = [];
   scenes.forEach((s, i) => {
-    if (!i) return;
+    if (!i || bare) return;
     const big = s.start === loudFrom || s.mood === "resolve";
     hit(s.start, big ? 1 : s.mood === "hold" ? 0.45 : 0.7);
     if (s.mood === "groove" || s.mood === "resolve") kicks.push(s.start);
@@ -383,7 +385,7 @@ export function compose({
       tone(t, 81 + i * 0, 0.16, 0.5);
       tone(t + 0.085, 88, 0.16, 0.8);
     },
-    whoosh: (t, d) => whoosh(t, d, 0.4),
+    whoosh: (t, d = 0.5) => whoosh(t, d, 0.4),
     count: (t, d) => {
       for (let i = 0; i < 24; i++)
         tick(
@@ -461,7 +463,25 @@ export function compose({
       }
     },
   };
-  for (const [name, t, x] of cues) play[name]?.(t, x);
+  // Single notes and drums, for a tune of one's own.
+  const own = {
+    kick: (t, x) => {
+      kick(t, x.gain ?? 0.8);
+      kicks.push(t);
+    },
+    clap: (t, x) => clap(t, x.gain),
+    hat: (t, x) => hat(t, x.gain ?? 0.1, x.long ?? 0.04, x.pan ?? 0),
+    hit: (t, x) => hit(t, x.gain),
+    string: (t, x) =>
+      pluck(t, x.note ?? 69, x.gain ?? 0.35, { p: x.pan, len: x.long }),
+    bell: (t, x) => tone(t, x.note ?? 81, x.gain, x.long ?? 1, { p: x.pan }),
+    bass: (t, x) => bass(t, x.long ?? B * 0.6, x.note ?? 45, x.gain),
+    pad: (t, x) =>
+      pad(t, x.long ?? B * 4, [x.note ?? [57, 60, 64]].flat(), x.gain),
+  };
+  for (const [name, t, x] of cues)
+    if (own[name]) own[name](t, x ?? {});
+    else play[name]?.(t, x);
 
   // Room: four combs and two allpasses a side.
   const room = (src, off) => {

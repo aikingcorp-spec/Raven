@@ -1,38 +1,71 @@
 ---
 name: raven-film
-description: Make a finished product film (motion graphics, 3D phone, chat close-ups, transitions, music and sound effects) from a short script with the film command. Use for launch videos, feature explainers, ads and social clips without footage or with a few clips.
+description: Create motion graphics and animated films with sound - logo and icon animation, launch and brand films, explainers, ads, title sequences, social clips - drawn from an own idea with the film command. Also makes quick product films from ready-made scenes.
 ---
 
-# Make a product film
+# Make a film
 
-You write words and choose scenes. `film` handles camera, light, type, transitions, motion blur, music and sound effects, all on the beat.
+You are the director, designer and animator. `film` gives you an empty 1920x1080 stage where every frame is a function of time, tools for motion, a sound maker, a way to look at your work and a renderer. What happens on the stage is yours. Nothing here is a recipe: skip, reorder or break any of it when the film gets better.
 
 ## Set up once
 
-Run `film blocks`. If the command is missing, or a film command says it needs a browser, install it (Linux, no root). It uses the Node and the Chrome or Chromium of the computer and downloads only what is missing, 20 to 200 MB. Tell the user the first film takes a few minutes longer. If it fails, tell the user what it printed.
+Run `film`. If the command is missing, or it later says it needs a browser, install it (Linux, no root). It uses the Node and the Chrome or Chromium of the computer and downloads only what is missing, 20 to 200 MB. If it fails, tell the user what it printed.
 
 ```sh
-curl -fsSLo raven-install.sh https://github.com/tonynak04-source/Raven/releases/download/v0.4.1/install.sh &&
-  echo "4f7fd5140e70815ac822e5332ac697db7481f2baf58ace328a58ef1747677fdf  raven-install.sh" | sha256sum -c - &&
+curl -fsSLo raven-install.sh https://github.com/tonynak04-source/Raven/releases/download/v0.5.0/install.sh &&
+  echo "9a8c16dca3b02332c65b618fff9fb61ee852ee0f087f56a1518dc584d1fc40fd  raven-install.sh" | sha256sum -c - &&
   bash raven-install.sh film
 ```
 
-## Work in this order
+## Find the film first
 
-1. Read the brief. Write one sentence: who is this for, what hurts, what changes. Collect facts, the logo, the brand colour and any characters. Never invent product claims, prices or customers. Example names in a story are fine.
-2. `film blocks` lists the scenes and their fields.
-3. Write `script.json`, then `film build script.json scene-1`. Fix every error. Fix each warning unless you have a reason.
-4. `film still scene-1/index.html sheet.png --cols 4 T...` with two or three times per scene from the list that `build` printed. Look at the sheet. Fix wording that is cut, tiny, untrue or dull.
-5. Repeat 3 and 4 at least twice with a new folder each time. Then make the film (see below).
-6. `film study film.mp4 report` and explain or fix long still or dark stretches.
-7. Send the film to the user as a file. Only if it is too large to send: `film fit film.mp4 small.mp4 --max-mb N`. This takes a minute and does not draw the film again.
+Look hard at what you were given. Open the icon or picture. What is it made of, what could it turn into, how would it move if it were alive, what is the one thing about this subject nobody else could show? Then think of a few films that differ in kind, not in colour, and make the one you would stop scrolling for. The first idea that comes to mind is usually the one everybody has.
+
+An open request ("something wild with our icon") is an invitation: decide, and surprise. Ask only when a wrong guess would waste the film. If you made films for this user before, look at them, and make something they have not seen.
+
+It is worth writing down for yourself: the idea in one sentence, how it begins, how it turns, the picture people will remember, and what the sound does there. Never invent claims, prices or customers.
+
+## Draw it
+
+```sh
+film new my-film icon.svg photo.png     # empty film with your drawings inside
+film still my-film/index.html look.png --cols 4 0.2 0.8 1.5 2.4
+film sound                              # what the sound maker can do
+film sound my-film/sound.json my-film/sound.wav
+film draft my-film/index.html draft.mp4 my-film/sound.wav
+film final my-film/index.html film.mp4 my-film/sound.wav
+```
+
+`index.html` is an ordinary page with one function, `draw(t)`. Use anything a browser can draw: canvas, SVG, CSS 3D, masks, blend modes, filters, type, photos, video exported to numbered pictures, any library or font you save next to it. Everything must be a local file.
+
+`motion.js` is there for you, short enough to read: `spring`, `keys` and `ramp` for timing, `noise` and `hash` for natural irregularity, `outline`, `morph`, `along` and `line` to take a drawing apart, turn it into another shape or send things along it, `letters` for type, `camera` for a world larger than the frame, `art("icon")` for a copy of your drawing. Change it or write your own.
+
+Fast moments want real motion blur: list them in `window.__shutter` at the end of the page. It shows only in `final`, so render a short piece early if much depends on it; 12 pictures a frame are smooth, 4 can show steps on hard edges.
+
+Sound can come from `sound.json`, from your own notes, or from any WAV you have. Silence is a sound too. `final` sets the loudness, so only the balance is yours to judge.
+
+## Look, and be hard to please
+
+You cannot judge a film from its code. Look at stills all the time: a dozen moments across the film, then a burst of neighbouring frames (1.00 1.07 1.13 1.20) where something fast happens. Watch the draft with `film study draft.mp4 report`. Then ask:
+
+- With the name covered, could this film belong to anyone else? Then the idea is not in it yet.
+- Does the first second already move and make one curious?
+- Is there a moment worth sending to a friend? Does everything before it build to it?
+- Does one thing lead to the next, or do slides follow each other?
+- Does movement have weight: anticipation, overshoot, things that follow late, things that rest?
+- Are light, depth, colour and type a decision, or what the browser does by default?
+- Do sound and picture hit together?
+
+Redo the weakest part until you would sign it. A big change late is cheaper than an average film.
+
+Text needs time to be read and room at the edges; `film check` finds page text that overlaps, leaves the frame or is tiny; it cannot read canvas, so look at that yourself. A 1080p frame takes 0.2 to 0.6 seconds on a small computer. Large blurs, many 3D layers and noise textures cost the most, and grain over the whole picture makes a large file.
 
 ## Making the film takes minutes
 
 30 seconds of film take 4 to 10 minutes on a small computer, longer than one command may run. Tell the user the wait first. Start it in the background, then wait in steps in the same turn:
 
 ```sh
-nohup film make script.json film.mp4 </dev/null >film.log 2>&1 &
+nohup film final my-film/index.html film.mp4 my-film/sound.wav </dev/null >film.log 2>&1 &
 echo $! >film.pid
 ```
 
@@ -42,46 +75,8 @@ timeout 200 tail --pid="$(cat film.pid)" -n 2 -f film.log   # repeat until it en
 
 The log shows the time left. `film.mp4` appears only when it is complete. Make one film at a time.
 
-## Script
+Send the film as a file, with one sentence on the idea. If it is too large: `film fit film.mp4 small.mp4 --max-mb N`.
 
-The installer prints the path of a complete example.
+## When it only has to be quick
 
-```json
-{
-  "bpm": 90,
-  "mood": "warm",
-  "brand": {
-    "name": "…",
-    "accent": "#d9822b",
-    "logo": "logo.svg",
-    "recolor": "#1a1a1a",
-    "mark": "mark.svg",
-    "characters": { "bee": "bee.svg" }
-  },
-  "scenes": [
-    { "type": "rush", "items": ["…"] },
-    { "type": "end", "line": "…", "url": "…" }
-  ]
-}
-```
-
-- `accent` sets every colour of the film. `mark` is the small symbol; its outline also opens the last scene. `recolor` is the dark colour in the logo that must turn light on dark scenes.
-- `mood`: `warm`, `bright` or `deep` music. `bpm` 80 to 100 suits most films.
-- Characters are SVG files. A group whose id ends in `eyes` blinks.
-- Every scene may set `beats` (length), `look` (`brand` `cool` `warm` `bright` `paper`) and `via`, how it arrives: `cut`, `iris` (a circle opens from the last action), `shape` (the mark opens), `whip`, `match` (into `route`). Leave them out at first: the defaults are chosen to work.
-
-## What makes it good
-
-- 20 to 35 seconds, 6 to 9 scenes: hook, answer, proof, turn, relief, close. Cut a scene before you squeeze one.
-- Tell one story with one person and one task from start to finish. The same order, name or number returns in later scenes, and the arithmetic is right.
-- Hook with the viewer's own problem in their own words, not with the product name.
-- One idea a line. Titles up to 6 words, rows up to 5, results up to 6. Say it the way a person would say it aloud, in the viewer's language with correct accents.
-- Close with `end` (phone over a horizon) or `cast` (the characters, large). Pick the one that fits the story.
-- In `decision`, give `message`: people trust an approval when they can read what goes out.
-- `tour` shows several helpers handing work on. `decision` is the moment of tension: use it once, late, for something that matters.
-- Change `look` between neighbours. Dark after bright after paper keeps the eye awake.
-- The last line promises one thing. The address stands alone.
-
-## Beyond the ready-made scenes
-
-`film build` writes ordinary HTML. Edit `index.html`, or draw a whole film yourself with the scene contract in the film README, then use `film still`, `check`, `draft` and `final` on it.
+For a plain product explainer (chat, phone, order, notification) twelve ready-made scenes can be filled from a short script: [references/quick.md](references/quick.md). Films made that way look alike, so do not use it when someone asks for something creative, and do not borrow its story.

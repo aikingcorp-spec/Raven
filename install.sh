@@ -9,7 +9,7 @@
 # Programs go to ~/.cache/raven-app, commands to ~/.local/bin. Running it again is quick and safe.
 set -euo pipefail
 
-version=0.4.1
+version=0.5.0
 node=24.24.0
 chrome=159.0.8154.112
 release=${RAVEN_RELEASE_URL:-https://github.com/tonynak04-source/Raven/releases/download/v$version}
@@ -171,4 +171,3 @@ fi
 find "$root" -mindepth 1 -maxdepth 1 -type d -mtime +1 \
   ! -name "$version" ! -name "node-$node" ! -name "chrome-$chrome" -exec rm -rf {} +
 echo "ready: $bin/raven${want:+ and $bin/film}"
-[ "$want" != film ] || echo "example script: $app/film/examples/film/script.json"

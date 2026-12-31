@@ -15,14 +15,17 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { launch, need } from "./chrome.mjs";
 import { blocks, build, catalog } from "./kit/build.mjs";
+import { blank, sound } from "./kit/own.mjs";
 import { BLOCKS } from "./reel/beats.mjs";
 import { LOOKS } from "./reel/looks.mjs";
 import { listen } from "./reel/listen.mjs";
 import { align } from "./reel/words.mjs";
 import { TEMPLATES, plan } from "./reel/reel.mjs";
 
-const HELP = `film: make a motion film from a short script or your own HTML scene
+const HELP = `film: draw a motion film of your own, or make one from a short script
 
+  film new NEW_DIR [ART...]             an empty film with motion tools and your drawings in it
+  film sound [sound.json NEW.wav]       music and effects from cues; alone lists them
   film blocks [NAME]                    ready-made scenes and what each one needs
   film build script.json NEW_DIR        script to index.html and sound.wav
   film make script.json NEW.mp4         script to finished film in one step
@@ -567,6 +570,8 @@ function show(name) {
 }
 
 const jobs = {
+  new: () => blank(input, [output, ...rest].filter(Boolean)),
+  sound: () => sound(input, output),
   blocks: () => show(input),
   reel: () => reel(input, output),
   words: () => words(input, output, rest[0]),
@@ -584,8 +589,8 @@ const jobs = {
 };
 if (
   !jobs[command] ||
-  (!["blocks", "reel"].includes(command) && !input) ||
-  (!["check", "blocks", "reel"].includes(command) && !output)
+  (!["blocks", "reel", "sound"].includes(command) && !input) ||
+  (!["check", "blocks", "reel", "new", "sound"].includes(command) && !output)
 ) {
   console.log(HELP);
   process.exitCode = command && command !== "--help" ? 2 : 0;

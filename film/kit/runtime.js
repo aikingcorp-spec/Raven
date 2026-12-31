@@ -1,45 +1,4 @@
-// Drawing helpers shared by every block. Everything is a function of time.
-const clamp = (x) => Math.max(0, Math.min(1, x));
-const mix = (a, b, p) => a + (b - a) * p;
-const ease = {
-  out: (x) => 1 - (1 - x) ** 4,
-  in: (x) => x ** 3,
-  move: (x) => x * x * x * (x * (6 * x - 15) + 10),
-  back: (x) => 1 + 2.2 * (x - 1) ** 3 + 1.2 * (x - 1) ** 2,
-  soft: (x) => x * x * (3 - 2 * x),
-  line: (x) => x,
-};
-const ramp = (t, a, b, e = ease.out) => e(clamp((t - a) / (b - a)));
-/** Keys are [time, value, ease into this key]. */
-function keys(t, list) {
-  if (t <= list[0][0]) return list[0][1];
-  for (let i = 1; i < list.length; i++)
-    if (t < list[i][0]) {
-      const [t0, v0] = list[i - 1];
-      const [t1, v1, e = ease.move] = list[i];
-      return mix(v0, v1, e((t - t0) / (t1 - t0)));
-    }
-  return list.at(-1)[1];
-}
-const hash = (n) => {
-  const x = Math.sin(n * 127.1 + 31.7) * 43758.5453;
-  return x - Math.floor(x);
-};
-const css = (el, style) => Object.assign(el.style, style);
-const esc = (s) =>
-  String(s ?? "").replace(
-    /[&<>"]/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
-  );
-const $ = (q, el) => el.querySelector(q);
-const $$ = (q, el) => [...el.querySelectorAll(q)];
-const number = (v, { prefix = "", suffix = "" } = {}) =>
-  prefix + String(Math.round(v)).replace(/\B(?=(\d{3})+$)/g, ".") + suffix;
-
-/** Lightness 0 to 1, chroma, hue in degrees. */
-function lch(l, c, h, a = 1) {
-  return `oklch(${l.toFixed(3)} ${c.toFixed(3)} ${h.toFixed(1)} / ${a})`;
-}
+// What the ready-made scenes share: their light, phone and type. Needs motion.js.
 /** Light and colour of a scene, built from the brand hue so scenes differ but belong together. */
 function look(name, hue, seed = 0) {
   const set = {
@@ -108,24 +67,6 @@ function dust(ctx, k, t, n = 22) {
   }
 }
 
-/** One span per letter, kept in words so lines never break inside one. */
-function letters(el, text) {
-  el.classList.add("letters");
-  el.innerHTML = String(text)
-    .normalize("NFC")
-    .split("\n")
-    .map((line) =>
-      line
-        .split(" ")
-        .map(
-          (w) =>
-            `<span class="w">${[...w].map((c) => `<span class="l">${esc(c)}</span>`).join("")}</span>`,
-        )
-        .join(" "),
-    )
-    .join("<br>");
-  return el;
-}
 /** Letters rise, turn and sharpen one after another, then leave upwards. */
 function spell(
   el,
@@ -146,14 +87,6 @@ function spell(
       filter: b > 0.004 ? `blur(${b.toFixed(3)}em)` : "none",
     });
   });
-}
-/** Shrinks type until it fits its box, so long copy never leaves the frame. */
-function fit(el, width, height = 1e9) {
-  let size = parseFloat(getComputedStyle(el).fontSize);
-  while (size > 18 && (el.scrollWidth > width || el.offsetHeight > height)) {
-    size *= 0.95;
-    el.style.fontSize = size + "px";
-  }
 }
 function pop(el, t, at, { y = 46, from = 0.72, d = 0.34 } = {}) {
   const p = ease.back(clamp((t - at) / d));

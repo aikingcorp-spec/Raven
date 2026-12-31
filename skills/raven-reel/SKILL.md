@@ -101,7 +101,7 @@ Use the voice tool the user has: ElevenLabs, HeyGen, or any other with the langu
 Linux, no root. Downloads about 20 MB, or 70 MB on a computer without Node 24. Reels need no browser. If it fails, tell the user what it printed.
 
 ```sh
-curl -fsSLo raven-install.sh https://github.com/tonynak04-source/Raven/releases/download/v0.4.1/install.sh &&
-  echo "4f7fd5140e70815ac822e5332ac697db7481f2baf58ace328a58ef1747677fdf  raven-install.sh" | sha256sum -c - &&
+curl -fsSLo raven-install.sh https://github.com/tonynak04-source/Raven/releases/download/v0.5.0/install.sh &&
+  echo "9a8c16dca3b02332c65b618fff9fb61ee852ee0f087f56a1518dc584d1fc40fd  raven-install.sh" | sha256sum -c - &&
   bash raven-install.sh reel
 ```
