@@ -51,3 +51,38 @@ raven probe "$out/own.mp4" | grep -q '"frames":60'
 echo '{"seconds":1,"cues":[["boom",0]]}' >"$out/bad.json"
 if film sound "$out/bad.json" "$out/bad.wav" 2>"$out/error.txt"; then exit 1; fi
 grep -q 'boom is not' "$out/error.txt"
+
+# Every move starts with the old picture and ends with the new one, whatever is between.
+film new "$out/moves" >/dev/null
+node -e '
+const fs = require("fs"), f = process.argv[1] + "/index.html";
+fs.writeFileSync(f, fs.readFileSync(f, "utf8").replace("function draw(t) {}", `
+const paint = (colour, text) => layer((g) => {
+  g.fillStyle = colour; g.fillRect(0, 0, 1920, 1080);
+  g.fillStyle = "#fff"; g.font = "300px Anton"; g.fillText(text, 300, 700);
+});
+const [a, b] = [paint("#123", "HẠT"), paint("#a31", "RỪNG")];
+const out = layer(), g = out.getContext("2d", { willReadFrequently: true });
+const order = (x) => x;
+const moves = {
+  pixelCut: (p) => pixelCut(g, a, b, p), spread: (p) => spread(g, a, b, p, order),
+  edge: (p) => spread(g, a, b, p, order, { edge: "#000" }), dots: (p) => dots(g, a, b, p, order),
+  seam: (p) => seam(g, a, b, p), sideways: (p) => seam(g, a, b, p, { along: "y", at: 700 }),
+  bands: (p) => bands(g, a, b, p), columns: (p) => bands(g, a, b, p, { along: "y", cuts: [500], back: [1, 0] }),
+  pour: (p) => pour(g, a, b, p),
+};
+film.append(out);
+const read = (c) => c.getContext("2d").getImageData(0, 0, 1920, 1080).data;
+function draw(t) {
+  if (t < 1) return;
+  for (const [name, move] of Object.entries(moves)) {
+    for (const [p, want] of [[0, a], [1, b], [0.5, null]]) {
+      g.clearRect(0, 0, 1920, 1080); move(p);
+      const got = read(out);
+      const same = (c) => { const w = read(c); let off = 0; for (let i = 0; i < w.length; i += 4) off += Math.abs(w[i] - got[i]) > 2; return off < 20; };
+      if (want && !same(want)) throw Error(name + " at " + p);
+      if (!want && (same(a) || same(b))) throw Error(name + " does nothing");
+    }
+  }
+}`));' "$out/moves"
+film still "$out/moves/index.html" "$out/moves.png" 1

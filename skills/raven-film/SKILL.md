@@ -38,7 +38,7 @@ film final my-film/index.html film.mp4 my-film/sound.wav
 
 `index.html` is an ordinary page with one function, `draw(t)`. Use anything a browser can draw: canvas, SVG, CSS 3D, masks, blend modes, filters, type, photos, video exported to numbered pictures, any library or font you save next to it. Everything must be a local file.
 
-`motion.js` is there for you, short enough to read: `spring`, `keys` and `ramp` for timing, `noise` and `hash` for natural irregularity, `outline`, `morph`, `along` and `line` to take a drawing apart, turn it into another shape or send things along it, `letters` for type, `camera` for a world larger than the frame, `art("icon")` for a copy of your drawing. Change it or write your own.
+`motion.js` is there for you, short enough to read: `spring`, `keys` and `ramp` for timing, `noise` and `hash` for natural irregularity, `outline`, `morph`, `along` and `line` to take a drawing apart, turn it into another shape or send things along it, `letters` for type, `camera` for a world larger than the frame, `art("icon")` for a copy of your drawing. Change it or write your own. `moves.js` gets you from one picture to the next in ways a cut or a fade cannot: [references/moves.md](references/moves.md).
 
 Fast moments want real motion blur: list them in `window.__shutter` at the end of the page. It shows only in `final`, so render a short piece early if much depends on it; 12 pictures a frame are smooth, 4 can show steps on hard edges.
 
