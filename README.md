@@ -22,17 +22,21 @@ raven render job.json out.mp4
 
 ## Install
 
-On Linux this installs everything for the current user, without root:
+On Linux, for the current user, without root:
 
 ```sh
-bash install.sh film
+bash install.sh        # raven alone
+bash install.sh reel   # also reels and speech to words
+bash install.sh film   # also product films, which a browser draws
 ```
+
+The installer uses the Node (24 or later) and the Chrome or Chromium that the computer already has, and downloads only what is missing. Install it on the computer that makes the videos. A server that only runs the app does not need it.
 
 VNBot and other apps that read [Agent Plugins](https://agent-plugins.org) can add the address of this repository as a plugin. The bot then runs the same installer when it first needs it.
 
 By hand: download `raven-linux-amd64.tar.gz` or `raven-linux-arm64.tar.gz` from a release. It contains `raven` and a reduced FFmpeg. Put the folder on `PATH`.
 
-`film` also needs Node 24 and Chrome (the release archive already holds its packages). Chrome Headless Shell is the fastest:
+`film` also needs Node 24, and Chrome for product films (the release archive already holds its packages). Chrome Headless Shell is the fastest:
 
 ```sh
 npm ci --prefix film

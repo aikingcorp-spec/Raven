@@ -122,6 +122,8 @@ jobs:
           rm -rf film/node_modules && npm ci --prefix film --omit=dev
           # Only the plain WebAssembly build for Node is used.
           find film/node_modules/onnxruntime-web -type f ! -name package.json ! -name 'ort.node.min.mjs' ! -name 'ort-wasm-simd-threaded.mjs' ! -name 'ort-wasm-simd-threaded.wasm' -delete
+          # Source maps and types help nobody at run time.
+          find film/node_modules -type f \( -name '*.map' -o -name '*.ts' -o -name '*.mts' -o -name '*.cts' \) -delete
           node film/film.mjs reel >/dev/null
           tar czf raven-film.tar.gz film engine/assets examples/film LICENSE LICENSING.md
       - uses: actions/upload-artifact@v4

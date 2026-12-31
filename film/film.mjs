@@ -13,7 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import puppeteer from "puppeteer-core";
+import { launch, need } from "./chrome.mjs";
 import { blocks, build, catalog } from "./kit/build.mjs";
 import { BLOCKS } from "./reel/beats.mjs";
 import { LOOKS } from "./reel/looks.mjs";
@@ -39,11 +39,10 @@ const HELP = `film: make a motion film from a short script or your own HTML scen
   film fit VIDEO NEW.mp4 --max-mb N     the same film in a smaller file
 
 --cols N sets the columns of a still sheet. Long renders report progress on stderr.
-Needs FFmpeg and PUPPETEER_EXECUTABLE_PATH.`;
+Needs FFmpeg. make, still, check, draft and final also need a browser: PUPPETEER_EXECUTABLE_PATH.`;
 const here = dirname(fileURLToPath(import.meta.url));
 const font = join(here, "../engine/assets/BeVietnamPro-Bold.ttf");
 const args = process.argv.slice(2);
-const flags = (process.env.FILM_CHROME_FLAGS ?? "").split(" ").filter(Boolean);
 function option(name, fallback) {
   const at = args.indexOf(name);
   if (at < 0) return fallback;
@@ -64,15 +63,7 @@ function ff(...list) {
 }
 
 async function open(file) {
-  const browser = await puppeteer.launch({
-    executablePath: process.env.PUPPETEER_EXECUTABLE_PATH,
-    pipe: true,
-    args: [
-      "--force-color-profile=srgb",
-      "--disable-frame-rate-limit",
-      ...flags,
-    ],
-  });
+  const browser = await launch(["--disable-frame-rate-limit"]);
   const page = await browser.newPage();
   const problems = [];
   page.on("pageerror", (e) => problems.push(e.message));
@@ -592,6 +583,7 @@ if (
   process.exitCode = command && command !== "--help" ? 2 : 0;
 } else {
   try {
+    if (["make", "still", "check", "draft", "final"].includes(command)) need();
     console.log(JSON.stringify(await jobs[command](), null, 1));
   } catch (error) {
     console.error(error.message);

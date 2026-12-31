@@ -24,7 +24,15 @@ bot() { docker exec -w /home/rakazo bot bash -lc "$1"; }
 sleep 5
 
 bot 'bash /install.sh && raven doctor'
-bot 'time bash /install.sh film; du -sh ~/.cache/raven-app; cat ~/.local/bin/film'
+# Reels need no browser, and films say so.
+bot 'time bash /install.sh reel; du -sh ~/.cache/raven-app; cat ~/.local/bin/film' | tee "$out/install.txt"
+if grep -q downloading.*chrome "$out/install.txt"; then exit 1; fi
+bot 'cp -r ~/.cache/raven-app/*/film/examples/film work; cd work; film make script.json no.mp4 2>&1 || true' |
+  grep 'Films need a browser'
+# Films use the browser of the computer.
+bot 'time bash /install.sh film; du -sh ~/.cache/raven-app; cat ~/.cache/raven-app/browser' | tee "$out/install.txt"
+grep -q '^using /usr/bin/.*chrom' "$out/install.txt"
+if grep -q downloading "$out/install.txt"; then exit 1; fi
 # Again, twice at once: nothing to download, nothing broken.
 bot 'bash /install.sh film & bash /install.sh film; wait $!' |
   tee "$out/again.txt"
@@ -33,13 +41,24 @@ if grep -q downloading "$out/again.txt"; then exit 1; fi
 # A browser of the bot is open while the film is drawn, as in real use.
 bot 'nohup rakazo-browser about:blank </dev/null >browser.log 2>&1 &'
 sleep 8
-bot 'cp -r ~/.cache/raven-app/*/film/examples/film work; grep -h "memory\|Mem" /proc/meminfo | head -1; cat /sys/fs/cgroup/memory.current'
-bot 'cd work && nohup film make script.json film.mp4 </dev/null >film.log 2>&1 & echo $! >film.pid'
-for _ in $(seq 80); do
-  bot 'timeout 15 tail --pid="$(cat film.pid)" -f /dev/null' && break
-done
-bot 'cat work/film.log; echo "peak bytes:"; cat /sys/fs/cgroup/memory.peak; grep oom /sys/fs/cgroup/memory.events' |
-  tee "$out/film.log"
+bot 'grep -h "memory\|Mem" /proc/meminfo | head -1; cat /sys/fs/cgroup/memory.current'
+# Runs in the background: a long docker exec would hold the only connection.
+film() { # NAME
+  bot "cd work && nohup bash -c 'time film make script.json $1.mp4' </dev/null >$1.log 2>&1 & echo \$! >film.pid"
+  local most=0 now
+  for _ in $(seq 600); do
+    now=$(bot "awk '\$1 == \"anon\" { print \$2 }' /sys/fs/cgroup/memory.stat")
+    [ "$now" -le "$most" ] || most=$now
+    bot 'timeout 2 tail --pid="$(cat film.pid)" -f /dev/null' && break
+  done
+  bot "cat work/$1.log; grep oom /sys/fs/cgroup/memory.events"
+  echo "$1: most memory held by programs: $((most / 1048576)) MB"
+}
+film film | tee "$out/film.log"
+# The same film with the browser Raven brings, to compare time and memory.
+bot 'RAVEN_BROWSER=own bash /install.sh film; du -sh ~/.cache/raven-app; cat ~/.cache/raven-app/browser'
+film own | tee "$out/own.log"
+bot 'raven probe work/own.mp4' | grep '"frames":840'
 # The host has no FFmpeg; the release does.
 tar xzf "$release/raven-linux-$([ "$(uname -m)" = x86_64 ] && echo amd64 || echo arm64).tar.gz" -C "$out"
 FFMPEG=$out/raven/ffmpeg bash tests/reel.sh "$out/reel" clips

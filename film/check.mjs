@@ -1,13 +1,11 @@
-import puppeteer from "puppeteer-core";
+import { launch } from "./chrome.mjs";
 import { pathToFileURL } from "node:url";
 
 const [file, rate = "30"] = process.argv.slice(2);
 const fps = Number(rate);
 if (!file || !Number.isInteger(fps) || fps < 1 || fps > 120)
   throw Error("Expected index.html [fps]");
-const browser = await puppeteer.launch({
-  executablePath: process.env.PUPPETEER_EXECUTABLE_PATH,
-});
+const browser = await launch();
 try {
   const page = await browser.newPage();
   await page.setViewport({ width: 1920, height: 1080 });

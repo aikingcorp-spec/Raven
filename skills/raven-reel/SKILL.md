@@ -98,10 +98,10 @@ Use the voice tool the user has: ElevenLabs, HeyGen, or any other with the langu
 
 ## Install
 
-Linux, about 200 MB, no root. If it fails, tell the user what it printed.
+Linux, no root. Downloads about 20 MB, or 70 MB on a computer without Node 24. Reels need no browser. If it fails, tell the user what it printed.
 
 ```sh
-curl -fsSLo raven-install.sh https://github.com/tonynak04-source/Raven/releases/download/v0.4.0/install.sh &&
-  echo "958d1367175e765559c31174e98c6ff1966e2497634db69578b35ba837c37cb5  raven-install.sh" | sha256sum -c - &&
-  bash raven-install.sh film
+curl -fsSLo raven-install.sh https://github.com/tonynak04-source/Raven/releases/download/v0.4.1/install.sh &&
+  echo "92336d4f80b1b4c047ec385275abf675f4adb0b14e1b8b93b7219953b3410412  raven-install.sh" | sha256sum -c - &&
+  bash raven-install.sh reel
 ```
