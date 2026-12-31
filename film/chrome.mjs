@@ -15,11 +15,21 @@ export function need() {
     );
 }
 
+// Chrome and Chromium hang at start with this library loaded, which bot computers do.
+function env() {
+  const { LD_PRELOAD = "", ...rest } = process.env;
+  const kept = LD_PRELOAD.split(/[: ]+/).filter(
+    (file) => file && !file.endsWith("libnss_wrapper.so"),
+  );
+  return kept.length ? { ...rest, LD_PRELOAD: kept.join(":") } : rest;
+}
+
 export function launch(args = [], options = {}) {
   need();
   return puppeteer.launch({
     executablePath: path,
     pipe: true,
+    env: env(),
     ...options,
     args: [
       "--force-color-profile=srgb",
