@@ -112,23 +112,21 @@ if [ -n "$want" ]; then
 #!/bin/sh
 export PATH="$app/raven:$(dirname "$node_bin"):\$PATH"
 [ ! -f "$root/browser" ] || . "$root/browser"
-for skia in "$root/skia-$skia"/*.node; do
-  [ ! -f "\$skia" ] || export NAPI_RS_NATIVE_LIBRARY_PATH="\$skia"
-done
 exec "$node_bin" "$app/film/film/film.mjs" "\$@"
 END
 fi
 
 if [ "$want" = film ]; then
   # Draws films that are one canvas, without a browser. Where it does not run, the browser does it.
+  name=canvas-linux-$node_arch-gnu
   if [ ! -d "$root/skia-$skia" ]; then
     room 100
-    name=canvas-linux-$node_arch-gnu
     fetch "https://registry.npmjs.org/@napi-rs/$name/-/$name-$skia.tgz" "$work/skia.tgz" "$skia_sha"
     mkdir "$work/skia"
     tar xzf "$work/skia.tgz" -C "$work/skia" --strip-components=1
     place "$work/skia" "$root/skia-$skia"
   fi
+  ln -sfn "$root/skia-$skia" "$app/film/film/node_modules/@napi-rs/$name"
   # All other films and stills need a browser. One that is already here saves 280 MB.
   flags=
   opens() { # BROWSER: as film does it, without its sandbox if a container forbids that. Films load local files only.

@@ -9,7 +9,7 @@ description: Edit video files into a finished MP4 with the raven command line to
 
 ```sh
 curl -fsSLo raven-install.sh https://github.com/aikingcorp-spec/Raven/releases/download/v0.7.0/install.sh &&
-  echo "d0dfbf54bb7eb83237d70d2271473609d966b55d8731c07898ead1b456eadcce  raven-install.sh" | sha256sum -c - &&
+  echo "507f5eb5e92fe8ce6451cf1f92abd8fb0120ec4214561e43545206497715d379  raven-install.sh" | sha256sum -c - &&
   bash raven-install.sh
 ```
 
