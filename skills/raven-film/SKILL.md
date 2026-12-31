@@ -40,7 +40,9 @@ film final my-film/index.html film.mp4 my-film/sound.wav
 
 `motion.js` is there for you, short enough to read: `spring`, `keys` and `ramp` for timing, `noise` and `hash` for natural irregularity, `outline`, `morph`, `along` and `line` to take a drawing apart, turn it into another shape or send things along it, `letters` for type, `camera` for a world larger than the frame, `art("icon")` for a copy of your drawing. Change it or write your own.
 
-Sound can come from `sound.json`, from your own notes, or from any WAV you have. Silence is a sound too.
+Fast moments want real motion blur: list them in `window.__shutter` at the end of the page. It shows only in `final`, so render a short piece early if much depends on it; 12 pictures a frame are smooth, 4 can show steps on hard edges.
+
+Sound can come from `sound.json`, from your own notes, or from any WAV you have. Silence is a sound too. `final` sets the loudness, so only the balance is yours to judge.
 
 ## Look, and be hard to please
 
@@ -56,7 +58,7 @@ You cannot judge a film from its code. Look at stills all the time: a dozen mome
 
 Redo the weakest part until you would sign it. A big change late is cheaper than an average film.
 
-Text needs time to be read and room at the edges; `film check` finds text that overlaps, leaves the frame or is tiny. A 1080p frame takes 0.2 to 0.6 seconds on a small computer. Large blurs, many 3D layers and noise textures cost the most.
+Text needs time to be read and room at the edges; `film check` finds page text that overlaps, leaves the frame or is tiny; it cannot read canvas. A 1080p frame takes 0.2 to 0.6 seconds on a small computer. Large blurs, many 3D layers and noise textures cost the most.
 
 ## Making the film takes minutes
 

@@ -66,10 +66,12 @@ ${art.join("\n")}
 <script src="motion.js"></script>
 <script>
 const film = document.querySelector("#film");
+// Canvas does not load fonts by itself.
+for (const face of document.fonts) face.load();
 
 // Build elements, canvases and outlines once, here.
 
-// Draw the whole picture for second t. Frames are drawn in any order and by several browsers,
+// Draw the whole picture for second t, a canvas from its background up. Frames are drawn in any order and by several browsers,
 // so the same t must always give the same picture: no timers, no CSS transitions,
 // no Math.random() (use hash(n) or noise(x)), nothing remembered from the last call.
 function draw(t) {}
@@ -150,7 +152,7 @@ export function sound(file, out) {
       ],
     };
   if (!out) throw Error("give the new WAV");
-  if (existsSync(out)) throw Error(out + " exists");
+  if (!/\.wav$/i.test(out)) throw Error("the new file must end in .wav");
   const s = JSON.parse(readFileSync(file, "utf8"));
   const { seconds, bpm = 100, mood = "warm", sections = [], cues = [] } = s;
   const wrong = [];
