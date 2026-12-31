@@ -256,7 +256,7 @@ A 36.7 s film at 1080p30 with motion blur took 4 min 8 s on two CPUs without a G
 
 ## How small may the model be
 
-Nine films about four real products of one company, one attempt each, low reasoning, same skill, same open brief (20 seconds, music, "make it great"), no template. The skill and tools changed between rounds: round 2 added `film review`, which names still stretches, tiny type and empty frames; round 3 added three ways to build a film and made `film final` refuse a slide show. Measured with `film review`; the last column is what a careful look at a sheet of 30 frames said, not blind.
+Ten films about four real products of one company, one attempt each, low reasoning, same skill, same open brief (20 seconds, music, "make it great"), no template. The skill and tools changed between rounds: round 2 added `film review`, which names still stretches, tiny type and empty frames; round 3 added three ways to build a film and made `film final` refuse a slide show. Measured with `film review`; the last column is what a careful look at a sheet of 30 frames said, not blind.
 
 | Round | Model | Film | In motion | Pictures | Longest picture | Verdict |
 |---|---|---|---:|---:|---:|---|

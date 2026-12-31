@@ -5,7 +5,7 @@ Measured on 31 December 2026 with Raven 0.8. The question was how small a model 
 | Model             | Films | In motion     | Longest still picture | What came out                                                                                                    |
 | ----------------- | ----- | ------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | Claude Sonnet 5.6 | 4     | 67, 81, 87 %¹ | 2.4 to 4 s            | An own idea every time, told with things that act. Good enough to publish after a look at facts and sound        |
-| GPT-6.2 Sol       | 5     | 21 to 79 %    | 3.4 to 6.9 s          | Tidy, well set and correct, but slides: headline, rows, end card. Better with `film review`, still no real story |
+| GPT-6.2 Sol       | 6     | 21 to 79 %    | 3.4 to 6.9 s          | Tidy, well set and correct, but slides: headline, rows, end card. Better with `film review`, still no real story |
 
 ¹ The fourth film was made of page elements, which `film review` cannot measure.
 
