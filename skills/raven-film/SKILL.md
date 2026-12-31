@@ -58,7 +58,7 @@ You cannot judge a film from its code. Look at stills all the time: a dozen mome
 
 Redo the weakest part until you would sign it. A big change late is cheaper than an average film.
 
-Text needs time to be read and room at the edges; `film check` finds page text that overlaps, leaves the frame or is tiny; it cannot read canvas. A 1080p frame takes 0.2 to 0.6 seconds on a small computer. Large blurs, many 3D layers and noise textures cost the most.
+Text needs time to be read and room at the edges; `film check` finds page text that overlaps, leaves the frame or is tiny; it cannot read canvas, so look at that yourself. A 1080p frame takes 0.2 to 0.6 seconds on a small computer. Large blurs, many 3D layers and noise textures cost the most, and grain over the whole picture makes a large file.
 
 ## Making the film takes minutes
 

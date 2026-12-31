@@ -76,9 +76,17 @@ for (const face of document.fonts) face.load();
 // no Math.random() (use hash(n) or noise(x)), nothing remembered from the last call.
 function draw(t) {}
 
-window.__timelines = { film: { paused: () => true, seek: draw } };
-// Real motion blur in the finished film: [from, to, 4 | 6 | 12 pictures a frame]. Each count
-// must divide the largest one. It costs time, so mark only the fast moments.
+function seek(t) {
+  try {
+    draw(t);
+  } catch (error) {
+    throw Error(\`second \${t.toFixed(2)}: \${error.message}\`);
+  }
+}
+
+window.__timelines = { film: { paused: () => true, seek } };
+// Real motion blur in the finished film: [from, to, pictures a frame]. Use 4 and 12, or 6 and
+// 12, not 4 and 6 together. It costs time, so mark only the fast moments.
 window.__shutter = [];
 </script>
 `,
