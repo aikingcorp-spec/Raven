@@ -33,7 +33,7 @@ raven review "$out/short.mp4" "$out/review" | grep -q '"frames":180'
 film new "$out/own" examples/film/la.svg examples/film/be.svg | grep -q '"la"'
 node -e '
 const fs = require("fs"), f = process.argv[1] + "/index.html";
-fs.writeFileSync(f, fs.readFileSync(f, "utf8").replace(/data-duration="10"/, "data-duration=\"2\"").replace("function draw(t) {}", `
+fs.writeFileSync(f, fs.readFileSync(f, "utf8").replace(/data-duration="10"/, "data-duration=\"2\"").replace("__shutter = []", "__shutter = [[0.5, 0.8, 6]]").replace("function draw(t) {}", `
 const c = document.createElement("canvas");
 c.width = 1920; c.height = 1080; film.append(c);
 const g = c.getContext("2d");
