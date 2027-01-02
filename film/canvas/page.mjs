@@ -28,6 +28,17 @@ const strict = (target, name) =>
     },
   });
 
+const EM = ["middle", "top", "bottom"];
+const MEASURES = [
+  "width",
+  "actualBoundingBoxLeft",
+  "actualBoundingBoxRight",
+  "actualBoundingBoxAscent",
+  "actualBoundingBoxDescent",
+  "fontBoundingBoxAscent",
+  "fontBoundingBoxDescent",
+];
+
 /** Type written while someone listens, see listen(). */
 let seen = null;
 /** Corners of a text in its canvas, its height there and how visible it is. */
@@ -63,7 +74,40 @@ function place(g, text, x, y) {
 /** Skia paints a filled pattern many times slower than the same tiles as pictures. */
 function context(g) {
   let tile = null;
+  // Skia puts "middle", "top" and "bottom" elsewhere than browsers do. They are worked out here
+  // from the em square, and Skia only ever writes on the plain baseline or the two it agrees on.
+  let line = "alphabetic";
   const stack = [];
+  const baseline = Object.getOwnPropertyDescriptor(
+    Object.getPrototypeOf(g),
+    "textBaseline",
+  );
+  const setLine = (v) => {
+    line = v;
+    baseline.set.call(g, EM.includes(v) ? "alphabetic" : v);
+  };
+  Object.defineProperty(g, "textBaseline", { get: () => line, set: setLine });
+  const measure = g.measureText;
+  const drop = () => {
+    if (!EM.includes(line)) return 0;
+    const m = measure.call(g, "x");
+    const [up, low] = [m.fontBoundingBoxAscent, m.fontBoundingBoxDescent];
+    const size = Number(/([\d.]+)px/.exec(g.font)?.[1] ?? 10);
+    const [a, d] = [up, low].map((v) => (v / (up + low)) * size);
+    return { middle: (a - d) / 2, top: a, bottom: -d }[line];
+  };
+  g.measureText = (text) => {
+    const m = measure.call(g, text);
+    const by = drop();
+    if (!by) return m;
+    const made = {};
+    for (const k of MEASURES) made[k] = m[k];
+    for (const k of ["actualBoundingBox", "fontBoundingBox"]) {
+      made[k + "Ascent"] -= by;
+      made[k + "Descent"] += by;
+    }
+    return made;
+  };
   const { save, restore, fillRect, createPattern, drawImage } = g;
   const style = Object.getOwnPropertyDescriptor(
     Object.getPrototypeOf(g),
@@ -84,12 +128,12 @@ function context(g) {
     },
   });
   g.save = () => {
-    stack.push(tile);
+    stack.push([tile, line]);
     save.call(g);
   };
   g.restore = () => {
-    if (stack.length) tile = stack.pop();
     restore.call(g);
+    if (stack.length) [tile, line] = stack.pop();
   };
   g.fillRect = (x, y, w, h) => {
     const m = tile && g.getTransform();
@@ -120,7 +164,7 @@ function context(g) {
     const write = g[name];
     g[name] = (text, x, y, ...rest) => {
       seen?.push({ g, text: String(text), at: place(g, String(text), x, y) });
-      return write.call(g, text, x, y, ...rest);
+      return write.call(g, text, x, y + drop(), ...rest);
     };
   }
   return g;
