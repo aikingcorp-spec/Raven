@@ -94,6 +94,10 @@ Send the film as a file, with one sentence on the idea. If it is too large: `fil
 
 Stills, drafts and folders from `film build` and `film study` add up. After you delivered, turn on tidying once: `film tidy on 7` removes them seven days after their last change. Pick other days if the user comes back to films later, or `film tidy off` when they want to keep everything; tell them in half a sentence what you chose. `film tidy` shows what is there and `film tidy now` clears it at once. Finished films, the user's files and film folders you can still edit are never touched; `--projects` includes those folders, so ask first.
 
+## When they send a video they like
+
+`film learn` reads how it is edited and `film remake` plays that with the user's pictures, on their music: [references/remake.md](references/remake.md).
+
 ## When it only has to be quick
 
 For a plain product explainer (chat, phone, order, notification) twelve ready-made scenes can be filled from a short script: [references/quick.md](references/quick.md). Films made that way look alike, so do not use it when someone asks for something creative, and do not borrow its story.

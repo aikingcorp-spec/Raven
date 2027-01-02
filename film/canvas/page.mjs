@@ -11,6 +11,7 @@ import {
   GlobalFonts,
   Image,
   ImageData,
+  loadImage,
   Path2D,
 } from "@napi-rs/canvas";
 import { parseHTML } from "linkedom";
@@ -300,7 +301,7 @@ function matrix(el) {
 }
 
 /** Loads a film. Gives its facts and draw(t), which returns the pixels of that second. */
-export function load(file) {
+export async function load(file) {
   const base = pathToFileURL(resolve(file));
   const local = (url) => {
     const at = new URL(url, base);
@@ -323,6 +324,16 @@ export function load(file) {
       throw unknown(`the font ${url}`);
   }
 
+  // Pictures are decoded in the background. One that is drawn too early would be missing.
+  const decoded = new Map();
+  await Promise.all(
+    [...dom.querySelectorAll("img[src]")].map(async (el) => {
+      const src = el.getAttribute("src");
+      decoded.set(src, await loadImage(readFileSync(local(src))));
+    }),
+  );
+  const pending = [];
+
   const on = [];
   const wrapped = new WeakMap();
   const wrap = (el) => {
@@ -336,8 +347,7 @@ export function load(file) {
         Number(el.getAttribute("height") ?? 150),
       );
     } else if (el.localName === "img") {
-      const picture = new Image();
-      picture.src = readFileSync(local(el.getAttribute("src")));
+      const picture = decoded.get(el.getAttribute("src"));
       made = strict(
         {
           width: picture.width,
@@ -461,24 +471,26 @@ export function load(file) {
       }
       set src(url) {
         this.#src = url;
-        const picture = new Image();
-        picture.src = url.startsWith("data:")
+        const data = url.startsWith("data:")
           ? Buffer.from(
               decodeURIComponent(url.slice(url.indexOf(",") + 1)),
-              /;base64,/.test(url) ? "base64" : "utf8",
+              /;base64,/.test(url.slice(0, url.indexOf(",") + 1))
+                ? "base64"
+                : "utf8",
             )
           : readFileSync(local(url));
-        natives.set(this, picture);
-        this.complete = true;
-        this.width = this.naturalWidth = picture.width;
-        this.height = this.naturalHeight = picture.height;
-        queueMicrotask(() => this.onload?.());
+        const ready = loadImage(data).then((picture) => {
+          natives.set(this, picture);
+          this.complete = true;
+          this.width = this.naturalWidth = picture.width;
+          this.height = this.naturalHeight = picture.height;
+          this.onload?.();
+        });
+        this.decode = () => ready;
+        pending.push(ready);
       }
       addEventListener(kind, work) {
         if (kind === "load") this.onload = work;
-      }
-      decode() {
-        return Promise.resolve();
       }
     },
     XMLSerializer: class {
@@ -525,6 +537,8 @@ export function load(file) {
       { filename: src ?? "index.html" },
     );
   }
+  // Loading one may start the next.
+  for (let i = 0; i < pending.length; i++) await pending[i];
   const { compositionId, duration, width, height, fps } = root.dataset;
   const line = globalThis.__timelines?.[compositionId];
   if (!line?.seek || !line.paused()) throw unknown("this timeline");

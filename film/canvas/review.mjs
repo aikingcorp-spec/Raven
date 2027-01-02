@@ -10,7 +10,7 @@ const [w, h] = [96, 54];
 const FPS = 10;
 const [file, out] = process.argv.slice(2);
 
-const { facts, listen } = load(file);
+const { facts, listen } = await load(file);
 const count = Math.floor(facts.duration * FPS);
 const small = createCanvas(w, h);
 const sg = small.getContext("2d");
