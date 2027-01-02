@@ -143,7 +143,7 @@ const photo = document.querySelector("#art [data-art=photo]");
 function draw(t) {
   g.fillStyle = "#fff"; g.fillRect(0, 0, 1920, 1080);
   g.drawImage(photo, 100 + t * 900, 500, 800, 500);
-  g.fillStyle = "#111"; g.font = "800 150px \"Be Vietnam Pro\"";
+  g.fillStyle = "#111"; g.font = "800 150px \\"Be Vietnam Pro\\"";
   ["middle", "top", "bottom", "alphabetic"].forEach((line, i) => { g.textBaseline = line; g.fillText("Hỷ", 100 + i * 420, 260); });
 }`));' "$out/photo"
 FILM_CANVAS=only film final "$out/photo/index.html" "$out/photo-canvas.mp4" --as-is
