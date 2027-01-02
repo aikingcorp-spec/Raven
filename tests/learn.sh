@@ -50,7 +50,7 @@ truth.shots.forEach((s, i) => {
   near(end[3], b[3], 0.03, `tilt ${i}`);
 });' "$out/truth.json" "$out/read.json"
 # The same picture in other colours is another scene, though its greys stay.
-ffmpeg -v error -loop 1 -framerate 30 -i "$out/p0.jpg" -t 3 -vf "scale=640:-2,hue=h='if(lt(t,1.5),0,120)'" "$out/hue.mp4"
+ffmpeg -v error -loop 1 -framerate 30 -i "$out/p0.jpg" -t 3 -vf "scale=640:-2,format=yuv420p,lutyuv=u=negval:v=negval:enable='gte(t,1.5)'" "$out/hue.mp4"
 film learn "$out/hue.mp4" "$out/hue.json" >/dev/null
 node -e '
 const { shots } = JSON.parse(require("fs").readFileSync(process.argv[1]));
