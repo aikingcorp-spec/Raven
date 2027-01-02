@@ -51,6 +51,10 @@ node film.mjs make ../examples/film/script.json moc.mp4
 
 `film final` draws a film itself when `#film` holds one opaque 1920x1080 canvas and the page asks the browser for nothing else than canvas 2D, SVG outlines, pictures and fonts. [canvas/page.mjs](canvas/page.mjs) is that small page; [Skia](https://github.com/Brooooooklyn/canvas) paints. Eight frames are compared with the browser first, if there is one. Whatever is unknown or looks different goes to the browser. `FILM_CANVAS=off` always uses the browser, `FILM_CANVAS=only` never and says why.
 
+## Learn from an edit
+
+`film learn VIDEO score.json` measures a finished video: cuts, flashes, whips, the camera path of every shot, what enters it and where, and the beat. Nothing of its picture or sound is kept. `film remake score.json DIR pictures…` makes a film page that plays the score with other pictures; people are cut out of photos on this computer for depth and framing. `tests/learn.sh` draws an edit with known answers and reads it back.
+
 ## Tidying
 
 `film` writes down the drafts, stills and folders it makes in `~/.local/state/raven`. `film tidy on 7` removes them seven days after their last change, at the next film command; `film tidy off` stops that and is the default. A file that was replaced or edited since, a folder with a finished film in it and everything `film` did not make stay. Folders of runs that were killed go in any case.

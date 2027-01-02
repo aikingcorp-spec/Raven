@@ -11,6 +11,7 @@ import {
   GlobalFonts,
   Image,
   ImageData,
+  loadImage,
   Path2D,
 } from "@napi-rs/canvas";
 import { parseHTML } from "linkedom";
@@ -26,6 +27,17 @@ const strict = (target, name) =>
       throw unknown(`${name}.${k}`);
     },
   });
+
+const EM = ["middle", "top", "bottom"];
+const MEASURES = [
+  "width",
+  "actualBoundingBoxLeft",
+  "actualBoundingBoxRight",
+  "actualBoundingBoxAscent",
+  "actualBoundingBoxDescent",
+  "fontBoundingBoxAscent",
+  "fontBoundingBoxDescent",
+];
 
 /** Type written while someone listens, see listen(). */
 let seen = null;
@@ -62,7 +74,40 @@ function place(g, text, x, y) {
 /** Skia paints a filled pattern many times slower than the same tiles as pictures. */
 function context(g) {
   let tile = null;
+  // Skia puts "middle", "top" and "bottom" elsewhere than browsers do. They are worked out here
+  // from the em square, and Skia only ever writes on the plain baseline or the two it agrees on.
+  let line = "alphabetic";
   const stack = [];
+  const baseline = Object.getOwnPropertyDescriptor(
+    Object.getPrototypeOf(g),
+    "textBaseline",
+  );
+  const setLine = (v) => {
+    line = v;
+    baseline.set.call(g, EM.includes(v) ? "alphabetic" : v);
+  };
+  Object.defineProperty(g, "textBaseline", { get: () => line, set: setLine });
+  const measure = g.measureText;
+  const drop = () => {
+    if (!EM.includes(line)) return 0;
+    const m = measure.call(g, "x");
+    const [up, low] = [m.fontBoundingBoxAscent, m.fontBoundingBoxDescent];
+    const size = Number(/([\d.]+)px/.exec(g.font)?.[1] ?? 10);
+    const [a, d] = [up, low].map((v) => (v / (up + low)) * size);
+    return { middle: (a - d) / 2, top: a, bottom: -d }[line];
+  };
+  g.measureText = (text) => {
+    const m = measure.call(g, text);
+    const by = drop();
+    if (!by) return m;
+    const made = {};
+    for (const k of MEASURES) made[k] = m[k];
+    for (const k of ["actualBoundingBox", "fontBoundingBox"]) {
+      made[k + "Ascent"] -= by;
+      made[k + "Descent"] += by;
+    }
+    return made;
+  };
   const { save, restore, fillRect, createPattern, drawImage } = g;
   const style = Object.getOwnPropertyDescriptor(
     Object.getPrototypeOf(g),
@@ -83,12 +128,12 @@ function context(g) {
     },
   });
   g.save = () => {
-    stack.push(tile);
+    stack.push([tile, line]);
     save.call(g);
   };
   g.restore = () => {
-    if (stack.length) tile = stack.pop();
     restore.call(g);
+    if (stack.length) [tile, line] = stack.pop();
   };
   g.fillRect = (x, y, w, h) => {
     const m = tile && g.getTransform();
@@ -119,7 +164,7 @@ function context(g) {
     const write = g[name];
     g[name] = (text, x, y, ...rest) => {
       seen?.push({ g, text: String(text), at: place(g, String(text), x, y) });
-      return write.call(g, text, x, y, ...rest);
+      return write.call(g, text, x, y + drop(), ...rest);
     };
   }
   return g;
@@ -300,7 +345,7 @@ function matrix(el) {
 }
 
 /** Loads a film. Gives its facts and draw(t), which returns the pixels of that second. */
-export function load(file) {
+export async function load(file) {
   const base = pathToFileURL(resolve(file));
   const local = (url) => {
     const at = new URL(url, base);
@@ -323,6 +368,16 @@ export function load(file) {
       throw unknown(`the font ${url}`);
   }
 
+  // Pictures are decoded in the background. One that is drawn too early would be missing.
+  const decoded = new Map();
+  await Promise.all(
+    [...dom.querySelectorAll("img[src]")].map(async (el) => {
+      const src = el.getAttribute("src");
+      decoded.set(src, await loadImage(readFileSync(local(src))));
+    }),
+  );
+  const pending = [];
+
   const on = [];
   const wrapped = new WeakMap();
   const wrap = (el) => {
@@ -336,8 +391,7 @@ export function load(file) {
         Number(el.getAttribute("height") ?? 150),
       );
     } else if (el.localName === "img") {
-      const picture = new Image();
-      picture.src = readFileSync(local(el.getAttribute("src")));
+      const picture = decoded.get(el.getAttribute("src"));
       made = strict(
         {
           width: picture.width,
@@ -461,24 +515,26 @@ export function load(file) {
       }
       set src(url) {
         this.#src = url;
-        const picture = new Image();
-        picture.src = url.startsWith("data:")
+        const data = url.startsWith("data:")
           ? Buffer.from(
               decodeURIComponent(url.slice(url.indexOf(",") + 1)),
-              /;base64,/.test(url) ? "base64" : "utf8",
+              /;base64,/.test(url.slice(0, url.indexOf(",") + 1))
+                ? "base64"
+                : "utf8",
             )
           : readFileSync(local(url));
-        natives.set(this, picture);
-        this.complete = true;
-        this.width = this.naturalWidth = picture.width;
-        this.height = this.naturalHeight = picture.height;
-        queueMicrotask(() => this.onload?.());
+        const ready = loadImage(data).then((picture) => {
+          natives.set(this, picture);
+          this.complete = true;
+          this.width = this.naturalWidth = picture.width;
+          this.height = this.naturalHeight = picture.height;
+          this.onload?.();
+        });
+        this.decode = () => ready;
+        pending.push(ready);
       }
       addEventListener(kind, work) {
         if (kind === "load") this.onload = work;
-      }
-      decode() {
-        return Promise.resolve();
       }
     },
     XMLSerializer: class {
@@ -525,6 +581,8 @@ export function load(file) {
       { filename: src ?? "index.html" },
     );
   }
+  // Loading one may start the next.
+  for (let i = 0; i < pending.length; i++) await pending[i];
   const { compositionId, duration, width, height, fps } = root.dataset;
   const line = globalThis.__timelines?.[compositionId];
   if (!line?.seek || !line.paused()) throw unknown("this timeline");

@@ -15,6 +15,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { launch, need } from "./chrome.mjs";
 import { blocks, build, catalog } from "./kit/build.mjs";
 import { after, made, scratch, tidy } from "./tidy.mjs";
+import { learn } from "./learn/learn.mjs";
+import { remake } from "./learn/remake.mjs";
 import { blank, sound } from "./kit/own.mjs";
 import { BLOCKS } from "./reel/beats.mjs";
 import { LOOKS } from "./reel/looks.mjs";
@@ -34,6 +36,9 @@ const HELP = `film: draw a motion film of your own, or make one from a short scr
                                         --max-mb N keeps the file under N megabytes
   film words CLIP NEW.json [TEXT.txt]   Vietnamese speech to words with times, on this computer.
                                         With TEXT its spelling and punctuation are kept
+  film learn VIDEO NEW.json             how a video is edited, as a score: cuts, camera, flashes, beat
+  film remake SCORE.json NEW_DIR PIC... that edit with your pictures, as a film you can go on editing.
+                                        --music SONG cuts it on another song
   film study VIDEO NEW_DIR              cuts, rhythm, sound balance and picture sheets
   film still index.html OUT.png T...    full-resolution frames at the given seconds
   film review index.html SHEET.png      what a strict viewer would send back, with the seconds,
@@ -65,6 +70,8 @@ const cols = option("--cols", 3);
 const maxMb = option("--max-mb");
 const projects = args.includes("--projects");
 if (projects) args.splice(args.indexOf("--projects"), 1);
+const musicAt = args.indexOf("--music");
+const music = musicAt >= 0 ? args.splice(musicAt, 2)[1] : undefined;
 const [command, input, output, ...rest] = args;
 
 function ff(...list) {
@@ -624,6 +631,16 @@ const jobs = {
   },
   make: () => make(input, output),
   study: () => study(input, output),
+  learn: () => {
+    if (existsSync(output)) throw Error(output + " exists");
+    const { size } = JSON.parse(
+      execFileSync(process.env.RAVEN ?? "raven", ["probe", input]),
+    );
+    const score = learn(input, ff, size);
+    writeFileSync(output, JSON.stringify(score, null, 1) + "\n");
+    return { output, ...score.summary, music: score.music };
+  },
+  remake: () => remake(input, output, rest, { music, ff }),
   still: () => still(input, output, rest),
   check: () => check(input),
   review: () => review(input, output),
@@ -646,6 +663,7 @@ if (
     if (["make", "still", "check"].includes(command)) need();
     const result = await jobs[command]();
     if (command === "new") made("project", input);
+    else if (command === "remake") made("project", output);
     else if (
       ["build", "study", "still", "review", "draft"].includes(command) ||
       (command === "reel" && /\.jpe?g$/i.test(output ?? ""))

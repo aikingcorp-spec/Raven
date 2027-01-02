@@ -124,3 +124,27 @@ function draw(t) {
   }
 }`));' "$out/moves"
 film still "$out/moves/index.html" "$out/moves.png" 1
+
+# A photo, type on every baseline and motion blur: the same with and without a browser.
+node --input-type=module -e '
+import { createRequire } from "node:module";
+import { writeFileSync } from "node:fs";
+const { createCanvas } = createRequire(process.cwd() + "/film/")("@napi-rs/canvas");
+const c = createCanvas(800, 600), g = c.getContext("2d");
+g.fillStyle = "#c33"; g.fillRect(0, 0, 800, 600);
+g.fillStyle = "#3cf"; g.fillRect(200, 150, 400, 300);
+writeFileSync(process.argv[1], c.toBuffer("image/jpeg"));' "$out/photo.jpg"
+film new "$out/photo" "$out/photo.jpg" >/dev/null
+node -e '
+const fs = require("fs"), f = process.argv[1] + "/index.html";
+fs.writeFileSync(f, fs.readFileSync(f, "utf8").replace(/data-duration="10"/, "data-duration=\"1\"").replace("__shutter = []", "__shutter = [[0.3, 0.6, 6]]").replace("function draw(t) {}", `
+const c = layer(); film.append(c); const g = c.getContext("2d");
+const photo = document.querySelector("#art [data-art=photo]");
+function draw(t) {
+  g.fillStyle = "#fff"; g.fillRect(0, 0, 1920, 1080);
+  g.drawImage(photo, 100 + t * 900, 500, 800, 500);
+  g.fillStyle = "#111"; g.font = "800 150px \\"Be Vietnam Pro\\"";
+  ["middle", "top", "bottom", "alphabetic"].forEach((line, i) => { g.textBaseline = line; g.fillText("Hỷ", 100 + i * 420, 260); });
+}`));' "$out/photo"
+FILM_CANVAS=only film final "$out/photo/index.html" "$out/photo-canvas.mp4" --as-is
+FILM_CANVAS=off film final "$out/photo/index.html" "$out/photo-browser.mp4" --as-is

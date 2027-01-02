@@ -6,7 +6,7 @@ import { load } from "./page.mjs";
 const [W, H] = [1920, 1080];
 const N = W * H;
 try {
-  const { facts, draw } = load(workerData);
+  const { facts, draw } = await load(workerData);
   const k = await kernels();
   const room = (n, size) => ({ at: k.byteRoom(n * size).at, n });
   const sum = room(N, 8);

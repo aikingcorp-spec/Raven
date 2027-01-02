@@ -108,7 +108,13 @@ window.averageRaven = (() => {
     if (before === false) return false;
     if (shown) shown.style.display = "none";
     if (!times) return true;
-    const done = average(times);
+    let done = false;
+    try {
+      done = average(times);
+    } catch (error) {
+      // Photos from files may be shown but not read back. The browser takes every moment then.
+      if (error.name !== "SecurityError") throw error;
+    }
     if (done) shown.style.display = "block";
     // Once a film shows more than its canvas, do not try every frame.
     else before = false;
