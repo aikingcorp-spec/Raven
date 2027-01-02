@@ -34,4 +34,14 @@ Now choose the way. If the formula lives from cuts, camera and many pictures, us
 - Give `SCORE.accent` the hue of their brand. Draw what the pictures do not show.
 - Too few pictures for so many shots? Ask for more, or write down which shots are missing and what they must show. If the user has their own account for an image or video model, offer to make exactly those, and say what it costs before. Raven itself needs none.
 
+What goes wrong when one follows a video too closely (the makers of [OpenKatana](https://github.com/rk0neki/OpenKatana) needed sixteen versions to write this down, and we met the same):
+
+- Cut on the beat of **your** music, not at the seconds of theirs.
+- Put an effect where it says something, not wherever theirs had one. Too much is as wrong as too little.
+- Show the decisive moment itself, with everybody in it, not a close-up of somebody after it.
+- Keep only the words that land on a beat. Every further word weakens them.
+- One accent colour on everything that matters, from the first shot to the last.
+- Never blur an interface or small type; blur belongs to the camera's fast moves.
+- Use each clip once and at its own speed. Too little footage means a shorter film.
+
 Rhythm and camera moves are free to learn from. Footage, music, logos, texts and recognisable designs of others are not: use the user's own, and do not pass the result off as the original maker's.

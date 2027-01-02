@@ -11,20 +11,74 @@ const median = (list) => {
   return s.length ? s[s.length >> 1] : 0;
 };
 
-/** Small grey pictures, 30 a second. */
+/** Small pictures, 30 a second: their greys, and how far apart the colours of two of them are. */
 function pictures(ff, video, width, height) {
   const k = LONG / Math.max(width, height);
-  const [w, h] = [width, height].map((v) => 2 * Math.round((v * k) / 2));
+  const [w, h] = [width, height].map((v) => 4 * Math.round((v * k) / 4));
   const raw = ff(
     ...["-i", video, "-an", "-vf"],
-    `fps=${FPS},scale=${w}:${h}:flags=area,format=gray`,
+    `fps=${FPS},scale=${w}:${h}:flags=area:out_range=pc,format=yuv420p`,
     ...["-f", "rawvideo", "-"],
   );
-  const n = Math.floor(raw.length / (w * h));
-  const frames = Array.from({ length: n }, (_, i) =>
-    raw.subarray(i * w * h, (i + 1) * w * h),
-  );
-  return { frames, w, h };
+  const px = w * h;
+  const size = px * 1.5;
+  const n = Math.floor(raw.length / size);
+  const frames = [];
+  const colours = [];
+  for (let f = 0; f < n; f++) {
+    const all = raw.subarray(f * size, (f + 1) * size);
+    frames.push(all.subarray(0, px));
+    const bins = new Float32Array(9 * 17 * 17);
+    for (let y = 0; y < h / 2; y += 2)
+      for (let x = 0; x < w / 2; x += 2) {
+        const c = px + (y * w) / 2 + x;
+        const [l, u, v] = [
+          all[y * 2 * w + x * 2] / 32,
+          all[c] / 16,
+          all[c + px / 4] / 16,
+        ];
+        // Shared between neighbouring bins, so that a faint tint stays a faint difference.
+        for (let k = 0; k < 8; k++) {
+          const [i, j, m] = [
+            (l | 0) + (k & 1),
+            (u | 0) + ((k >> 1) & 1),
+            (v | 0) + (k >> 2),
+          ];
+          bins[(i * 17 + j) * 17 + m] +=
+            (1 - Math.abs(l - i)) *
+            (1 - Math.abs(u - j)) *
+            (1 - Math.abs(v - m));
+        }
+      }
+    colours.push(bins);
+  }
+  const colour = (a, b) => {
+    let d = 0;
+    for (let i = 0; i < colours[a].length; i++)
+      d += Math.abs(colours[a][i] - colours[b][i]);
+    return d / (px / 8);
+  };
+  return { frames, colour, w, h };
+}
+
+/** 1 for the same picture, whatever its brightness, and 0 for another one. */
+function resembles(a, b) {
+  const px = a.length;
+  let [sa, sb, saa, sbb, sab] = [0, 0, 0, 0, 0];
+  for (let i = 0; i < px; i++) {
+    const [p, q] = [a[i], b[i]];
+    sa += p;
+    sb += q;
+    saa += p * p;
+    sbb += q * q;
+    sab += p * q;
+  }
+  const cov = sab - (sa * sb) / px;
+  const va = saa - (sa * sa) / px;
+  const vb = sbb - (sb * sb) / px;
+  return va < px && vb < px
+    ? 1
+    : cov / Math.sqrt(Math.max(1, va) * Math.max(1, vb));
 }
 
 const BLOCK = 12;
@@ -424,7 +478,7 @@ function simple(points, by) {
 }
 
 export function learn(video, ff, size) {
-  const { frames, w, h } = pictures(ff, video, ...size);
+  const { frames, colour, w, h } = pictures(ff, video, ...size);
   const n = frames.length;
   if (n < 10) throw Error("this video is too short to learn from");
   const px = w * h;
@@ -443,25 +497,10 @@ export function learn(video, ff, size) {
     sharp.push(edge / (px - w));
     if (!f) continue;
     const b = frames[f - 1];
-    let [d, sa, sb, saa, sbb, sab] = [0, 0, 0, 0, 0, 0];
-    for (let i = 0; i < px; i++) {
-      const [p, q] = [a[i], b[i]];
-      d += Math.abs(p - q);
-      sa += p;
-      sb += q;
-      saa += p * p;
-      sbb += q * q;
-      sab += p * q;
-    }
+    let d = 0;
+    for (let i = 0; i < px; i++) d += Math.abs(a[i] - b[i]);
     change.push(d / px);
-    const cov = sab - (sa * sb) / px;
-    const va = saa - (sa * sa) / px;
-    const vb = sbb - (sb * sb) / px;
-    alike.push(
-      va < px && vb < px
-        ? 1
-        : cov / Math.sqrt(Math.max(1, va) * Math.max(1, vb)),
-    );
+    alike.push(resembles(a, b));
   }
 
   // A flash leaves the pictures before and after it alone, a cut does not.
@@ -519,6 +558,25 @@ export function learn(video, ff, size) {
     if (cuts.length && f - cuts.at(-1) < 3) continue;
     cuts.push(f);
   }
+
+  // Greys miss a scene that only changes its colours, and one that another pushes out.
+  const apart = Array.from({ length: n }, (_, f) =>
+    f < 3 || f > n - 4 ? 0 : colour(f - 3, f + 3),
+  );
+  for (let f = 5; f < n - 4; f++) {
+    if (flashing(f) || cuts.some((c) => Math.abs(c - f) <= 8)) continue;
+    const here = colour(f - 1, f);
+    const usual = median(
+      [-4, -3, -2, -1, 1, 2, 3].map((k) => colour(f + k - 1, f + k)),
+    );
+    const jumps = here > 0.2 && here > usual * 4;
+    const pushed =
+      apart[f] > 0.6 &&
+      apart[f] >= Math.max(...apart.slice(Math.max(0, f - 6), f + 7)) &&
+      resembles(frames[f - 3], frames[f + 3]) < 0.25;
+    if (jumps || pushed) cuts.push(f);
+  }
+  cuts.sort((a, b) => a - b);
 
   // Inside a whip every frame differs from the last. Two cuts that close are one.
   for (let i = cuts.length - 1; i > 0; i--)
