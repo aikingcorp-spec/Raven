@@ -4,7 +4,6 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { blank, sound } from "../kit/own.mjs";
 import { listen } from "./learn.mjs";
-import { subject } from "./subject.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const round = (v) => Number(v.toFixed(3));
@@ -58,6 +57,14 @@ export async function remake(file, out, pictures, { music, ff }) {
   if (!score.shots?.length)
     throw Error(file + " is not a score from film learn");
   if (!pictures.length) throw Error("give at least one picture");
+  // Loaded only here: an install for reels does without it, and everything else must still run.
+  const { subject } = await import("./subject.mjs").catch((error) => {
+    throw /native binding|Cannot find/.test(error.message)
+      ? Error(
+          "remake needs the film install. Run the Raven installer again: bash raven-install.sh film",
+        )
+      : error;
+  });
   const song = music && listen(ff, music);
   if (music && !song) throw Error(music + " has no sound to cut on");
   if (song) score = onto(score, song.beat, song.seconds);
